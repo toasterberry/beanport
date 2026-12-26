@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Compare the C versions of the RAM routines with the original assembly, which runs in mGBA (MGBA=path)."""
-import glob
 import os
 import struct
 import subprocess
@@ -17,6 +16,7 @@ ASM = ["system/mem_routines", "math/math_routines", "script/script_bits", "gfx/p
        "minigame/tile_canvas_routines", "minigame/dialog_frame", "minigame/rope_physics", "system/decompress",
        "libgcc/_call_via_rX", "libgcc/_umodsi3", "libgcc/_dvmd_tls",
        "agb/libagbsyscall"]
+COMMON = ["bios", "canvas_routines", "decompress", "glyph_routines", "hardware", "rope_routines", "routines", "tile_routines"]
 CASES = ["cases", "cases_draw", "cases_bios"]
 LINK = """SECTIONS {
     . = 0x08000000; .text : { %s/start.o(.text) *(EXCLUDE_FILE(*tile_canvas_routines.o) .text .rodata) . = ALIGN(4); }
@@ -35,7 +35,7 @@ def main():
     os.makedirs(os.path.join(ROOT, OUT), exist_ok=True)
     run("gcc", "-std=gnu99", "-O2", "-Wall", "-Wno-unknown-pragmas", "-fno-strict-aliasing", "-fwrapv", "-DPORT",
         "-Iinclude", "-Iplatform/common/include", *(f"tests/routines/{c}.c" for c in CASES), "tests/routines/host.c",
-        *sorted(glob.glob("platform/common/*.c", root_dir=ROOT)), "-o", OUT + "/host.exe")
+        *(f"platform/common/{c}.c" for c in COMMON), "-o", OUT + "/host.exe")
     run(os.path.join(ROOT, OUT, "host.exe"), OUT + "/host.bin")
 
     cases = [f"{OUT}/{c}.o" for c in CASES]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Play an input script in mGBA and save the picture and RAM at chosen frames.
 
-    tools/emu/capture.py ROM INPUTS OUT [--mgba PATH] [--save FILE]
+    tools/emu/capture.py ROM INPUTS OUT [--mgba PATH] [--save FILE] [--script LUA]
 
 INPUTS has a line per event: `FRAME keys A+RIGHT` (held until the next one; `-` for none) or `FRAME capture`.
 OUT gets FRAME.png and FRAME.ram (EWRAM, then IWRAM). The ROM is copied, so its own save is never touched.
@@ -39,6 +39,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--mgba", default=os.environ.get("MGBA", "mGBA.exe"))
     ap.add_argument("--save")
+    ap.add_argument("--script", default=os.path.join(HERE, "capture.lua"))
     ap.add_argument("--timeout", type=int, default=120)
     args = ap.parse_args()
 
@@ -60,7 +61,7 @@ def main():
             f.write(" keys = {" + ", ".join(f"[{k}] = {v}" for k, v in keys.items()) + "},\n")
             f.write(" captures = {" + ", ".join(f"[{c}] = true" for c in captures) + "},\n}\n")
         cmd = [args.mgba, "-C", "audioSync=0", "-C", "videoSync=0", "-C", "mute=1",
-               "--script", os.path.join(HERE, "capture.lua"), rom]
+               "--script", os.path.abspath(args.script), rom]
         try:
             subprocess.run(cmd, env={**os.environ, "CAPTURE_JOB": job.replace("\\", "/")}, timeout=args.timeout)
         except subprocess.TimeoutExpired:
