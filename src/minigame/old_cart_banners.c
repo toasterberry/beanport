@@ -9,6 +9,36 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
+#ifdef PORT
+#include "struct/sys.h"
+
+/* The sheets of the later game have whole words in five languages in place of these letters, and digits of
+   their own. A part of each word shows it, and the others are empty. */
+#define BANNER_STREAMED 1
+#define ANIM_NOTHING    22
+#define ANIM_START      28
+#define ANIM_CLEARED    34
+#define ANIM_NEXT       46
+#define ANIM_LEVEL      52
+#define DIGIT_SPRITE    SPRITE_CART_DIGITS
+#define SCORE_DIGIT_RECORD 0
+
+static s32 word_anim(s32 i, s32 part, s32 word)
+{
+    return i == part ? word + gSys.lang : ANIM_NOTHING;
+}
+
+#define TITLE_ANIM(i)   word_anim(i, 2, ANIM_START)
+#define CLEARED_ANIM(i) word_anim(i, 2, ANIM_CLEARED)
+#define NEXT_ANIM(i)    ((i) < 4 ? word_anim(i, 1, ANIM_NEXT) : word_anim(i, 6, ANIM_LEVEL))
+#else
+#define BANNER_STREAMED 0
+#define DIGIT_SPRITE    SPRITE_CART_OBJS
+#define TITLE_ANIM(i)   (i)
+#define CLEARED_ANIM(i) (OLD_ANIM_CLEARED + (i))
+#define NEXT_ANIM(i)    (OLD_ANIM_LEVEL_CLEAR + (i))
+#endif
+
 struct Sprite;
 
 /* Animations of SPRITE_CART_BANNERS: the first of the letters of each banner */
@@ -20,7 +50,9 @@ struct Sprite;
 #define BANNER_PART_DELAY 5
 
 /* The animation of the digit 0 */
+#ifndef PORT
 #define SCORE_DIGIT_RECORD 0xA
+#endif
 
 /* A place outside the screen */
 #define SPRITE_OFFSCREEN 0xFFF0
@@ -58,7 +90,7 @@ struct OldCartCounter *old_cart_counter_init(struct OldCartCounter *counter)
 
     for (i = 0; i < 3; i++)
     {
-        counter->digits[i] = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
+        counter->digits[i] = sprite_new(4, DIGIT_SPRITE, 0, -1, -1, -1, -1);
         sprite_set_anim(counter->digits[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
         sprite_turn_on(counter->digits[i]);
         counter->digits[i]->x = 216 + i * 8;
@@ -176,8 +208,8 @@ struct OldCartPopBanner *old_cart_pop_banner_init(struct OldCartPopBanner *banne
 
     for (i = 0; i < 5; i++)
     {
-        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
-        sprite_set_anim(banner->parts[i], i, -1, NULL, 0);
+        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, BANNER_STREAMED, -1, -1, -1, -1);
+        sprite_set_anim(banner->parts[i], TITLE_ANIM(i), -1, NULL, 0);
         banner->parts[i]->x = 88 + i * 16;
         banner->parts[i]->y = BANNER_Y;
         banner->shown[i] = 0;
@@ -223,8 +255,8 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
 
     for (i = 0; i < 5; i++)
     {
-        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
-        sprite_set_anim(banner->parts[i], i, -1, NULL, 0);
+        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, BANNER_STREAMED, -1, -1, -1, -1);
+        sprite_set_anim(banner->parts[i], TITLE_ANIM(i), -1, NULL, 0);
         banner->parts[i]->x = (banner->x >> 8) + i * 16;
         banner->parts[i]->y = banner->y >> 8;
         banner->shown[i] = 0;
@@ -297,15 +329,18 @@ struct OldCartEndBanner *old_cart_end_banner_init(struct OldCartEndBanner *banne
 
     for (i = 0; i < 9; i++)
     {
-        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
+        banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, BANNER_STREAMED, -1, -1, -1, -1);
 
         if (i > 3)
             banner->parts[i]->x = 40 + (i + 1) * 16;
         else
             banner->parts[i]->x = 40 + i * 16;
 
+#ifdef PORT
+        banner->parts[i]->x = SCREEN_WIDTH / 2; /* each word has its place beside it */
+#endif
         banner->parts[i]->y = BANNER_Y;
-        sprite_set_anim(banner->parts[i], OLD_ANIM_LEVEL_CLEAR + i, -1, NULL, 0);
+        sprite_set_anim(banner->parts[i], NEXT_ANIM(i), -1, NULL, 0);
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;
 
@@ -345,7 +380,7 @@ struct OldCartFinalBanner *old_cart_final_banner_init(struct OldCartFinalBanner 
         banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
         banner->parts[i]->x = 80 + i * 16;
         banner->parts[i]->y = BANNER_Y;
-        sprite_set_anim(banner->parts[i], OLD_ANIM_CLEARED + i, -1, NULL, 0);
+        sprite_set_anim(banner->parts[i], CLEARED_ANIM(i), -1, NULL, 0);
         sprite_turn_on(banner->parts[i]);
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;

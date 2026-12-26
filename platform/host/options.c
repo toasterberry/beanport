@@ -3,7 +3,7 @@
 #include "platform/options.h"
 #include "host.h"
 
-static const u8 sSettings[PORT_OPTION_COUNT] = {
+static const u8 sSettings[PORT_OPTION_SETTINGS] = {
     [PORT_OPTION_VIEW] = SETTING_VIEW,
     [PORT_OPTION_WINDOW] = SETTING_WINDOW,
     [PORT_OPTION_SCALING] = SETTING_SCALING,

@@ -129,7 +129,9 @@ void debug_menu_step(struct DebugMenu *menu)
 
     case DEBUG_MENU_LEAVE:
         debug_menu_close(menu);
+#ifndef PORT /* which needs a room; the title follows instead */
         menu_open(-1, 0);
+#endif
         break;
     }
 }
@@ -137,6 +139,18 @@ void debug_menu_step(struct DebugMenu *menu)
 void debug_menu_view_draw(void)
 {
 }
+
+#ifdef PORT
+u32 debug_menu_size(void)
+{
+    return sizeof(struct DebugMenu);
+}
+
+u32 debug_menu_cursor(const struct DebugMenu *menu)
+{
+    return menu->cursor;
+}
+#endif
 
 void debug_menu_destroy(struct DebugMenu *menu, u32 flags)
 {

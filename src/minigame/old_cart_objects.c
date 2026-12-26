@@ -1028,6 +1028,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
 
 /* The number of the level on the sign */
 #define SIGN_ANIM_CAPTION(level) (48 + (level))
+#define SIGN_ANIM_CAPTION_5      0xA /* of the last level since the later game */
 
 /* The sign at the end of Mario's track has the level's number on it. */
 struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param)
@@ -1042,7 +1043,11 @@ struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartS
         sprite_set_anim(obj->u.overlay.sprite, SIGN_ANIM_CAPTION(gOldCartGame->level), -1, NULL, 0);
 
     else
+#ifndef PORT
         sprite_set_anim(obj->u.overlay.sprite, SIGN_ANIM_CAPTION(0), -1, NULL, 0);
+#else
+        sprite_set_anim(obj->u.overlay.sprite, SIGN_ANIM_CAPTION_5, -1, NULL, 0);
+#endif
 
     sprite_turn_on(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.hidden = 1;
@@ -1089,7 +1094,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
 
             if (gOldCartGame->mario->pos.x > obj->pos.x &&
                 old_cart_counter_get(gOldCartGame->counter) >=
-                    gOldCartLevels[gOldCartGame->level].diamondGoal)
+                    OLD_CART_SIZES(gOldCartGame->level).diamondGoal)
             {
                 gOldCartGame->mario->speedX = 0;
                 bro = gOldCartGame->mario;
@@ -1103,7 +1108,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
 
             if (gOldCartGame->luigi->pos.x > obj->pos.x &&
                 old_cart_counter_get(gOldCartGame->counter) >=
-                    gOldCartLevels[gOldCartGame->level].diamondGoal)
+                    OLD_CART_SIZES(gOldCartGame->level).diamondGoal)
             {
                 gOldCartGame->luigi->speedX = 0;
                 bro = gOldCartGame->luigi;

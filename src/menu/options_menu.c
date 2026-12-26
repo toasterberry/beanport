@@ -30,6 +30,7 @@
 #include "system/unpack.h"
 #include "text/text_printer.h"
 #ifdef PORT
+#include "platform/extras.h"
 #include "platform/options.h"
 #endif
 
@@ -428,6 +429,8 @@ void options_menu_update(struct OptionsMenu *menu)
 #ifdef PORT
         if (option_pages_update(menu))
             break;
+        if (option_pages_extra() != EXTRA_NONE)
+            gSys.keys[0].pressed = B_BUTTON; /* leaves the menu */
 #endif
         if (gSys.keys[0].pressed & A_BUTTON)
         {
@@ -727,6 +730,13 @@ void options_menu_update(struct OptionsMenu *menu)
 
             if (menu != NULL)
                 options_menu_free(menu, 3);
+#ifdef PORT
+            if (option_pages_extra() != EXTRA_NONE)
+            {
+                extra_open(option_pages_extra());
+                return;
+            }
+#endif
             title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8,
                        gHeapTagTitleScreen, TITLE_AT_ENTRY(TITLE_MENU_OPTIONS));
             return;

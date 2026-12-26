@@ -1,9 +1,11 @@
 #include "global.h"
 #include "menu/options_menu.h"
+#include "platform/extras.h"
 #include "platform/options.h"
 #include "platform/system.h"
 #include "struct/menu_sound.h"
 #include "struct/reset_info.h"
+#include "struct/songs.h"
 #include "struct/sys.h"
 #include "struct/text_printer.h"
 #include "system/dma_queue.h"
@@ -59,29 +61,65 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                                           {"Linear", "Lin\351aires", "Linear", "Lineari", "Lineales"},
                                           {"Sinc 4", "Sinc 4", "Sinc 4", "Sinc 4", "Sinc 4"},
                                           {"Sinc 8", "Sinc 8", "Sinc 8", "Sinc 8", "Sinc 8"}}},
+    [PORT_OPTION_MUSIC] = {{"Music", "Musique", "Musik", "Musica", "M\372sica"}},
+    [PORT_OPTION_SOUND] = {{"Effects", "Bruitages", "Effekte", "Effetti", "Efectos"}},
+    [PORT_OPTION_OLD_CART] = {{"Old Mine Cart", "Ancien wagonnet", "Alte Lorenfahrt", "Vecchio carrello", "Vagoneta vieja"},
+                              {{"Play", "Jouer", "Starten", "Gioca", "Jugar"}}},
+    [PORT_OPTION_DEBUG] = {{"Debug Menu", "Menu debug", "Debug-Men\374", "Menu debug", "Men\372 debug"},
+                           {{"Open", "Ouvrir", "\326ffnen", "Apri", "Abrir"}}},
+};
+
+/* Those a platform does not have are left out, and so is a page without any. */
+static const u8 sPages[][OPTION_ITEMS] = {
+    {PORT_OPTION_VIEW, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
+    {PORT_OPTION_COLOURS, PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_COUNT},
+    {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND},
+    {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
 };
 
 static const u8 sTvColours[] = {TRUE, FALSE, FALSE};
+static const u16 sSongCounts[] = {50, 354}; /* of gMusicTable and gSoundTable, without their entry 0 */
 
 static u8 sPage; /* 0: the game's own */
+static u8 sExtra;
+static bool8 sPlaysSong; /* another than the menu's */
+static u16 sSongs[] = {1, 1};
 
-/* The option in a line of the pages, or PORT_OPTION_COUNT */
-static u32 find_option(u32 line)
+/* The option in a line of a page, or PORT_OPTION_COUNT */
+static u32 find_option(u32 page, u32 line)
 {
-    u32 option;
+    u32 i;
 
-    for (option = 0; option < PORT_OPTION_COUNT; option++)
-        if (platform_has_option(option) && line-- == 0)
+    for (i = 0; i < OPTION_ITEMS; i++)
+    {
+        u32 option = sPages[page][i];
+
+        if ((option >= PORT_OPTION_SETTINGS || platform_has_option(option)) && line-- == 0)
+            return option;
+    }
+    return PORT_OPTION_COUNT;
+}
+
+/* The same for the page that is open */
+static u32 option_at(u32 line)
+{
+    u32 pages = sPage;
+    u32 page;
+
+    for (page = 0; page < ARRAY_COUNT(sPages); page++)
+        if (find_option(page, 0) != PORT_OPTION_COUNT && --pages == 0)
             break;
-    return option;
+    return find_option(page, line);
 }
 
 static u32 count_pages(void)
 {
     u32 pages = 1;
+    u32 page;
 
-    while (find_option((pages - 1) * OPTION_ITEMS) != PORT_OPTION_COUNT)
-        pages++;
+    for (page = 0; page < ARRAY_COUNT(sPages); page++)
+        if (find_option(page, 0) != PORT_OPTION_COUNT)
+            pages++;
     return pages;
 }
 
@@ -89,7 +127,7 @@ static u32 count_lines(void)
 {
     u32 lines = 0;
 
-    while (lines < OPTION_ITEMS && find_option((sPage - 1) * OPTION_ITEMS + lines) != PORT_OPTION_COUNT)
+    while (lines < OPTION_ITEMS && option_at(lines) != PORT_OPTION_COUNT)
         lines++;
     return lines;
 }
@@ -102,6 +140,12 @@ bool32 option_pages_are_open(void)
 void option_pages_reset(void)
 {
     sPage = 0;
+    sExtra = EXTRA_NONE;
+}
+
+u32 option_pages_extra(void)
+{
+    return sExtra;
 }
 
 static void print(struct OptionsMenu *menu, u32 x, u32 y, const char *text)
@@ -121,10 +165,21 @@ static u32 measure(struct OptionsMenu *menu, const char *text)
 static void draw_option(struct OptionsMenu *menu, u32 line, u32 option)
 {
     const struct OptionText *texts = &sTexts[option];
-    u32 value = platform_option_value(option);
+    u32 value = option < PORT_OPTION_SETTINGS ? platform_option_value(option) : 0;
     const char *text = value < VALUES_MAX ? texts->values[value][menu->lang] : NULL;
     u32 y = line * 16 + 2;
+    char number[4];
 
+    if (option == PORT_OPTION_MUSIC || option == PORT_OPTION_SOUND)
+    {
+        u32 song = sSongs[option - PORT_OPTION_MUSIC];
+
+        number[0] = '0' + song / 100;
+        number[1] = '0' + song / 10 % 10;
+        number[2] = '0' + song % 10;
+        number[3] = 0;
+        text = number;
+    }
     if (text == NULL)
         text = platform_option_name(option);
     if (text[0] == 'a')
@@ -161,7 +216,7 @@ void option_pages_draw(struct OptionsMenu *menu)
     {
         MEM_FILL(0, menu->itemTiles, OPTION_ITEM_TILES);
         for (line = 0, lines = count_lines(); line < lines; line++)
-            draw_option(menu, line, find_option((sPage - 1) * OPTION_ITEMS + line));
+            draw_option(menu, line, option_at(line));
     }
     MEM_FILL(0, menu->itemTiles + OPTION_ITEM_TILES, 2 * LINE_TILES * TILE_SIZE_4BPP);
     draw_page_number(menu, pages);
@@ -187,12 +242,43 @@ static void turn_page(struct OptionsMenu *menu, s32 step)
     options_menu_draw_items(menu, 1);
 }
 
+static void change_option(struct OptionsMenu *menu, u32 option, s32 step)
+{
+    platform_option_step(option, step);
+    if (option == PORT_OPTION_COLOURS)
+        take_colours();
+    play_sound(SE_MENU_MOVE, -1);
+    options_menu_draw_items(menu, 1);
+}
+
+static void use_song(struct OptionsMenu *menu, u32 list, s32 step)
+{
+    if (step != 0)
+    {
+        sSongs[list] = (sSongs[list] - 1 + sSongCounts[list] + step) % sSongCounts[list] + 1;
+        options_menu_draw_items(menu, 1);
+    }
+    else if (list == 0)
+    {
+        music_play(0, sSongs[0], -1);
+        sPlaysSong = TRUE;
+    }
+    else
+    {
+        play_sound(sSongs[1], -1);
+    }
+}
+
 bool32 option_pages_update(struct OptionsMenu *menu)
 {
     u16 fired = gSys.keys[0].fired;
     u16 pressed = gSys.keys[0].pressed;
-    s32 step = 0;
-    u32 option;
+
+    if (sPlaysSong && pressed & (L_BUTTON | R_BUTTON | B_BUTTON))
+    {
+        music_play(0, SONG_FILE_SELECT, -1);
+        sPlaysSong = FALSE;
+    }
 
     if (pressed & (L_BUTTON | R_BUTTON) && count_pages() > 1)
         turn_page(menu, pressed & R_BUTTON ? 1 : -1);
@@ -210,19 +296,25 @@ bool32 option_pages_update(struct OptionsMenu *menu)
         }
         else if (fired & (DPAD_LEFT | DPAD_RIGHT) || pressed & A_BUTTON)
         {
-            step = fired & DPAD_LEFT ? -1 : 1;
+            u32 option = option_at(menu->item);
+            s32 step = fired & DPAD_LEFT ? -1 : fired & DPAD_RIGHT ? 1 : 0;
+
+            if (option < PORT_OPTION_SETTINGS)
+            {
+                change_option(menu, option, step != 0 ? step : 1);
+            }
+            else if (option == PORT_OPTION_MUSIC || option == PORT_OPTION_SOUND)
+            {
+                use_song(menu, option - PORT_OPTION_MUSIC, step);
+            }
+            else if (step == 0)
+            {
+                sExtra = option == PORT_OPTION_OLD_CART ? EXTRA_OLD_CART : EXTRA_DEBUG;
+                play_sound(SE_MENU_CONFIRM, -1);
+                return FALSE;
+            }
         }
     }
     menu->cursor->y = menu->item * 24 + 47;
-
-    if (step != 0)
-    {
-        option = find_option((sPage - 1) * OPTION_ITEMS + menu->item);
-        platform_option_step(option, step);
-        if (option == PORT_OPTION_COLOURS)
-            take_colours();
-        play_sound(SE_MENU_MOVE, -1);
-        options_menu_draw_items(menu, 1);
-    }
     return TRUE;
 }

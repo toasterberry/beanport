@@ -543,6 +543,14 @@ void old_cart_homing_bat_destroy(struct CartObj *obj, u32 flags)
     cart_obj_destroy(obj, flags);
 }
 
+#ifdef PORT
+static void old_cart_bat_use_sheet(struct CartObj *obj)
+{
+    obj->spriteId = SPRITE_CART_WATER & 0xFF;
+    obj->anim = 3;
+}
+#endif
+
 struct CartObj *old_cart_homing_bat_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param)
 {
     cart_obj_init(obj, spawn);
@@ -551,6 +559,9 @@ struct CartObj *old_cart_homing_bat_init(struct CartObj *obj, const struct CartS
     obj->u.mover.timer = 0;
     obj->u.mover.phase = 0;
     obj->state = HOMING_BAT_WAIT;
+#ifdef PORT
+    old_cart_bat_use_sheet(obj);
+#endif
     cart_obj_create_sprite(obj, 0);
 
     return obj;
@@ -598,6 +609,9 @@ struct CartObj *old_cart_ground_bat_init(struct CartObj *obj, const struct CartS
     obj->u.mover.param = kind;
     obj->u.mover.timer = 0;
     obj->u.mover.phase = 0;
+#ifdef PORT
+    old_cart_bat_use_sheet(obj);
+#endif
     cart_obj_create_sprite(obj, 0);
 
     return obj;
@@ -612,6 +626,10 @@ void old_cart_luigi_dropper_place_sprite(struct CartObj *obj, struct Vec2 *scrol
         obj->u.dropper.shadow->y = ((-scroll->y + obj->u.dropper.groundY) >> 8) + 8;
     }
 
+#ifdef PORT
+    if (cart_obj_get_sprite(obj) == NULL)
+        return;
+#endif
     if (obj->u.dropper.dust != NULL)
     {
         obj->u.dropper.dust->x = cart_obj_get_sprite(obj)->x;
@@ -648,6 +666,10 @@ void old_cart_luigi_dropper_destroy(struct CartObj *obj, u32 flags)
 void old_cart_mario_dropper_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
 {
     cart_obj_place_sprite(obj, scroll);
+#ifdef PORT
+    if (cart_obj_get_sprite(obj) == NULL)
+        return;
+#endif
     if (obj->u.dropper.dust != NULL)
     {
         obj->u.dropper.dust->x = cart_obj_get_sprite(obj)->x;

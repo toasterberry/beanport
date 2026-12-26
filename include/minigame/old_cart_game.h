@@ -152,7 +152,11 @@ struct OldCartLines
 };
 
 /* Animations of SPRITE_CART_OBJS that only this version has */
+#ifndef PORT
 #define OLD_ANIM_BAT_FLY 0x16
+#else /* it is in another sheet now */
+#define OLD_ANIM_BAT_FLY 4
+#endif
 
 enum OldCartCounterEffect
 {
@@ -197,6 +201,15 @@ extern struct OldCartLines *gOldCartLines;
 
 extern const struct TaskDesc gOldCartDrawTaskClass[];
 extern const struct CartLevel gOldCartLevels[];
+
+/* The later game has these levels one further on. Their maps, signs and sprites were changed for it, so the
+   port takes the lengths and goals from there. */
+#ifdef PORT
+extern const struct CartLevel gCartLevels[];
+#define OLD_CART_SIZES(level) gCartLevels[(level) + 1]
+#else
+#define OLD_CART_SIZES(level) gOldCartLevels[level]
+#endif
 
 static inline struct CartStep *old_setup_step_init(struct CartStep *step)
 {

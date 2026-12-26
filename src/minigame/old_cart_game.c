@@ -375,10 +375,10 @@ void old_cart_game_load_level(struct OldCartGame *game)
     game->luigi = game->objects[1];
 
     tile_ring_init_packed(&game->tileBufs[MARIO_GROUND], gOldCartLevels[game->level].marioMap,
-                          gOldCartLevels[game->level].width * 32, 32, 0, 0, (uptr)BG_MAP(20),
+                          OLD_CART_SIZES(game->level).width * 32, 32, 0, 0, (uptr)BG_MAP(20),
                           gOldCartLevels[game->level].marioSurfaces);
     tile_ring_init_packed(&game->tileBufs[LUIGI_GROUND], gOldCartLevels[game->level].luigiMap,
-                          gOldCartLevels[game->level].width * 32, 32, 0, 0, (uptr)BG_MAP(17),
+                          OLD_CART_SIZES(game->level).width * 32, 32, 0, 0, (uptr)BG_MAP(17),
                           gOldCartLevels[game->level].luigiSurfaces);
     tile_ring_init_packed(&game->tileBufs[CART_BACK], gOldCartLevels[game->level].mapBack, 96, 32, 0, 0,
                           (uptr)BG_MAP(30), NULL);
@@ -671,8 +671,8 @@ void old_cart_game_center_camera(struct OldCartGame *game)
     }
     else
     {
-        if (game->scroll.pos.x >> 8 >= (gOldCartLevels[game->level].width - 1) << 8)
-            game->scroll.pos.x = (gOldCartLevels[game->level].width - 1) << 16;
+        if (game->scroll.pos.x >> 8 >= (OLD_CART_SIZES(game->level).width - 1) << 8)
+            game->scroll.pos.x = (OLD_CART_SIZES(game->level).width - 1) << 16;
     }
 
     if (game->scroll.pos.y < 0)

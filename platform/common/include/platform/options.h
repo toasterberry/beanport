@@ -16,6 +16,12 @@ enum PortOption
     PORT_OPTION_AUTOSAVE,
     PORT_OPTION_SOUND_MIXING,
     PORT_OPTION_SOUND_INTERPOLATION,
+    PORT_OPTION_SETTINGS, /* number of those above, which are settings */
+
+    PORT_OPTION_MUSIC = PORT_OPTION_SETTINGS, /* a sound test: A plays */
+    PORT_OPTION_SOUND,
+    PORT_OPTION_OLD_CART,
+    PORT_OPTION_DEBUG,
     PORT_OPTION_COUNT
 };
 
@@ -26,6 +32,9 @@ bool32 option_pages_are_open(void);
 
 /* Called when the menu opens */
 void option_pages_reset(void);
+
+/* What was chosen in the menu, enum Extra; it opens once the menu has closed. */
+u32 option_pages_extra(void);
 
 /* L and R turn the pages. Returns whether there is nothing left to do for the menu in this frame. */
 bool32 option_pages_update(struct OptionsMenu *menu);
