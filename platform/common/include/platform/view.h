@@ -61,6 +61,7 @@ struct View
     bool8 showsMap;
     bool8 isBattle;
     bool8 showsSky; /* the title screen */
+    bool8 hasBars;  /* a room with black bars above and below, which go on */
     bool8 isHeld;    /* the last picture stays, with the faces in front of it */
     u8 faceCount;
     u8 textLayers; /* in a scene: bits of the layers that don't go on around the screen, */

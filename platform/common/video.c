@@ -890,6 +890,7 @@ static void look_at_end(enum Side side, const u16 *pixels, s32 count, s32 stride
 
 static void look_at_ends(const u16 *picture)
 {
+    static const struct RoomEnd bar = {TRUE, 0, RGB_BLACK};
     const struct View *view = &gViewShown;
     const u16 *first = picture + view->contentTop * gViewWidth + view->contentLeft;
     s32 width = view->contentRight - view->contentLeft;
@@ -897,6 +898,11 @@ static void look_at_ends(const u16 *picture)
 
     look_at_end(SIDE_LEFT, first, height, gViewWidth);
     look_at_end(SIDE_RIGHT, first + width - 1, height, gViewWidth);
+    if (view->showsMap && view->hasBars)
+    {
+        sEnds[SIDE_TOP] = sEnds[SIDE_BOTTOM] = bar;
+        return;
+    }
     look_at_end(SIDE_TOP, first, width, 1);
     look_at_end(SIDE_BOTTOM, first + (height - 1) * gViewWidth, width, 1);
 }
@@ -1159,6 +1165,19 @@ static bool32 has_plain_edge(const u16 *screen)
     return TRUE;
 }
 
+/* Whether a room's scene covers the GBA's screen with a single colour */
+static bool32 is_plain(const u16 *screen)
+{
+    u32 row;
+    u32 i;
+
+    for (row = 0; row < SCREEN_HEIGHT; row++)
+        for (i = 0; i < SCREEN_WIDTH; i++)
+            if (screen[row * gViewWidth + i] != *screen)
+                return FALSE;
+    return TRUE;
+}
+
 static bool32 is_plain_row(const u16 *pixels)
 {
     u32 i;
@@ -1240,7 +1259,11 @@ void video_end_picture(u16 *picture)
     if (view->backdrop != 0 && !view->showsMap)
         draw_shadow(picture);
     if (view->showsMap && !view->isBattle && !view->isHeld)
+    {
         look_at_ends(picture);
+        if (is_plain(screen))
+            clear_pixels(picture, 0, gViewWidth * gViewHeight, colour);
+    }
     if (!is_scene())
         return;
     if (view->wideLayers != 0 || !has_plain_edge(screen))

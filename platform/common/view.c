@@ -12,6 +12,7 @@
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
 #define BACK_FRAMES_MAX  60 /* a room that comes back without a fade has the view to itself then */
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
+#define THRONE_ROOM      98 /* a layout with black bars above and below what the camera shows */
 
 enum EntryPlace
 {
@@ -145,6 +146,10 @@ void view_show_map(const struct FieldMap *map)
 
     if (map->phase != MAP_PHASE_READY || (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT))
         return;
+
+    view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM;
+    if (view->hasBars)
+        startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
