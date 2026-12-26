@@ -692,9 +692,15 @@ union TileSidesByte
 
     struct
     {
+#ifdef BIG_ENDIAN_PORT
+        u8       : 1;
+        u8 sides : 4;
+        u8       : 3;
+#else
         u8       : 3;
         u8 sides : 4;
         u8       : 1;
+#endif
     } __attribute__((packed)) bits;
 } __attribute__((packed));
 

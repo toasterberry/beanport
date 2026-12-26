@@ -1315,6 +1315,11 @@ void buried_fish_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
+#ifdef BIG_ENDIAN_PORT
+    /* they lie in SandCheepParams.chaseSpeed */
+    enemy->ai.params.wander.stepXChance = (u8)ENEMY_PARAMS(&enemy->ai, SandCheepParams)->chaseSpeed[0];
+    enemy->ai.params.wander.stepYChance = ENEMY_PARAMS(&enemy->ai, SandCheepParams)->chaseSpeed[0] >> 8;
+#endif
     enemy->allowsActions = 0;
     ENEMY_SET_HOME(enemy, &enemy->ai);
     buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);

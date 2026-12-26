@@ -42,7 +42,7 @@ static inline void pickup_land(struct CartObj *obj, struct TileRing *ground, s16
 }
 
 /* Whether the pickup's jump is at its top: the whole pixels of its speed are 0. */
-#define PICKUP_AT_TOP(obj) (((s8 *)&(obj)->speedY)[1] == 0)
+#define PICKUP_AT_TOP(obj) (((s8 *)&(obj)->speedY)[BYTE_INDEX(1)] == 0)
 
 /* Pop up out of the hero that took it. */
 #define PICKUP_POP_OUT(obj, hero, newDepth)          \

@@ -30,17 +30,15 @@
 struct OwnPlayCmd
 {
     u32 action;
-    s8 flip;
-    u8 filler5[3];
-    u8 times;
+    SCRIPT_ARG(s8, flip);
+    SCRIPT_ARG(u8, times);
 };
 
 struct OwnShowCmd
 {
     u32 action; /* ACTION_KEEP: the one it has */
-    s16 frame;
-    u8 filler6[2];
-    s8 flip;
+    SCRIPT_ARG(s16, frame);
+    SCRIPT_ARG(s8, flip);
 };
 
 #define ACTION_KEEP 0xFF
@@ -49,8 +47,7 @@ struct OwnPlaySpriteCmd
 {
     u32 sprite;
     s32 action;
-    s8 flip;
-    u8 filler9[3];
+    SCRIPT_ARG(s8, flip);
     s32 times;
 };
 
@@ -58,17 +55,15 @@ struct OwnShowSpriteCmd
 {
     u32 sprite;
     s32 action;
-    s16 frame;
-    u8 fillerA[2];
-    s8 flip;
+    SCRIPT_ARG(s16, frame);
+    SCRIPT_ARG(s8, flip);
 };
 
 struct SlotPlayCmd
 {
     u32 slot;
     s32 action;
-    s8 flip;
-    u8 filler9[3];
+    SCRIPT_ARG(s8, flip);
     s32 times;
 };
 
@@ -76,9 +71,8 @@ struct SlotShowCmd
 {
     u32 slot;
     s32 action;
-    s16 frame;
-    u8 fillerA[2];
-    s8 flip;
+    SCRIPT_ARG(s16, frame);
+    SCRIPT_ARG(s8, flip);
 };
 
 struct SlotPlaySpriteCmd
@@ -95,9 +89,8 @@ struct SlotShowSpriteCmd
     s32 slot;
     s32 sprite;
     s32 action;
-    s16 frame;
-    u8 fillerE[2];
-    s8 flip;
+    SCRIPT_ARG(s16, frame);
+    SCRIPT_ARG(s8, flip);
 };
 
 /* Arguments of cmd_own_move. */
@@ -126,8 +119,7 @@ struct SlotPosCmd
 /* Arguments of cmd_set_var_distance. */
 struct DistanceVarCmd
 {
-    s16 var;
-    u8 filler02[0x04 - 0x02];
+    SCRIPT_ARG(s16, var);
     s32 mode;
     s32 slotA;
     s32 slotB;
@@ -153,8 +145,7 @@ enum BattleSource
 /* Arguments of cmd_set_var_battle_value. */
 struct SourceVarCmd
 {
-    s16 var;
-    u8 filler02[0x04 - 0x02];
+    SCRIPT_ARG(s16, var);
     s32 source; /* enum BattleSource */
 };
 

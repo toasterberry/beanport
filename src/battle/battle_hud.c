@@ -2689,9 +2689,9 @@ void hint_window_set_registers(struct RasterNode *line)
     else
         scroll = gWorld->hintWindow->scroll / 256;
 
-    REG_BG2OFS = (u16)(scroll - 7) | ((line->scroll - 6) * 0x10000);
-    REG_WININOUT = (WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
-                   (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16);
+    REG_BG2OFS = HALFWORDS((u16)(scroll - 7) | ((line->scroll - 6) * 0x10000));
+    REG_WININOUT = HALFWORDS((WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
+                             (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16));
     REG_WINH = WIN_BOTH(WIN_RANGE(127, SCREEN_WIDTH));
     REG_WINV = WIN_BOTH(HINT_WINDOW_LINES);
 }

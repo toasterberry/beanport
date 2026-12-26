@@ -16,16 +16,11 @@
 #include "platform/rom_data.h"
 #include "platform/sound.h"
 #include "platform/system.h"
+#include "../host/host.h"
 
-#define WIDTH        240
-#define HEIGHT       160
-#define ROM_SIZE     0x1000000
-#define ROM_CHECKSUM 0x170CC574u
 #define WAKE_KEYS    0x304 /* L, R and Select */
 #define FRAME_NS     16742706 /* 280896 cycles of 16.78 MHz */
-#define KEY_COUNT    10
 
-static const char *const sKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L"};
 static const SDL_Scancode sKeyboard[KEY_COUNT] = {SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_RETURN,
                                                   SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN,
                                                   SDL_SCANCODE_S, SDL_SCANCODE_A};
@@ -42,17 +37,8 @@ static SDL_Gamepad *sGamepad;
 static Uint64 sNextFrame;
 static char sSavePath[1024];
 
-struct Event
-{
-    u32 frame;
-    s32 keys; /* -1: capture */
-};
-
-static struct Event *sEvents;
-static u32 sEventCount;
 static const char *sOutDir;
 static FILE *sSound; /* with --play: all sound, 16 bits in stereo at SOUND_OUTPUT_RATE */
-static u32 sFrame;
 
 static void fail(const char *text)
 {
@@ -65,23 +51,6 @@ static void fail(const char *text)
 /* ==========================================================================
  * Files
  * ========================================================================== */
-
-static u32 checksum(const u8 *data, u32 size)
-{
-    u32 crc = ~0u;
-    u32 i;
-
-    for (i = 0; i < size; i++)
-    {
-        int bit;
-
-        crc ^= data[i];
-        for (bit = 0; bit < 8; bit++)
-            crc = crc >> 1 ^ (crc & 1 ? 0xEDB88320u : 0);
-    }
-
-    return ~crc;
-}
 
 static const u8 *load_rom(const char *path)
 {
@@ -135,78 +104,6 @@ static void write_save(void)
         return;
     if (fwrite(gHwEeprom, 1, EEPROM_SIZE, file) == EEPROM_SIZE && fclose(file) == 0)
         MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING);
-}
-
-/* ==========================================================================
- * Playing from a file
- * ========================================================================== */
-
-static void load_events(const char *path)
-{
-    FILE *file = fopen(path, "r");
-    char line[256];
-
-    if (file == NULL)
-        fail("The file with the inputs can't be opened.");
-
-    while (fgets(line, sizeof(line), file) != NULL)
-    {
-        struct Event event = {0, -1};
-        char kind[16];
-        char keys[128] = "";
-        char *name;
-        int i;
-
-        line[strcspn(line, "#")] = 0;
-        if (sscanf(line, "%u %15s %127s", &event.frame, kind, keys) < 2)
-            continue;
-
-        if (strcmp(kind, "keys") == 0)
-        {
-            event.keys = 0;
-            for (name = strtok(keys, "+"); name != NULL; name = strtok(NULL, "+"))
-                for (i = 0; i < KEY_COUNT; i++)
-                    if (strcmp(name, sKeyNames[i]) == 0)
-                        event.keys |= 1 << i;
-        }
-
-        sEvents = realloc(sEvents, (sEventCount + 1) * sizeof(*sEvents));
-        sEvents[sEventCount++] = event;
-    }
-    fclose(file);
-}
-
-static void save_picture(const u16 *pixels)
-{
-    char path[1024];
-    SDL_Surface *surface =
-        SDL_CreateSurfaceFrom(WIDTH, HEIGHT, SDL_PIXELFORMAT_XBGR1555, (void *)pixels, WIDTH * sizeof(u16));
-
-    snprintf(path, sizeof(path), "%s/%06u.bmp", sOutDir, sFrame);
-    SDL_SaveBMP(surface, path);
-    SDL_DestroySurface(surface);
-}
-
-static u32 play_frame(const u16 *pixels)
-{
-    static u32 keys;
-    bool more = false;
-    u32 i;
-
-    for (i = 0; i < sEventCount; i++)
-    {
-        more |= sEvents[i].frame > sFrame;
-        if (sEvents[i].frame != sFrame)
-            continue;
-        if (sEvents[i].keys < 0)
-            save_picture(pixels);
-        else
-            keys = sEvents[i].keys;
-    }
-
-    if (!more)
-        exit(0);
-    return keys;
 }
 
 /* ==========================================================================
@@ -282,7 +179,7 @@ static u32 show_frame(const u16 *pixels)
 {
     Uint64 now;
 
-    sFrame++;
+    gFrame++;
     if (sOutDir != NULL)
         return play_frame(pixels);
 
@@ -330,7 +227,7 @@ static LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
     int found = 0;
     int i;
 
-    fprintf(stderr, "crash %08lX at %llx, frame %u", record->ExceptionCode, info->ContextRecord->Rip, sFrame);
+    fprintf(stderr, "crash %08lX at %llx, frame %u", record->ExceptionCode, info->ContextRecord->Rip, gFrame);
     if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION)
         fprintf(stderr, ", %s %llx", record->ExceptionInformation[0] ? "writes" : "reads", record->ExceptionInformation[1]);
     fprintf(stderr, "\nstack:");
@@ -361,8 +258,11 @@ int main(int argc, char **argv)
         }
         else if (strcmp(argv[i], "--play") == 0 && i + 2 < argc)
         {
-            load_events(argv[++i]);
+            const char *inputs = argv[++i];
+
             sOutDir = argv[++i];
+            if (!play_load(inputs, sOutDir))
+                fail("The file with the inputs can't be opened.");
         }
         else
         {

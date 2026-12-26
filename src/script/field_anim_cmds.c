@@ -23,11 +23,9 @@
 struct EntryChangeSpriteCmd
 {
     u32 entry;
-    u8 sprite; /* number in the object's table */
-    u8 filler5[3];
+    SCRIPT_ARG(u8, sprite); /* number in the object's table */
     u32 anim;
-    u8 flip;
-    u8 fillerD[3];
+    SCRIPT_ARG(u8, flip);
     u32 times; /* how often it plays while the script waits; 0: the script goes on at once */
 };
 

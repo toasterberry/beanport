@@ -546,7 +546,7 @@ void field_map_start_full_waves(struct FieldMap *map)
 /* Works the waves out for the next frame. */
 void field_map_step_waves(struct FieldMap *map)
 {
-    u32 still = map->screenX[map->waveLayer] + (map->screenY[map->waveLayer] << 16);
+    u32 still = HALFWORDS(map->screenX[map->waveLayer] + (map->screenY[map->waveLayer] << 16));
     u32 *lines = (u32 *)gWaveLines;
     u32 phase;
     u32 phaseY;

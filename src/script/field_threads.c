@@ -508,10 +508,10 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_branch_if_keys_fired(script->ctx, thread, (struct BranchIfKeysCmd *)args);
 
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(script->ctx, thread, (u8 *)args);
+        return cmd_turn_dpad(script->ctx, thread, SMALL_ARGS(u8, args));
 
     case CMD_SET_KEY_SOUNDS:
-        return cmd_set_key_sounds(script->ctx, thread, (u16 *)args);
+        return cmd_set_key_sounds(script->ctx, thread, SMALL_ARGS(u16, args));
 
     case CMD_BRANCH_IF:
         return cmd_branch_if(script->ctx, thread, (struct BranchIfCmd *)args);
@@ -648,7 +648,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_set_party_sprite(script, thread, args);
 
     case FIELD_CMD_LOAD_SPRITE:
-        return cmd_set_palette_anim(script, obj, thread, (u16 *)args);
+        return cmd_set_palette_anim(script, obj, thread, SMALL_ARGS(u16, args));
 
     case FIELD_CMD_CONTROL_SPRITE:
         return cmd_control_palette_anim(script, obj, thread, args);
@@ -753,16 +753,16 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_wait_motion(script, obj, thread);
 
     case FIELD_CMD_CHANGE_MAP:
-        return cmd_change_map(script, thread, (u16 *)args);
+        return cmd_change_map(script, thread, SMALL_ARGS(u16, args));
 
     case FIELD_CMD_START_MAP_ANIMATION:
-        return cmd_start_map_animation(script, thread, (u16 *)args);
+        return cmd_start_map_animation(script, thread, SMALL_ARGS(u16, args));
 
     case FIELD_CMD_START_MAP_PALETTE_ANIM:
-        return cmd_start_map_palette_anim(script, thread, (u8 *)args);
+        return cmd_start_map_palette_anim(script, thread, SMALL_ARGS(u8, args));
 
     case FIELD_CMD_STOP_MAP_PALETTE_ANIM:
-        return cmd_stop_map_palette_anim(script, thread, (u8 *)args);
+        return cmd_stop_map_palette_anim(script, thread, SMALL_ARGS(u8, args));
 
     case FIELD_CMD_START_SHAKE:
         return cmd_start_shake(script, thread, args);

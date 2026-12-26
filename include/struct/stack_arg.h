@@ -13,6 +13,10 @@ typedef union __attribute__((packed))
     bool value;
 } BoolArg __attribute__((transparent_union));
 
+#ifdef PORT
+/* Functions are called with either, and some machines pass a struct in another way. */
+typedef BoolArg BoolSlotArg;
+#else
 struct BoolSlot
 {
     bool value;
@@ -24,13 +28,22 @@ typedef union __attribute__((packed))
     struct BoolSlot slot;
     bool value;
 } BoolSlotArg __attribute__((transparent_union));
+#endif
 
 /* A halfword stack argument: callers pass an int (stored as a word), the callee reads the low
  * halfword `.value` straight from the stack slot (ldrh) instead of narrowing a copy. */
 typedef union
 {
     s32 word;
+#ifdef BIG_ENDIAN_PORT
+    struct
+    {
+        u16 filler;
+        u16 value;
+    };
+#else
     u16 value;
+#endif
 } HalfArg __attribute__((transparent_union));
 
 #endif /* GUARD_STACK_ARG_H */

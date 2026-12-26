@@ -26,8 +26,8 @@ void tile_draw(u32 *picture, const u32 *tile, s32 x, s32 y, s32 stride)
     {
         u32 *line = picture_line(picture, x, y + i, stride);
 
-        line[TILE_WORDS] = shift_right(tile[i], 32 - shift);
-        line[0] = tile[i] << shift;
+        line[TILE_WORDS] = PIXEL_WORD(shift_right(PIXEL_WORD(tile[i]), 32 - shift));
+        line[0] = PIXEL_WORD(PIXEL_WORD(tile[i]) << shift);
     }
 }
 
@@ -44,13 +44,13 @@ void tile_draw_row(u32 *picture, const u32 *tiles, s32 x, s32 y, s32 stride, s32
 
         for (k = 0; k < count; k++)
         {
-            u32 word = tiles[k * TILE_WORDS + i];
+            u32 word = PIXEL_WORD(tiles[k * TILE_WORDS + i]);
 
-            line[k * TILE_WORDS] = carry | word << shift;
+            line[k * TILE_WORDS] = PIXEL_WORD(carry | word << shift);
             carry = shift_right(word, 32 - shift);
         }
 
-        line[count * TILE_WORDS] = carry;
+        line[count * TILE_WORDS] = PIXEL_WORD(carry);
     }
 }
 
@@ -68,12 +68,12 @@ void tile_row_repeat_right(u32 *picture, const u32 *tiles, s32 x, s32 y, s32 str
 
         for (column = 0; column < n; column++)
         {
-            u32 word = tiles[column * TILE_WORDS + i];
-            u32 next = tiles[(column + 1) % n * TILE_WORDS + i];
+            u32 word = PIXEL_WORD(tiles[column * TILE_WORDS + i]);
+            u32 next = PIXEL_WORD(tiles[(column + 1) % n * TILE_WORDS + i]);
             u32 out = shift_right(word, 32 - shift) | next << shift;
 
             for (k = 0; k < (column < n - 1 ? count : count - 1); k++)
-                line[(k * n + column) * TILE_WORDS] = out;
+                line[(k * n + column) * TILE_WORDS] = PIXEL_WORD(out);
         }
     }
 }
@@ -109,8 +109,8 @@ void tile_column_repeat_down(u32 *picture, const u32 *tiles, s32 x, s32 y, s32 s
 
         for (k = 0; k < count; k++)
         {
-            line[TILE_WORDS] = shift_right(tiles[i], 32 - shift);
-            line[0] = tiles[i] << shift;
+            line[TILE_WORDS] = PIXEL_WORD(shift_right(PIXEL_WORD(tiles[i]), 32 - shift));
+            line[0] = PIXEL_WORD(PIXEL_WORD(tiles[i]) << shift);
             line += n * stride * TILE_WORDS;
         }
     }
@@ -144,24 +144,25 @@ void tile_run_copy(u32 *line, s32 stride, s32 x, s32 length, const u32 *pixels, 
     end = start + length * 4;
     up = start - (pixelsX & 7) * 4;
 
-    word = (*line & ~(ALL_ONES << start)) | *pixels >> ((pixelsX & 7) * 4) << start;
+    word = (PIXEL_WORD(*line) & ~(ALL_ONES << start)) | PIXEL_WORD(*pixels) >> ((pixelsX & 7) * 4) << start;
 
     if (up < 0)
     {
         up += 32;
-        word |= *++pixels << up;
+        pixels++;
+        word |= PIXEL_WORD(*pixels) << up;
     }
 
     for (words = end >> 5; words > 0; words--)
     {
-        *line = word;
+        *line = PIXEL_WORD(word);
         line += TILE_WORDS;
-        word = shift_right(pixels[0], 32 - up) | pixels[1] << up;
+        word = shift_right(PIXEL_WORD(pixels[0]), 32 - up) | PIXEL_WORD(pixels[1]) << up;
         pixels++;
     }
 
     end &= 28;
-    *line = (word & ~(ALL_ONES << end)) | (*line & ALL_ONES << end);
+    *line = PIXEL_WORD((word & ~(ALL_ONES << end)) | (PIXEL_WORD(*line) & ALL_ONES << end));
 }
 
 void tile_rect_fill(u32 *tiles, s32 stride, s32 x0, s32 y0, s32 x1, s32 y1, u32 pattern)
@@ -176,11 +177,11 @@ void tile_rect_fill(u32 *tiles, s32 stride, s32 x0, s32 y0, s32 x1, s32 y1, u32 
         u32 *line = picture_line(tiles, x0, y, stride);
         u32 *last = picture_line(tiles, x1, y, stride);
 
-        *line = (*line & ~(ALL_ONES << left)) | pattern << left;
+        *line = PIXEL_WORD((PIXEL_WORD(*line) & ~(ALL_ONES << left)) | pattern << left);
 
         for (x = TILE_WORDS; line + x < last; x += TILE_WORDS)
-            line[x] = pattern;
+            line[x] = PIXEL_WORD(pattern);
 
-        *last = (*last & ~shift_right(ALL_ONES, right)) | shift_right(pattern, right);
+        *last = PIXEL_WORD((PIXEL_WORD(*last) & ~shift_right(ALL_ONES, right)) | shift_right(pattern, right));
     }
 }

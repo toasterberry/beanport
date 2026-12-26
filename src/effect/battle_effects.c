@@ -1345,7 +1345,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             y0 = prevY;
             x1 = cur.x;
             y1 = cur.y;
-            ends = rows;
+            ends = rows + BYTE_INDEX(0);
         }
         else
         {
@@ -1353,7 +1353,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             y0 = cur.y;
             x1 = prevX;
             y1 = prevY;
-            ends = rows + 1;
+            ends = rows + BYTE_INDEX(1);
         }
 
         if (y1 > 0 && y0 < SCREEN_HEIGHT)

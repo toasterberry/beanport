@@ -89,7 +89,11 @@ void room_write_save(struct Room *room)
 
         partner->room = room->leftBroRoom;
         dir = room->leftBroDir;
+#ifdef PORT
+        partner->dir = dir;
+#else
         SAVED_DIR_BYTE(partner) = (SAVED_DIR_BYTE(partner) & ~7) | dir;
+#endif
         partner->x = TO_PIXELS(room->leftBroX);
         partner->y = TO_PIXELS(room->leftBroY);
         partner->z = TO_PIXELS(room->leftBroZ);

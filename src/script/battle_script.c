@@ -586,7 +586,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_MOVE_IN_DIRECTION:
         return cmd_own_move_in_direction(script, thread, args);
     case CMD_MOVE_TO:
-        return cmd_own_move_to_slot(script, &thread->thread, (s16 *)args);
+        return cmd_own_move_to_slot(script, &thread->thread, SMALL_ARGS(s16, args));
     case CMD_PLACE_AT:
         return cmd_own_place_at_slot(script, &thread->thread, args);
     case CMD_PLAY_ANIM:
@@ -672,7 +672,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_PRESS_KEYS:
         return cmd_press_keys(script->ctx, &thread->thread, args);
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(script->ctx, &thread->thread, (u8 *)args);
+        return cmd_turn_dpad(script->ctx, &thread->thread, SMALL_ARGS(u8, args));
     case CMD_SET_VAR_KEYS:
         return cmd_set_var_keys(script->ctx, &thread->thread, (struct SetVarKeysCmd *)args,
                                 script->state->vars);

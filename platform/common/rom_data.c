@@ -3,13 +3,18 @@
 #include "global.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
+#include "struct/anim_set.h"
 #include "struct/script.h"
 #include "struct/task.h"
 
 #define MARIO_BROS_START 0x08F50000
 #define MARIO_BROS_END   0x08FDF73C
 #define COPY_BUCKETS     0x4000
-#define ARENA_SIZE       0x1800000
+#ifdef BIG_ENDIAN_PORT
+#define ARENA_SIZE 0x10 /* nothing is copied */
+#else
+#define ARENA_SIZE 0x1800000
+#endif
 
 extern struct TaskDesc gFieldScriptClass;
 extern struct TaskDesc gSideScriptClass;
@@ -43,7 +48,7 @@ static bool32 sInPlace;
 
 static void *resolve(u32 address, u32 from, u32 type, bool32 plain);
 
-static u32 read_word(u32 address)
+u32 rom_data_read_word(u32 address)
 {
     const u8 *p = sOriginal + (address - ROM_ADDRESS);
 
@@ -75,6 +80,13 @@ static const struct RomSymbol *find_symbol(u32 address)
     const struct RomSymbol *symbol = find_entry(gRomSymbols, gRomSymbolCount, sizeof(*symbol), address);
 
     return symbol != NULL && address - symbol->address < symbol->size ? symbol : NULL;
+}
+
+u32 rom_data_symbol_size(u32 address)
+{
+    const struct RomSymbol *symbol = find_symbol(address);
+
+    return symbol != NULL ? symbol->address + symbol->size - address : 0;
 }
 
 /* Mario Bros. has other variables at the same addresses. */
@@ -247,7 +259,7 @@ static void convert(u8 *memory, u32 address, u32 number)
     {
     case ROM_TYPE_FUNCTION:
     {
-        u32 value = read_word(address);
+        u32 value = rom_data_read_word(address);
         void *function = rom_function(value);
 
         if (value >> 24 == 0x08 && function == NULL && find_symbol(value) == NULL)
@@ -256,10 +268,10 @@ static void convert(u8 *memory, u32 address, u32 number)
         break;
     }
     case ROM_TYPE_POINTER:
-        *(void **)memory = resolve(read_word(address), address, type->of, type->count);
+        *(void **)memory = resolve(rom_data_read_word(address), address, type->of, type->count);
         break;
     case ROM_TYPE_ADDRESS:
-        *(uptr *)memory = (uptr)resolve(read_word(address), address, 0, FALSE);
+        *(uptr *)memory = (uptr)resolve(rom_data_read_word(address), address, 0, FALSE);
         break;
     case ROM_TYPE_ARRAY:
         for (i = 0; i < type->count; i++)
@@ -397,6 +409,8 @@ static bool32 can_be_pointer(u32 value, bool32 toFunction)
         return (value & 0xFFFFFF) < HW_EWRAM_SIZE;
     case 0x03:
         return (value & 0xFFFFFF) < HW_IWRAM_SIZE;
+    case 0x04:
+        return (value & 0xFFFFFF) < HW_IO_SIZE;
     case 0x05:
     case 0x06:
     case 0x08:
@@ -416,7 +430,7 @@ static bool32 can_be_element(u32 address, u32 number)
     {
     case ROM_TYPE_POINTER:
     case ROM_TYPE_FUNCTION:
-        return can_be_pointer(read_word(address), type->kind == ROM_TYPE_FUNCTION);
+        return can_be_pointer(rom_data_read_word(address), type->kind == ROM_TYPE_FUNCTION);
     case ROM_TYPE_ARRAY:
         for (i = 0; i < type->count && has_pointers(type->of); i++)
             if (!can_be_element(address + i * gRomTypes[type->of].size, type->of))
@@ -470,7 +484,7 @@ static void follow_pointers(u32 address, u32 number)
     switch (type->kind)
     {
     case ROM_TYPE_POINTER:
-        value = read_word(address);
+        value = rom_data_read_word(address);
         if (value - ROM_ADDRESS >= sRomSize)
             break;
         if (type->of != 0)
@@ -479,7 +493,7 @@ static void follow_pointers(u32 address, u32 number)
             add_start(value);
         break;
     case ROM_TYPE_ADDRESS:
-        add_start(read_word(address));
+        add_start(rom_data_read_word(address));
         break;
     case ROM_TYPE_ARRAY:
         for (i = 0; i < type->count && has_pointers(type->of); i++)
@@ -548,6 +562,9 @@ static void convert_bitfield(u32 address, const struct RomField *field)
     }
 }
 
+/* From an address to where the converted data goes */
+static uptr sShift;
+
 static void convert_in_place(u32 address, u32 number)
 {
     const struct RomType *type = &gRomTypes[number];
@@ -558,16 +575,16 @@ static void convert_in_place(u32 address, u32 number)
     {
     case ROM_TYPE_POINTER:
     case ROM_TYPE_FUNCTION:
-        value = read_word(address);
+        value = rom_data_read_word(address);
         if (can_be_pointer(value, type->kind == ROM_TYPE_FUNCTION))
-            *(void **)(uptr)address = resolve(value, address, 0, FALSE);
+            *(void **)(address + sShift) = resolve(value, address, 0, FALSE);
         break;
     case ROM_TYPE_ADDRESS:
-        *(uptr *)(uptr)address = (uptr)resolve(read_word(address), address, 0, FALSE);
+        *(uptr *)(address + sShift) = (uptr)resolve(rom_data_read_word(address), address, 0, FALSE);
         break;
     case ROM_TYPE_NUMBER:
         for (i = 0; i < type->size; i++)
-            ((u8 *)(uptr)address)[i] = sOriginal[address - ROM_ADDRESS + type->size - 1 - i];
+            ((u8 *)(address + sShift))[i] = sOriginal[address - ROM_ADDRESS + type->size - 1 - i];
         break;
     case ROM_TYPE_ARRAY:
         for (i = 0; i < type->count; i++)
@@ -585,6 +602,26 @@ static void convert_in_place(u32 address, u32 number)
         }
         break;
     }
+}
+
+void rom_data_convert_as(void *to, u32 address, u32 type)
+{
+    u32 i;
+
+    sShift = (uptr)to - address;
+    if (sShift != 0)
+        for (i = 0; i < gRomTypes[type].size; i++)
+            ((u8 *)to)[i] = sOriginal[address - ROM_ADDRESS + i];
+    convert_in_place(address, type);
+    sShift = 0;
+}
+
+void rom_data_swap(u32 address, u32 count)
+{
+    u32 i;
+
+    for (i = 0; i < count; i++, address += 2)
+        *(u16 *)(uptr)address = rom_data_read_word(address);
 }
 
 static void convert_table(const struct RomTable *table)
@@ -615,6 +652,22 @@ static void convert_table(const struct RomTable *table)
     sStats->copiedBytes += count * size;
 }
 
+/* Each begins with the offsets of its tiles, the first of which is also the length of that list. */
+static void convert_tile_archives(void)
+{
+    const struct RomSymbol *archives = find_symbol((u32)(uptr)gTileArchives);
+    u32 i;
+    u32 k;
+
+    for (i = 0; i < archives->size; i += 4)
+    {
+        u32 archive = rom_data_read_word(archives->address + i);
+
+        for (k = 0; k < rom_data_read_word(archive); k += 4)
+            *(u32 *)(uptr)(archive + k) = rom_data_read_word(archive + k);
+    }
+}
+
 bool32 rom_data_convert(u8 *rom, const u8 *original, u32 size, void *work, u32 workSize, struct RomLoadStats *stats)
 {
     u32 fixed = COPY_BUCKETS * sizeof(*sTableBuckets) + size / 8;
@@ -642,8 +695,13 @@ bool32 rom_data_convert(u8 *rom, const u8 *original, u32 size, void *work, u32 w
             add_table(gRomSymbols[i].address, gRomSymbols[i].type, gRomSymbols[i].count);
     for (i = 0; i < sTableCount; i++)
         find_pointers(&sTables[i]);
-    for (i = 0; i < sTableCount; i++)
-        convert_table(&sTables[i]);
+    /* those of the symbols, which come first, are the surest: they go last */
+    for (i = sTableCount; i > 0; i--)
+        convert_table(&sTables[i - 1]);
+    convert_tile_archives();
+#ifdef BIG_ENDIAN_PORT
+    byte_order_convert();
+#endif
 
     fix_script_class(&gFieldScriptClass);
     fix_script_class(&gSideScriptClass);

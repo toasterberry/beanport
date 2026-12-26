@@ -27,8 +27,7 @@
 /* Arguments of cmd_set_var_object_property */
 struct ObjectPropCmd
 {
-    s16 var; /* variable to set */
-    u8 filler2[2];
+    SCRIPT_ARG(s16, var); /* variable to set */
     u32 property; /* enum ObjectProperty */
     u32 object;   /* index into the room's entries */
 };

@@ -14,6 +14,16 @@ enum ObjMode
 /* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
 struct SpriteOam
 {
+#ifdef BIG_ENDIAN_PORT
+    u16 flipY       : 1;
+    u16 flipX       : 1;
+    u16 colors256   : 1;
+    u16 mosaic      : 1;
+    u16 objMode     : 2;
+    u16 affineCount : 4;
+    u16 affineSlot  : 5;
+    u16 sizeFixed   : 1;
+#else
     u16 sizeFixed   : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
     u16 affineSlot  : 5; /* first affine matrix used this frame */
     u16 affineCount : 4; /* affine matrices used this frame */
@@ -22,15 +32,23 @@ struct SpriteOam
     u16 colors256   : 1;
     u16 flipX       : 1; /* flipped horizontally */
     u16 flipY       : 1; /* flipped vertically */
+#endif
 } __attribute__((packed, aligned(2)));
 
 /* Sprite.oam: the same two flip bits, read as a byte */
 struct SpriteFlip
 {
+#ifdef BIG_ENDIAN_PORT
+    u32 y       : 1;
+    u32 x       : 1;
+    u32 unused0 : 6;
+    u8 filler0;
+#else
     u8 filler0;
     u32 unused0 : 6;
     u32 x       : 1;
     u32 y       : 1;
+#endif
 } __attribute__((packed));
 
 #define SPRITE_FLIP(sprite) ((struct SpriteFlip *)&(sprite)->oam)

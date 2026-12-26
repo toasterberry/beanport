@@ -271,7 +271,7 @@ struct AnubooParams
 struct GrittyGoombaParams
 {
     struct WanderParams wander;
-    u16 unused1A[2];
+    u8 unused1A[4];
     u8 hops[4];
     u8 hopHeight[4];
     u16 hopSpeed[4];

@@ -17,10 +17,11 @@ struct GlyphPen
 /* Draws eight pixels: cover is 15 in each one that is drawn. */
 static void draw_eight(u32 *line, u32 shift, u32 cover, u32 pixels)
 {
-    line[0] = (line[0] & ~(cover << shift)) | pixels << shift;
+    line[0] = PIXEL_WORD((PIXEL_WORD(line[0]) & ~(cover << shift)) | pixels << shift);
 
     if (shift != 0)
-        line[TILE_WORDS] = (line[TILE_WORDS] & ~(cover >> (32 - shift))) | pixels >> (32 - shift);
+        line[TILE_WORDS] =
+            PIXEL_WORD((PIXEL_WORD(line[TILE_WORDS]) & ~(cover >> (32 - shift))) | pixels >> (32 - shift));
 }
 
 static void next_line(struct GlyphPen *pen)

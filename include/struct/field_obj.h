@@ -538,9 +538,15 @@ union FieldObjDefWord1
 
     struct
     {
+#ifdef BIG_ENDIAN_PORT
+        u32 hi10   : 10;
+        u32 flagId : 12;
+        u32 lo10   : 10;
+#else
         u32 lo10   : 10;
         u32 flagId : 12; /* the flag that keeps it away: FLAG_ENEMY_DEFEATED or FLAG_ROCK_BROKEN of it */
         u32 hi10   : 10;
+#endif
     } bits;
 };
 
@@ -821,10 +827,18 @@ struct FieldObj
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
 /* The byte of tileSides (bits 3-6) */
+#ifdef PORT
+#define TILE_SIDES_BYTE(obj) ((obj)->tileSides << 3)
+#else
 #define TILE_SIDES_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x25)
+#endif
 
 /* 0 for the bro in front (u.bro.leads), 1 for the one behind him */
+#ifdef PORT
+#define BRO_PLACE(bro) ((bro)->u.bro.leads ^ 1)
+#else
 #define BRO_PLACE(bro) ((FIELD_OBJ_BYTE(bro, 0x352) >> 7) ^ 1)
+#endif
 
 /* Sets a flag or another bit field to a value that is a whole word */
 #define FIELD_OBJ_SET(obj, field, value) \

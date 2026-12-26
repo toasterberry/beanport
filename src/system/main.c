@@ -273,7 +273,7 @@ void frame_update(void)
         src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         for (i = 128; i != 0; i--, dst++, src++)
         {
-            dst->attr01 = OAM_HIDDEN;
+            dst->attr01 = HALFWORDS(OAM_HIDDEN);
             dst->attr2.half = 0;
             dst->attr3 = src->attr3;
         }

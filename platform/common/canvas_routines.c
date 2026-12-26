@@ -29,7 +29,7 @@ static void fill_row(u32 *tiles, s32 x0, s32 x1, s32 y, u32 color)
         u32 mask = 0xFFFFFFFF << ((x0 & 7) * 4) & 0xFFFFFFFF >> ((7 - (end & 7)) * 4);
         u32 *word = canvas_word(tiles, x0, y);
 
-        *word = (*word & ~mask) | (pattern & mask);
+        *word = PIXEL_WORD((PIXEL_WORD(*word) & ~mask) | (pattern & mask));
         x0 = end + 1;
     }
 }
@@ -89,7 +89,7 @@ void pixel_4bpp_clip(u32 *tiles, s32 x, s32 y, u32 color)
         u32 *word = canvas_word(tiles, x, y);
         u32 shift = (x & 7) * 4;
 
-        *word = (*word & ~(15u << shift)) | color << shift;
+        *word = PIXEL_WORD((PIXEL_WORD(*word) & ~(15u << shift)) | color << shift);
     }
 }
 

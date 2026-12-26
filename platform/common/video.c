@@ -4,7 +4,11 @@
 #include "platform/video.h"
 
 #define IO(offset)  (*(vu16 *)(gHwIo + (offset)))
+#ifdef BIG_ENDIAN_PORT
+#define IO32(offset) (*(vu32 *)(gHwIo + (offset)))
+#else
 #define IO32(offset) (IO(offset) | (u32)IO((offset) + 2) << 16)
+#endif
 #define VRAM16(offset) (*(const u16 *)(gHwVram + (offset)))
 #define PLTT16(index)  (((const u16 *)gHwPltt)[index])
 

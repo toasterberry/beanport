@@ -35,13 +35,13 @@
 /* Arguments of cmd_change_room and cmd_change_room_cells */
 struct ChangeRoomArgs
 {
-    u16 room;
+    SCRIPT_ARG(u16, room);
     s32 flags; /* bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is */
-    u8 dir;
+    SCRIPT_ARG(u8, dir);
     s32 x;
     s32 y;
     s32 z;
-    s8 music;   /* ENTER_MUSIC_* or a song */
+    SCRIPT_ARG(s8, music);   /* ENTER_MUSIC_* or a song */
     s32 script; /* -1: none */
 };
 
@@ -60,7 +60,7 @@ struct PlaceArgs
 /* Arguments of cmd_set_var_direction; from and to are entries of the room */
 struct VarDirCmd
 {
-    s16 var;
+    SCRIPT_ARG(s16, var);
     u32 flag;
     u32 from;
     u32 to;

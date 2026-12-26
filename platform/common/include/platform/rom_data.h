@@ -82,9 +82,26 @@ struct RomLoadStats
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats);
 
 /* Turns the data at `rom`, which has to lie at ROM_ADDRESS, into the port's byte order. `original` is another copy
- * of the ROM, `work` is memory for the time of the call. Pixels, samples, scripts and other data without a type
- * stay as they are. */
+ * of the ROM, `work` is memory for the time of the call. Pixels, samples and scripts stay
+ * as they are. */
 bool32 rom_data_convert(u8 *rom, const u8 *original, u32 size, void *work, u32 workSize, struct RomLoadStats *stats);
+
+/* The little-endian word at an address of the ROM, before the conversion */
+u32 rom_data_read_word(u32 address);
+u32 rom_data_symbol_size(u32 address);
+
+/* Converts a single object, from the original to where it is used, and `count` halfwords. Doing it once more
+ * changes nothing. */
+void rom_data_convert_as(void *to, u32 address, u32 type);
+void rom_data_swap(u32 address, u32 count);
+
+/* When a script has set the behaviour of an enemy */
+struct FieldObjAi;
+void enemy_params_convert(struct FieldObjAi *ai);
+
+/* The part of the conversion for data without a type, and what has to follow when some is unpacked */
+void byte_order_convert(void);
+void byte_order_unpacked(const void *packed, void *data, u32 size);
 
 /* The port's address for one of the GBA's */
 void *gba_pointer(u32 address);

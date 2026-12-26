@@ -10,16 +10,14 @@ struct TextLayer;
 
 struct CaseCmd
 {
-    u8 op; /* enum CompareOp */
-    u8 filler1[3];
+    SCRIPT_ARG(u8, op); /* enum CompareOp */
     u32 value;
     u32 pc;
 };
 
 struct BranchIfCmd
 {
-    u8 op; /* enum CompareOp */
-    u8 filler1[3];
+    SCRIPT_ARG(u8, op); /* enum CompareOp */
     u32 a;
     u32 b;
     u32 expect; /* jumps if the comparison is this */
@@ -28,34 +26,28 @@ struct BranchIfCmd
 
 struct SetVarKeysCmd
 {
-    s16 var;
-    u8 filler2[2];
-    u16 which; /* 0: just pressed, 1: held */
+    SCRIPT_ARG(s16, var);
+    SCRIPT_ARG(u16, which); /* 0: just pressed, 1: held */
 } WORD_SIZED;
 
 /* Commands that store something in a variable */
 struct VarCmd
 {
-    s16 var;
-    u8 filler2[2];
+    SCRIPT_ARG(s16, var);
     u32 arg;
 };
 
 /* Arguments of the commands that open a text box (text_box_open) */
 struct TextBoxCmd
 {
-    u8 slot;
-    u8 filler1[3];
-    s16 x;
-    u8 filler6[2];
-    s16 y;
+    SCRIPT_ARG(u8, slot);
+    SCRIPT_ARG(s16, x);
+    SCRIPT_ARG(s16, y);
 
     s32 size; /* width << 8 | height, or its index in gTextBoxHeights */
-    u16 a6;
-    u8 filler12[2];
+    SCRIPT_ARG(u16, a6);
     u32 style;
-    u8 sound;
-    u8 filler19[3];
+    SCRIPT_ARG(u8, sound);
     u32 langTable; /* u8 *[], the text in each language */
 };
 
@@ -69,8 +61,7 @@ struct BranchIfKeysCmd
 
 struct SetVarCmd
 {
-    s16 var;
-    u8 filler2[2];
+    SCRIPT_ARG(s16, var);
     u32 op;
     u32 value;
     u32 operand;
@@ -80,8 +71,7 @@ struct SetVarCmd
 struct LoopNextCmd
 {
     u32 mode; /* bits 0-2: enum LoopStep, bits 3-4: LOOP_END_* */
-    u8 op;    /* enum CompareOp */
-    u8 filler5[3];
+    SCRIPT_ARG(u8, op); /* enum CompareOp */
     u32 limit;
     u32 loopPc;
 };

@@ -418,9 +418,9 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
     case CMD_BRANCH_IF_KEYS_FIRED:
         return cmd_branch_if_keys_fired(script->ctx, thread, (struct BranchIfKeysCmd *)args);
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(script->ctx, thread, (u8 *)args);
+        return cmd_turn_dpad(script->ctx, thread, SMALL_ARGS(u8, args));
     case CMD_SET_KEY_SOUNDS:
-        return cmd_set_key_sounds(script->ctx, thread, (u16 *)args);
+        return cmd_set_key_sounds(script->ctx, thread, SMALL_ARGS(u16, args));
 
     case CMD_BRANCH_IF:
         return cmd_branch_if(script->ctx, thread, (struct BranchIfCmd *)args);

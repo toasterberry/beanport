@@ -42,9 +42,15 @@ struct OamSlot
 
         struct
         {
+#ifdef BIG_ENDIAN_PORT
+            u16 palette  : 4;
+            u16 priority : 2;
+            u16 tile     : 10;
+#else
             u16 tile     : 10;
             u16 priority : 2;
             u16 palette  : 4;
+#endif
         } __attribute__((packed)) bits;
     } __attribute__((packed)) attr2;
 

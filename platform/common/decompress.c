@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "platform/draw_routines.h"
+#include "platform/rom_data.h"
 
 void decompress(const void *packed, void *unpacked)
 {
@@ -22,7 +23,12 @@ void decompress(const void *packed, void *unpacked)
             u32 low = *src++;
 
             if (command == 0x7F && low == 0xFF)
+            {
+#ifdef BIG_ENDIAN_PORT
+                byte_order_unpacked(packed, unpacked, dst - (u8 *)unpacked);
+#endif
                 return;
+            }
 
             from = dst - 0x400 + ((command & 3) << 8 | low);
 

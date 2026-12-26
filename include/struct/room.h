@@ -601,7 +601,11 @@ static inline bool room_above_water(struct Room *room)
 }
 
 /* underwater as a whole word, read from its byte, where the code of the game does so */
+#ifdef PORT
+#define ROOM_UNDERWATER_U32(room) ((u32)(room)->underwater)
+#else
 #define ROOM_UNDERWATER_U32(room) (((u32)ROOM_BYTE(room, 0xFB) << 29) >> 31)
+#endif
 
 /* Flags as whole words */
 static inline u32 room_underwater(struct Room *room)

@@ -196,13 +196,13 @@ void page_turn_end_vblank(void)
 #define SCROLL_LINE(layers)                                                          \
     {                                                                                \
         vofs = ((layers) & BG_LAYER(0)) ? (shift + vofs0) & 0xFFFF : NO_LINE - line; \
-        dst[0] = (vofs << 16) | hofs0;                                               \
+        dst[0] = HALFWORDS((vofs << 16) | hofs0);                                              \
         vofs = ((layers) & BG_LAYER(1)) ? (shift + vofs1) & 0xFFFF : NO_LINE - line; \
-        dst[1] = (vofs << 16) | hofs1;                                               \
+        dst[1] = HALFWORDS((vofs << 16) | hofs1);                                              \
         vofs = ((layers) & BG_LAYER(2)) ? (shift + vofs2) & 0xFFFF : NO_LINE - line; \
-        dst[2] = (vofs << 16) | hofs2;                                               \
+        dst[2] = HALFWORDS((vofs << 16) | hofs2);                                              \
         vofs = ((layers) & BG_LAYER(3)) ? (shift + vofs3) & 0xFFFF : NO_LINE - line; \
-        dst[3] = (vofs << 16) | hofs3;                                               \
+        dst[3] = HALFWORDS((vofs << 16) | hofs3);                                              \
         dst += 4;                                                                    \
     }
 

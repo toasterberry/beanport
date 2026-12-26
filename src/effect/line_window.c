@@ -129,7 +129,7 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
             y0 = TO_PIXELS(from->y);
             x1 = TO_PIXELS(to->x);
             y1 = TO_PIXELS(to->y);
-            ends = line;
+            ends = line + BYTE_INDEX(0);
         }
         else
         {
@@ -137,7 +137,7 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
             y0 = TO_PIXELS(to->y);
             x1 = TO_PIXELS(from->x);
             y1 = TO_PIXELS(from->y);
-            ends = line + 1;
+            ends = line + BYTE_INDEX(1);
         }
 
         if (y1 > 0 && y0 < SCREEN_HEIGHT)
@@ -241,16 +241,16 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
             continue;
 
         if (left < 0)
-            line[1] = 0;
+            line[BYTE_INDEX(1)] = 0;
         else
-            line[1] = left;
+            line[BYTE_INDEX(1)] = left;
 
         right = cx + half;
         if (right < 0)
-            line[0] = 0; /* BUG: without an else, right is stored below all the same */
+            line[BYTE_INDEX(0)] = 0; /* BUG: without an else, right is stored below all the same */
         if (right >= SCREEN_WIDTH)
             continue;
-        line[0] = right;
+        line[BYTE_INDEX(0)] = right;
     }
 }
 

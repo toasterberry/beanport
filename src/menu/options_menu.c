@@ -854,7 +854,11 @@ void options_menu_draw_save_error(struct OptionsMenu *menu)
 
 void options_menu_open_save_error(struct OptionsMenu *menu)
 {
+#ifdef PORT
+    u32 bits = (u32)menu->lang << 29;
+#else
     u32 bits = ((u8 *)&menu->item)[-1] << 28; /* menu->lang in the top three */
+#endif
     u8 w = gOptionsSaveErrorSizes[(bits >> 29) * 2];
     u8 h = gOptionsSaveErrorSizes[((u8)(bits >> 28) >> 1) * 2 + 1];
     u8 x = 15 - w / 2, y = 10 - h / 2;

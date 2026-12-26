@@ -38,6 +38,36 @@ typedef enum
 #define ARRAY_COUNT(a)          (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((uptr) & ((type *)0)->member)
 
+/* Two halfwords written as one word, the first one in its low half, and byte i of a table of halfwords */
+#ifdef BIG_ENDIAN_PORT
+#define HALFWORDS(word) ((u32)(word) << 16 | (u32)(word) >> 16)
+#define BYTE_INDEX(i)   ((i) ^ 1)
+#else
+#define HALFWORDS(word) (word)
+#define BYTE_INDEX(i)   (i)
+#endif
+
+/* The arguments of a script command are words. SCRIPT_ARG: a member of a struct for one that is read as a
+ * smaller type, SMALL_ARGS: a pointer to such ones */
+#ifdef BIG_ENDIAN_PORT
+#define SCRIPT_ARG(type, name) \
+    u8 filler_##name[4 - sizeof(type)]; \
+    type name
+#define SMALL_ARGS(type, args) ((type *)(args) + 4 / sizeof(type) - 1)
+#else
+#define SCRIPT_ARG(type, name) \
+    type name;                 \
+    u8 filler_##name[4 - sizeof(type)]
+#define SMALL_ARGS(type, args) ((type *)(args))
+#endif
+
+/* Eight pixels of a tile as a word whose lowest bits are the leftmost pixel, to read and to write them */
+#ifdef BIG_ENDIAN_PORT
+#define PIXEL_WORD(word) __builtin_bswap32(word)
+#else
+#define PIXEL_WORD(word) (word)
+#endif
+
 /* For the places where the original uses NULL as an object, which the GBA lets pass */
 #ifdef PORT
 #define EXISTS(object) ((object) != NULL)

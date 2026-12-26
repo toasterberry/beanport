@@ -2,6 +2,9 @@
  * own. */
 
 #include "global.h"
+#ifdef BIG_ENDIAN_PORT
+#include "platform/rom_data.h"
+#endif
 #include "field/obj_defs.h"
 #include "field/obj_move.h"
 #include "field/obj_state.h"
@@ -395,11 +398,9 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
 
 struct ObjPlaySpriteCmd
 {
-    u8 sprite; /* number in the object's table (overrideTableSprite) */
-    u8 filler1[3];
+    SCRIPT_ARG(u8, sprite); /* number in the object's table (overrideTableSprite) */
     u32 anim;
-    u8 flip;
-    u8 filler9[3];
+    SCRIPT_ARG(u8, flip);
     u32 times; /* how often it plays while the script waits; 0: the script goes on at once */
 };
 
@@ -612,11 +613,9 @@ u32 cmd_play_sprite_anim_then_idle(struct ScriptTask *script, struct FieldObj *o
 struct EntryPlaySpriteCmd
 {
     u32 entry;
-    u8 sprite;
-    u8 filler5[3];
+    SCRIPT_ARG(u8, sprite);
     u32 anim;
-    u8 flip;
-    u8 fillerD[3];
+    SCRIPT_ARG(u8, flip);
     u32 times;
 };
 
@@ -768,8 +767,7 @@ struct SwingToPointCmd
     s32 keptAxis; /* 0 x, 1 y, 2 z */
     s32 first;    /* the point on the first other axis */
     s32 second;   /* and on the second */
-    u16 angle;
-    u16 filler12;
+    SCRIPT_ARG(u16, angle);
     u32 speed; /* a speed (0: the object's own) or the number of frames */
 };
 
@@ -861,8 +859,7 @@ struct SwingToEntryCmd
     s32 flags; /* bit 0: which way round, 1-2: what `speed` is */
     s32 keptAxis;
     u32 entry;
-    u16 angle;
-    u16 fillerE;
+    SCRIPT_ARG(u16, angle);
     u32 speed;
 };
 
@@ -1299,6 +1296,9 @@ s8 cmd_set_behaviour_and_sensor(void *unused0, struct FieldObj *obj, void *unuse
     args++;
     ai->rec = (void *)*args++;
     ai->sensor = (void *)*args;
+#ifdef BIG_ENDIAN_PORT
+    enemy_params_convert(ai);
+#endif
 
     body = obj->u.enemy.body;
     if (body != NULL)

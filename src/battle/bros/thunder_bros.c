@@ -33,7 +33,7 @@
 
 /* targetX >= x; `xs` is a variable for the address of both */
 #ifdef PORT
-#define TARGET_IS_LEFT(xs, actor) (xs = (s16 *)&(actor)->targetX, xs[0] >= xs[1])
+#define TARGET_IS_LEFT(xs, actor) (xs = NULL, PATH_GOES_LEFT(actor))
 #else
 #define TARGET_IS_LEFT(xs, actor) ((xs = (s16 *)&(actor)->targetX)[0] >= xs[1])
 #endif

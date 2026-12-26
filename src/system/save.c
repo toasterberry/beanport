@@ -50,10 +50,20 @@ static inline u32 save_byte_sum(void *data, s32 size)
     }
 
 /* Clears the word with the phase and what follows it. */
+#ifdef PORT
+#define SET_RECORD_PHASE(record, value) \
+    (record)->unused[0] = 0;            \
+    (record)->unused[1] = 0;            \
+    (record)->sum = 0;                  \
+    (record)->phase = (value)
+#else
+#define SET_RECORD_PHASE(record, value) *(u32 *)&(record)->phase = (value)
+#endif
+
 #define SET_DEFAULT_RECORD(record)                       \
     {                                                    \
         (record)->score = DEFAULT_RECORD_SCORE;          \
-        *(u32 *)&(record)->phase = DEFAULT_RECORD_PHASE; \
+        SET_RECORD_PHASE(record, DEFAULT_RECORD_PHASE);  \
     }
 
 /* Stops the music while the EEPROM is accessed; returns the players that were playing as a mask, with their

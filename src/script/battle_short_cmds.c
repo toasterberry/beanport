@@ -33,34 +33,29 @@ struct BattleFadeCmd
 {
     u32 mode; /* 0, 1: from and to black, 2, 3: from and to white */
     u32 frames;
-    u16 bgMask;
-    u8 fillerA[2];
-    u16 objMask;
+    SCRIPT_ARG(u16, bgMask);
+    SCRIPT_ARG(u16, objMask);
 };
 
 struct SlotShowFrameCmd
 {
     s32 slot;
-    s16 frame;
-    u8 filler6[2];
-    s8 flip;
+    SCRIPT_ARG(s16, frame);
+    SCRIPT_ARG(s8, flip);
 };
 
 /* cmd_set_var_slot_by_hp and cmd_set_var_slot_value store what they find in variable `var` */
 struct SlotByHpCmd
 {
-    s16 var;
-    u8 filler2[2];
+    SCRIPT_ARG(s16, var);
     s32 kind;  /* 0: the most HP, 1: the least, 2: the most HP lost */
     s32 limit; /* only those above it, with kind 1 below it */
 };
 
 struct SlotValueCmd
 {
-    s16 var;
-    u8 filler2[2];
-    s16 slot;
-    u8 filler6[2];
+    SCRIPT_ARG(s16, var);
+    SCRIPT_ARG(s16, slot);
     s32 field; /* enum SlotField */
 };
 

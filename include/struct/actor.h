@@ -973,8 +973,13 @@ static inline s16 actor_progress(struct Actor *actor)
  * and targetZ: PATH_ENDS(actor->targetX) */
 struct PathEnds
 {
+#ifdef BIG_ENDIAN_PORT
+    s16 to;
+    s16 from;
+#else
     s16 from;
     s16 to;
+#endif
 };
 
 #define PATH_ENDS(target) ((struct PathEnds *)&(target))

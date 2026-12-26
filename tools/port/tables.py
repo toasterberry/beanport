@@ -17,6 +17,7 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from debuginfo import read_unit  # noqa: E402
 from symbols import binutil, load_programs  # noqa: E402
 
+TYPE_PREFIX = "gRomTypeOf_"  # of the numbers of types that the port asks for by the names of their structs
 MARIO_BROS_PREFIX = "mb_"  # of names that the game has, too (configure.py)
 RAW, PTR, FN, UPTR, ARR, REC, NUM = range(7)
 
@@ -189,6 +190,11 @@ def main():
                 if old is None or (old[0] == "arr" and old[2] is None):
                     variables[key] = kind
         types = Types(records, pointer_size, big_endian, type_rows, field_rows)
+        for name in sorted(n for n in unknown if n.startswith(TYPE_PREFIX)):
+            record = "s:" + name[len(TYPE_PREFIX):]
+            if record in records:
+                code.append(f"const u32 {name} = {types.number(('rec', record))};")
+                unknown.discard(name)
         order = sorted(program.syms.values(), key=lambda s: s.addr)
         for i, sym in enumerate(order):
             name = MARIO_BROS_PREFIX + sym.name if program is not programs[0] and sym.name in clashes else sym.name
@@ -199,7 +205,8 @@ def main():
                 if name in defined:
                     functions.append((sym.addr, name))
                 continue
-            room = sym.size or (order[i + 1].addr - sym.addr if i + 1 < len(order) else 4)
+            next_symbol = order[i + 1].addr if i + 1 < len(order) else 0
+            room = sym.size or (next_symbol - sym.addr if next_symbol >> 24 == sym.addr >> 24 else 4)
             if sym.kind == "number" and name:
                 absolute.append((name, sym.addr))
             elif sym.kind == "ram" and name in missing:
