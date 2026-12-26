@@ -7,10 +7,11 @@
 #include "platform/system.h"
 
 #define OVERSAMPLING 4 /* steps of the channels per sample, to keep high notes clean */
-#define STEP_RATE    (SOUND_OUTPUT_RATE * OVERSAMPLING)
 #define RESTART      0x8000
 #define TIMED        0x4000 /* the length counts */
 #define CLOCK_NOISE  524288
+#define FRAME_CYCLES 280896
+#define CYCLE_BITS   24 /* cycles in a second */
 #define NOISE_NARROW 8 /* 7 bits instead of 15 */
 
 enum
@@ -36,6 +37,10 @@ struct CgbSound
 static struct CgbSound sChannels[CHANNEL_COUNT];
 static u32 sSweepSteps;
 
+static bool8 sEnhanced;
+static u32 sRate = SOUND_OUTPUT_RATE;
+static u32 sStepRate = SOUND_OUTPUT_RATE * OVERSAMPLING;
+
 static const u8 sDuties[4] = {0x01, 0x03, 0x0F, 0xFC};
 
 /* length: the register with the length in its low bits; lengths is 0x40, or 0x100 for the wave channel. A new
@@ -43,7 +48,7 @@ static const u8 sDuties[4] = {0x01, 0x03, 0x0F, 0xFC};
 static void start_channel(struct CgbSound *channel, vu16 *frequency, u32 envelope, vu8 *length, u32 lengths)
 {
     if ((*length & (lengths - 1)) || channel->stepsLeft == 0)
-        channel->stepsLeft = (lengths - (*length & (lengths - 1))) * (STEP_RATE / 256);
+        channel->stepsLeft = (lengths - (*length & (lengths - 1))) * (sStepRate / 256);
     *length &= ~(lengths - 1);
 
     if (!(*frequency & RESTART))
@@ -61,7 +66,7 @@ static void step_envelope(struct CgbSound *channel)
 {
     u32 period = channel->envelope & 7;
 
-    if (period == 0 || ++channel->envelopeSteps < period * (STEP_RATE / 64))
+    if (period == 0 || ++channel->envelopeSteps < period * (sStepRate / 64))
         return;
 
     channel->envelopeSteps = 0;
@@ -84,7 +89,7 @@ static void step_sweep(struct CgbSound *channel)
     u32 shift = sweep & 7;
     u32 frequency = REG_SOUND1CNT_X & 0x7FF;
 
-    if (period == 0 || shift == 0 || ++sSweepSteps < period * (STEP_RATE / 128))
+    if (period == 0 || shift == 0 || ++sSweepSteps < period * (sStepRate / 128))
         return;
 
     sSweepSteps = 0;
@@ -103,7 +108,7 @@ static void count_length(struct CgbSound *channel, u32 control)
 
 static u32 period_step(u32 frequency, u32 clock)
 {
-    return ((u64)clock << 32) / STEP_RATE / (0x800 - (frequency & 0x7FF));
+    return ((u64)clock << 32) / sStepRate / (0x800 - (frequency & 0x7FF));
 }
 
 static s32 square_step(struct CgbSound *channel, u32 step, u32 duty)
@@ -160,7 +165,7 @@ static u32 noise_clock_step(u32 control)
     u32 shift = control >> 4;
     u32 clock = divisor == 0 ? CLOCK_NOISE * 2 : CLOCK_NOISE / divisor;
 
-    return shift >= 14 ? 0 : (u32)(((u64)clock << 16) / STEP_RATE >> (shift + 1));
+    return shift >= 14 ? 0 : (u32)(((u64)clock << 16) / sStepRate >> (shift + 1));
 }
 
 static s32 clamp_sample(s32 sample)
@@ -168,10 +173,34 @@ static s32 clamp_sample(s32 sample)
     return sample < -0x8000 ? -0x8000 : sample > 0x7FFF ? 0x7FFF : sample;
 }
 
-void sound_render(s16 (*out)[2])
+u32 sound_set_mixing(u32 mixing, u32 interpolation, u32 rate)
 {
+    sEnhanced = mixing == SOUND_ENHANCED;
+    sRate = sEnhanced ? rate : SOUND_OUTPUT_RATE;
+    sStepRate = sRate * OVERSAMPLING;
+    sound_enhanced_init(interpolation);
+    return sRate;
+}
+
+static u32 count_samples(void)
+{
+    static u32 rest;
+    u64 cycles;
+
+    if (!sEnhanced)
+        return SOUND_OUTPUT_SAMPLES;
+
+    cycles = (u64)sRate * FRAME_CYCLES + rest;
+    rest = cycles & ((1 << CYCLE_BITS) - 1);
+    return cycles >> CYCLE_BITS;
+}
+
+u32 sound_render(s16 (*out)[2])
+{
+    static s32 mix[SOUND_SAMPLES_MAX][2];
     const s8 *samples[2];
-    u32 repeats = SOUND_OUTPUT_SAMPLES / (gMarioBrosRuns ? MARIO_BROS_FRAME_SAMPLES : SOUND_FRAME_SAMPLES);
+    u32 count = count_samples();
+    u32 frameSamples = gMarioBrosRuns ? MARIO_BROS_FRAME_SAMPLES : SOUND_FRAME_SAMPLES;
     u32 sides = REG_NR51;
     s32 volumes[2] = {(REG_NR50 >> 4 & 7) + 1, (REG_NR50 & 7) + 1};
     u32 shift = 2 - (REG_SOUNDCNT_H & 3);
@@ -187,6 +216,13 @@ void sound_render(s16 (*out)[2])
         samples[i] = gMarioBrosRuns ? mario_bros_sound_playing(i) : sound_playing(i);
         if (!(REG_SOUNDCNT_H & 0x3300))
             samples[i] = NULL;
+    }
+
+    if (sEnhanced)
+    {
+        for (i = 0; i < count; i++)
+            mix[i][0] = mix[i][1] = 0;
+        sound_enhanced_mix(mix, count);
     }
 
     if (REG_SOUND1CNT_X & RESTART)
@@ -205,7 +241,7 @@ void sound_render(s16 (*out)[2])
     if (!(REG_NR42 & 0xF8))
         sChannels[NOISE].on = FALSE;
 
-    for (i = 0; i < SOUND_OUTPUT_SAMPLES; i++)
+    for (i = 0; i < count; i++)
     {
         s32 sums[2] = {0, 0};
         u32 side;
@@ -243,8 +279,16 @@ void sound_render(s16 (*out)[2])
         for (side = 0; side < 2; side++)
         {
             s32 cgb = sums[side] * volumes[side] * (64 / OVERSAMPLING) / (1 << shift);
+            s32 sample = 0;
 
-            out[i][side] = clamp_sample((samples[side] != NULL ? samples[side][i / repeats] * 256 : 0) + cgb);
+            if (samples[side] == NULL)
+                sample = 0;
+            else if (sEnhanced && !gMarioBrosRuns)
+                sample = mix[i][side] >> 8;
+            else
+                sample = samples[side][i * frameSamples / count] * 256;
+            out[i][side] = clamp_sample(sample + cgb);
         }
     }
+    return count;
 }

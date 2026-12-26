@@ -3,8 +3,8 @@
 #include "global.h"
 #include "platform/sound.h"
 
-#define VOICE_COUNT   8
-#define POSITION_BITS 10
+#define VOICE_COUNT   SOUND_VOICE_COUNT
+#define POSITION_BITS SOUND_POSITION_BITS
 
 /* Voice.state */
 enum VoiceState
@@ -51,6 +51,8 @@ static u32 sMixBuffer[SOUND_FRAME_SAMPLES];
 static u8 sOutput[2][2][SOUND_FRAME_SAMPLES]; /* left and right, two halves each */
 static u8 sHalfMixed[2];
 static u8 sHalfPlaying;
+static struct PlayedVoice sPlayed[2][VOICE_COUNT];
+static bool8 sPlayedNew[2];
 
 static u32 multiply_high(u32 a, u32 b)
 {
@@ -157,7 +159,25 @@ static void mix_voice(struct MixerVoice *voice, u32 volumes, u32 *mix, u32 count
     voice->position = position;
 }
 
-static void mix_voices(u8 *left, u8 *right)
+static void note_voice(struct PlayedVoice *played, const struct MixerVoice *voice, u32 level, bool32 started)
+{
+    const struct Sample *sample =
+        (const struct Sample *)((const u8 *)gToneTable + gToneTable[voice->tone & 0x7FFF]);
+    bool32 untuned = voice->tone >> 15;
+
+    played->data = sample->data;
+    played->length = sample->length;
+    played->loopStart = sample->loopStart;
+    played->position = voice->position;
+    played->step = pitch_step(sample->rate, untuned ? 60 : voice->pitch >> 8, untuned ? 0 : voice->pitch & 0xFF);
+    played->volumes[0] = (u8)level * voice->volumes[1];
+    played->volumes[1] = (u8)level * voice->volumes[0];
+    played->on = TRUE;
+    played->started = started;
+    played->loops = (sample->flags & SAMPLE_LOOPS) && sample->loopStart < sample->length;
+}
+
+static void mix_voices(u8 *left, u8 *right, struct PlayedVoice *played)
 {
     u32 silence = 0; /* the samples are unsigned */
     u32 i;
@@ -170,7 +190,9 @@ static void mix_voices(u8 *left, u8 *right)
         struct MixerVoice *voice = &gSndVoiceSlots[i];
         u32 volumes;
         u32 level;
+        bool32 started = voice->state == VOICE_START;
 
+        played[i].on = FALSE;
         if (voice->state == VOICE_OFF)
             continue;
 
@@ -180,6 +202,7 @@ static void mix_voices(u8 *left, u8 *right)
 
         volumes = (level * (voice->volumes[1] << 16 | voice->volumes[0]) >> 8) & ~0xFF00;
         silence += volumes << 7;
+        note_voice(&played[i], voice, level, started);
         mix_voice(voice, volumes, sMixBuffer, SOUND_FRAME_SAMPLES);
     }
 
@@ -232,7 +255,17 @@ void sound_buffer_kick(void)
         return;
 
     sHalfMixed[half] = 1;
-    mix_voices(sOutput[0][half], sOutput[1][half]);
+    mix_voices(sOutput[0][half], sOutput[1][half], sPlayed[half]);
+    sPlayedNew[half] = TRUE;
+}
+
+const struct PlayedVoice *sound_take_voices(void)
+{
+    if (!sPlayedNew[sHalfPlaying])
+        return NULL;
+
+    sPlayedNew[sHalfPlaying] = FALSE;
+    return sPlayed[sHalfPlaying];
 }
 
 const s8 *sound_playing(u32 right)

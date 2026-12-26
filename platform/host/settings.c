@@ -1,0 +1,115 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "settings.h"
+
+#define VALUES_MAX 6
+
+struct SettingInfo
+{
+    const char *name;
+    const char *values[VALUES_MAX];
+    u8 standard;
+    u8 original;
+};
+
+static const struct SettingInfo sInfos[SETTING_COUNT] = {
+    [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "enhanced"}, 1, 0},
+    [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "4-tap", "8-tap"}, 0, 0},
+    [SETTING_SOUND_RATE] = {"sound_rate", {"32000", "44100", "48000", "96000"}, 2, 2},
+};
+
+static u8 sValues[SETTING_COUNT];
+static bool sReady;
+
+static void set_standard(void)
+{
+    int i;
+
+    if (sReady)
+        return;
+
+    sReady = true;
+    for (i = 0; i < SETTING_COUNT; i++)
+        sValues[i] = sInfos[i].standard;
+}
+
+u32 settings_get(enum Setting setting)
+{
+    set_standard();
+    return sValues[setting];
+}
+
+u32 settings_number(enum Setting setting)
+{
+    return strtoul(sInfos[setting].values[settings_get(setting)], NULL, 10);
+}
+
+bool settings_set(const char *text)
+{
+    char name[32];
+    char value[32];
+    int i;
+    int k;
+
+    set_standard();
+    if (sscanf(text, " %31[^= \t] = %31s", name, value) != 2)
+        return false;
+
+    for (i = 0; i < SETTING_COUNT; i++)
+        for (k = 0; k < VALUES_MAX && sInfos[i].values[k] != NULL; k++)
+            if (strcmp(name, sInfos[i].name) == 0 && strcmp(value, sInfos[i].values[k]) == 0)
+            {
+                sValues[i] = k;
+                return true;
+            }
+
+    return false;
+}
+
+void settings_load(const char *path)
+{
+    FILE *file = fopen(path, "r");
+    char line[256];
+
+    set_standard();
+    if (file == NULL)
+        return;
+
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        line[strcspn(line, "#")] = 0;
+        settings_set(line);
+    }
+    fclose(file);
+}
+
+bool settings_save(const char *path)
+{
+    FILE *file = fopen(path, "w");
+    int i;
+    int k;
+
+    if (file == NULL)
+        return false;
+
+    set_standard();
+    for (i = 0; i < SETTING_COUNT; i++)
+    {
+        fprintf(file, "%s = %s  #", sInfos[i].name, sInfos[i].values[sValues[i]]);
+        for (k = 0; k < VALUES_MAX && sInfos[i].values[k] != NULL; k++)
+            fprintf(file, " %s", sInfos[i].values[k]);
+        fprintf(file, "\n");
+    }
+    return fclose(file) == 0;
+}
+
+void settings_use_original(void)
+{
+    int i;
+
+    sReady = true;
+    for (i = 0; i < SETTING_COUNT; i++)
+        sValues[i] = sInfos[i].original;
+}

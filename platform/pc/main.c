@@ -1,12 +1,14 @@
 /* The PC version: a window, the keyboard or a gamepad, sound, and the save file next to the ROM.
  *
- *   mlss ROM [--save FILE] [--play INPUTS OUT]
+ *   mlss ROM [--save FILE] [--set NAME=VALUE]... [--play INPUTS OUT]
  *
  * --play runs without a window or a save file of its own: it takes the keys from a file for tools/emu/capture.py and
- * saves pictures at the chosen frames, the save file and the sound with them. */
+ * saves pictures at the chosen frames, the save file and the sound with them. The settings are then the original's,
+ * but for those from --set; otherwise they come from mlss.ini next to the program. */
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
+#include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +19,7 @@
 #include "platform/sound.h"
 #include "platform/system.h"
 #include "../host/host.h"
+#include "../host/settings.h"
 
 #define WAKE_KEYS    0x304 /* L, R and Select */
 #define FRAME_NS     16742706 /* 280896 cycles of 16.78 MHz */
@@ -38,7 +41,8 @@ static Uint64 sNextFrame;
 static char sSavePath[1024];
 
 static const char *sOutDir;
-static FILE *sSound; /* with --play: all sound, 16 bits in stereo at SOUND_OUTPUT_RATE */
+static FILE *sSound; /* with --play: all sound, 16 bits in stereo */
+static u32 sSoundRate;
 
 static void fail(const char *text)
 {
@@ -93,6 +97,7 @@ static void write_save(void)
 {
     char path[sizeof(sSavePath) + 4];
     FILE *file;
+    bool written;
 
     sSaveChanged = false;
     if (sSavePath[0] == 0)
@@ -102,8 +107,9 @@ static void write_save(void)
     file = fopen(path, "wb");
     if (file == NULL)
         return;
-    if (fwrite(gHwEeprom, 1, EEPROM_SIZE, file) == EEPROM_SIZE && fclose(file) == 0)
-        MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING);
+    written = fwrite(gHwEeprom, 1, EEPROM_SIZE, file) == EEPROM_SIZE && fflush(file) == 0 && _commit(_fileno(file)) == 0;
+    if (fclose(file) == 0 && written)
+        MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
 
 /* ==========================================================================
@@ -112,7 +118,7 @@ static void write_save(void)
 
 static void open_window(void)
 {
-    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, SOUND_OUTPUT_RATE};
+    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) ||
         !SDL_CreateWindowAndRenderer("Superstar Saga", WIDTH * 4, HEIGHT * 4, SDL_WINDOW_RESIZABLE, &sWindow, &sRenderer))
@@ -166,13 +172,13 @@ static void handle_events(void)
 
 static void play_sound(void)
 {
-    static s16 samples[SOUND_OUTPUT_SAMPLES][2];
+    static s16 samples[SOUND_SAMPLES_MAX][2];
+    int size = sound_render(samples) * sizeof(samples[0]);
 
-    sound_render(samples);
     if (sSound != NULL)
-        fwrite(samples, 1, sizeof(samples), sSound);
-    if (sAudio != NULL && SDL_GetAudioStreamQueued(sAudio) <= (int)sizeof(samples) * 6)
-        SDL_PutAudioStreamData(sAudio, samples, sizeof(samples));
+        fwrite(samples, 1, size, sSound);
+    if (sAudio != NULL && SDL_GetAudioStreamQueued(sAudio) <= size * 6)
+        SDL_PutAudioStreamData(sAudio, samples, size);
 }
 
 static u32 show_frame(const u16 *pixels)
@@ -241,6 +247,21 @@ static LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+static void use_settings(void)
+{
+    sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
+                                  settings_number(SETTING_SOUND_RATE));
+}
+
+static void load_settings(void)
+{
+    char path[1100];
+
+    snprintf(path, sizeof(path), "%smlss.ini", SDL_GetBasePath());
+    settings_load(path);
+    settings_save(path);
+}
+
 int main(int argc, char **argv)
 {
     struct RomLoadStats stats = {0};
@@ -250,11 +271,23 @@ int main(int argc, char **argv)
     int i;
 
     SetUnhandledExceptionFilter(report_crash);
+    for (i = 1; i < argc && strcmp(argv[i], "--play") != 0; i++)
+        ;
+    if (i < argc)
+        settings_use_original();
+    else
+        load_settings();
+
     for (i = 1; i < argc; i++)
     {
         if (strcmp(argv[i], "--save") == 0 && i + 1 < argc)
         {
             savePath = argv[++i];
+        }
+        else if (strcmp(argv[i], "--set") == 0 && i + 1 < argc)
+        {
+            if (!settings_set(argv[++i]))
+                fail("There is no such setting.");
         }
         else if (strcmp(argv[i], "--play") == 0 && i + 2 < argc)
         {
@@ -273,6 +306,7 @@ int main(int argc, char **argv)
     if (romPath == NULL)
         fail("Give the path of the ROM.");
 
+    use_settings();
     rom = load_rom(romPath);
     if (savePath != NULL)
     {

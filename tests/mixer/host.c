@@ -33,11 +33,12 @@ int main(int argc, char **argv)
     for (; fread(&call, sizeof(call), 1, file) == 1; calls++)
     {
         static u8 out[2][SOUND_FRAME_SAMPLES];
+        static struct PlayedVoice played[VOICE_COUNT];
 
         for (i = 0; i < VOICE_COUNT; i++)
             voices += call.before[i].state != VOICE_OFF;
         memcpy(gSndVoiceSlots, call.before, sizeof(call.before));
-        mix_voices(out[0], out[1]);
+        mix_voices(out[0], out[1], played);
         if (memcmp(out, call.out, sizeof(out)) != 0 || memcmp(gSndVoiceSlots, call.after, sizeof(call.after)) != 0)
         {
             if (wrong++ < 5)
