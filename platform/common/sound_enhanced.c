@@ -1,5 +1,5 @@
-/* Enhanced mixing: the voices of the game's own mixer, each played straight at the output rate. The game's mixer
- * still runs and says where each voice is at the start of a frame. */
+/* Enhanced mixing: the voices of the mixers of the game and of Mario Bros., each played straight at the output
+ * rate. The original mixers still run and say where each voice is at the start of a frame. */
 
 #include "global.h"
 #include "platform/sound.h"
@@ -12,9 +12,9 @@ double floor(double x);
 #define PHASES      (1 << PHASE_BITS)
 #define COEF_BITS   14
 #define TAPS_MAX    8
-#define RAMP_PART   4 /* a volume changes within this part of a frame */
+#define RAMP_PART   4  /* a volume changes within this part of a frame */
+#define ENDING_PART 12 /* the same for a voice that is cut off */
 #define GAIN_BITS   8
-#define SILENCE     0x80
 #define PI          3.14159265358979323846
 
 struct Channel
@@ -25,8 +25,8 @@ struct Channel
     bool8 looped;
 };
 
-static struct Channel sChannels[SOUND_VOICE_COUNT];
-static struct Channel sEnding[SOUND_VOICE_COUNT]; /* fade out where another sound took their place */
+static struct Channel sChannels[SOUND_VOICES_MAX];
+static struct Channel sEnding[SOUND_VOICES_MAX]; /* fade out where another sound took their place */
 static s16 sCoefs[PHASES][TAPS_MAX];
 static u32 sTaps;
 
@@ -73,7 +73,7 @@ static s32 sample_at(const struct Channel *channel, s32 index)
     {
         index += loop;
     }
-    return index < 0 ? 0 : voice->data[index] - SILENCE;
+    return index < 0 ? 0 : (s8)(voice->data[index] ^ voice->silence);
 }
 
 /* 16 bits */
@@ -81,14 +81,15 @@ static s32 read_sample(const struct Channel *channel)
 {
     s32 index = channel->position >> 32;
     u32 fraction = (u32)channel->position;
+    u32 taps = sTaps == 1 && channel->voice.linear ? 2 : sTaps;
     const s16 *coefs;
     s32 sum;
     u32 i;
 
-    if (sTaps == 1)
-        return (channel->voice.data[index] - SILENCE) * 256;
+    if (taps == 1)
+        return sample_at(channel, index) * 256;
 
-    if (sTaps == 2)
+    if (taps == 2)
     {
         s32 first = sample_at(channel, index);
 
@@ -103,12 +104,11 @@ static s32 read_sample(const struct Channel *channel)
     return sum < -0x8000 ? -0x8000 : sum > 0x7FFF ? 0x7FFF : sum;
 }
 
-static void mix_channel(struct Channel *channel, const u16 *targets, s32 (*mix)[2], u32 count)
+static void mix_channel(struct Channel *channel, const u16 *targets, s32 ramp, u64 step, s32 (*mix)[2],
+                        u32 count)
 {
     struct PlayedVoice *voice = &channel->voice;
-    u64 step = ((u64)voice->step * SOUND_FRAME_SAMPLES << (32 - SOUND_POSITION_BITS)) / count;
     u64 end = (u64)voice->length << 32;
-    s32 ramp = count / RAMP_PART;
     s32 changes[2];
     u32 i;
     u32 side;
@@ -142,20 +142,17 @@ static void mix_channel(struct Channel *channel, const u16 *targets, s32 (*mix)[
         }
         channel->position += step;
     }
-
-    if (targets[0] == 0 && targets[1] == 0 && channel->gains[0] == 0 && channel->gains[1] == 0 && channel >= sEnding &&
-        channel < sEnding + SOUND_VOICE_COUNT)
-        voice->on = FALSE;
 }
 
 /* What the game's mixer has played since the last frame */
-static void take_voices(const struct PlayedVoice *voices)
+static void take_voices(const struct PlayedVoice *voices, u32 voiceCount)
 {
+    static const struct PlayedVoice off;
     u32 i;
 
-    for (i = 0; i < SOUND_VOICE_COUNT; i++)
+    for (i = 0; i < SOUND_VOICES_MAX; i++)
     {
-        const struct PlayedVoice *voice = &voices[i];
+        const struct PlayedVoice *voice = i < voiceCount ? &voices[i] : &off;
         struct Channel *channel = &sChannels[i];
         bool32 goesOn = voice->on && channel->voice.on && !voice->started && voice->data == channel->voice.data;
 
@@ -169,25 +166,27 @@ static void take_voices(const struct PlayedVoice *voices)
         }
 
         channel->voice = *voice;
-        channel->position = (u64)voice->position << (32 - SOUND_POSITION_BITS);
+        channel->position = voice->position;
     }
 }
 
-/* Adds count samples of 24 bits. */
-void sound_enhanced_mix(s32 (*mix)[2], u32 count)
+void sound_enhanced_mix(s32 (*mix)[2], u32 count, const struct PlayedVoice *voices, u32 voiceCount, u32 frameSamples)
 {
     static const u16 nothing[2];
-    const struct PlayedVoice *voices = sound_take_voices();
     u32 i;
 
     if (voices != NULL)
-        take_voices(voices);
+        take_voices(voices, voiceCount);
 
-    for (i = 0; i < SOUND_VOICE_COUNT; i++)
+    for (i = 0; i < SOUND_VOICES_MAX; i++)
     {
-        if (sChannels[i].voice.on)
-            mix_channel(&sChannels[i], sChannels[i].voice.volumes, mix, count);
-        if (sEnding[i].voice.on)
-            mix_channel(&sEnding[i], nothing, mix, count);
+        struct PlayedVoice *voice = &sChannels[i].voice;
+        struct PlayedVoice *ending = &sEnding[i].voice;
+
+        if (voice->on)
+            mix_channel(&sChannels[i], voice->volumes, count / RAMP_PART, voice->step * frameSamples / count, mix, count);
+        if (ending->on)
+            mix_channel(&sEnding[i], nothing, count / ENDING_PART, ending->step * frameSamples / count, mix, count);
+        ending->on = FALSE;
     }
 }

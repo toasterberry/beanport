@@ -222,7 +222,10 @@ u32 sound_render(s16 (*out)[2])
     {
         for (i = 0; i < count; i++)
             mix[i][0] = mix[i][1] = 0;
-        sound_enhanced_mix(mix, count);
+        if (gMarioBrosRuns)
+            sound_enhanced_mix(mix, count, mario_bros_voices(), SOUND_VOICES_MAX, frameSamples);
+        else
+            sound_enhanced_mix(mix, count, sound_take_voices(), SOUND_VOICE_COUNT, frameSamples);
     }
 
     if (REG_SOUND1CNT_X & RESTART)
@@ -283,7 +286,7 @@ u32 sound_render(s16 (*out)[2])
 
             if (samples[side] == NULL)
                 sample = 0;
-            else if (sEnhanced && !gMarioBrosRuns)
+            else if (sEnhanced)
                 sample = mix[i][side] >> 8;
             else
                 sample = samples[side][i * frameSamples / count] * 256;

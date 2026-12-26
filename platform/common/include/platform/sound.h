@@ -9,18 +9,20 @@
 /* The frame of samples that plays now, one byte each */
 const s8 *sound_playing(u32 right);
 
-#define SOUND_VOICE_COUNT   8
-#define SOUND_POSITION_BITS 10
+#define SOUND_VOICE_COUNT  8
+#define SOUND_VOICES_MAX   12
 
-/* A voice of the game's mixer at the start of a frame */
+/* A voice of the game's mixer, or of Mario Bros.', at the start of a frame. Positions have 32 bits of fraction. */
 struct PlayedVoice
 {
-    const u8 *data; /* 0x80 is silence */
+    const u8 *data;
     u32 length;
     u32 loopStart;
-    u32 position; /* with SOUND_POSITION_BITS of fraction */
-    u32 step;     /* per sample at SOUND_RATE */
+    u64 position;
+    u64 step;       /* per sample of the mixer */
     u16 volumes[2]; /* left, right */
+    u8 silence;     /* 0x80 if the samples are unsigned */
+    bool8 linear;   /* interpolated in the original too */
     bool8 on;
     bool8 started;
     bool8 loops;
@@ -30,7 +32,9 @@ struct PlayedVoice
 const struct PlayedVoice *sound_take_voices(void);
 
 void sound_enhanced_init(u32 interpolation);
-void sound_enhanced_mix(s32 (*mix)[2], u32 count);
+
+/* Adds a frame of count samples of 24 bits. voices may be NULL: the last ones go on. frameSamples: of the mixer */
+void sound_enhanced_mix(s32 (*mix)[2], u32 count, const struct PlayedVoice *voices, u32 voiceCount, u32 frameSamples);
 
 enum SoundMixing
 {

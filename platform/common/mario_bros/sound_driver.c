@@ -4,6 +4,7 @@
 #include "mario_bros/m4a.h"
 #include "platform/mario_bros.h"
 #include "platform/rom_data.h"
+#include "platform/sound.h"
 
 #define TYPE_CGB       0x07
 #define TYPE_KEY_SPLIT 0x40
@@ -15,6 +16,7 @@
 #define FRACTION_BITS 23
 #define FRACTION_KEPT ~0x3F800000
 
+#define PCM_PARTS      (PCM_BUFFER_SIZE / MARIO_BROS_FRAME_SAMPLES)
 #define PLAYER_ENTRIES 32
 #define TRACK_MEMORY   36
 #define GBA_TRACK_SIZE 0x50
@@ -41,6 +43,8 @@ void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track
 
 static struct MusicPlayer sPlayers[PLAYER_ENTRIES];
 static struct MusicTrack sTracks[TRACK_MEMORY];
+static struct PlayedVoice sPlayed[PCM_PARTS][MIXER_CHANNELS];
+static bool8 sPlayedNew[PCM_PARTS];
 
 /* Gives the players and tracks that gMPlayTable has in unnamed memory a place. The driver compares the
  * addresses of tracks, so they stay in their order. */
@@ -199,6 +203,29 @@ static void mix_channel(struct SoundInfo *info, struct SoundChannel *channel, s8
     channel->position = (s8 *)position;
 }
 
+static void note_voice(struct PlayedVoice *played, const struct SoundInfo *info, const struct SoundChannel *channel,
+                       u32 volume, bool32 started)
+{
+    const struct WaveData *wave = channel->wave;
+    bool32 fixed = channel->type & TONE_FIXED;
+    u32 step = fixed ? 1 << FRACTION_BITS : info->divFreq * channel->frequency;
+
+    played->data = (const u8 *)wave->data;
+    played->length = wave->size;
+    played->loopStart = wave->loopStart;
+    played->position = (u64)(channel->position - wave->data) << 32;
+    if (!fixed)
+        played->position += (u64)channel->fraction << (32 - FRACTION_BITS);
+    played->step = (u64)step << (32 - FRACTION_BITS);
+    played->volumes[0] = volume * channel->leftVolume >> 4;
+    played->volumes[1] = volume * channel->rightVolume >> 4;
+    played->silence = 0;
+    played->linear = !fixed;
+    played->on = TRUE;
+    played->started = started;
+    played->loops = (channel->status & CHANNEL_LOOP) && wave->loopStart < wave->size;
+}
+
 /* What is left of the last round of the buffer, or silence */
 static void start_buffer(struct SoundInfo *info, s8 *right, s8 *left, s32 toNext)
 {
@@ -243,15 +270,26 @@ void sound_main(void)
     for (i = 0; i < info->channelCount; i++)
     {
         struct SoundChannel *channel = &info->channels[i];
+        bool32 started = channel->status & CHANNEL_START;
         u32 volume;
 
+        if (part < PCM_PARTS)
+            sPlayed[part][i].on = FALSE;
         if (!(channel->status & CHANNEL_ON) || !step_envelope(channel))
             continue;
+        if (part < PCM_PARTS)
+            note_voice(&sPlayed[part][i], info, channel, channel->envelopeVolume * (info->masterVolume + 1), started);
 
         volume = channel->envelopeVolume * (info->masterVolume + 1) >> 4;
         channel->envelopeRight = volume * channel->rightVolume >> 8;
         channel->envelopeLeft = volume * channel->leftVolume >> 8;
         mix_channel(info, channel, info->pcmBuffer[0] + offset, info->pcmBuffer[1] + offset);
+    }
+    if (part < PCM_PARTS)
+    {
+        for (; i < MIXER_CHANNELS; i++)
+            sPlayed[part][i].on = FALSE;
+        sPlayedNew[part] = TRUE;
     }
 
     info->ident = SOUND_IDENT;
@@ -278,6 +316,35 @@ const s8 *mario_bros_sound_playing(u32 right)
     if (info == NULL || info->samplesPerFrame != MARIO_BROS_FRAME_SAMPLES || info->dmaCounter == 0)
         return NULL;
     return info->pcmBuffer[right ? 0 : 1] + (info->dmaPeriod - info->dmaCounter) * info->samplesPerFrame;
+}
+
+/* The game clears the buffer to stop all sound at once. */
+static bool32 is_silent(void)
+{
+    const s8 *left = mario_bros_sound_playing(0);
+    const s8 *right = mario_bros_sound_playing(1);
+    s32 i;
+
+    for (i = 0; left != NULL && i < MARIO_BROS_FRAME_SAMPLES; i++)
+        if (left[i] != 0 || right[i] != 0)
+            return FALSE;
+    return TRUE;
+}
+
+const struct PlayedVoice *mario_bros_voices(void)
+{
+    static const struct PlayedVoice silence[MIXER_CHANNELS];
+    struct SoundInfo *info = SOUND_INFO;
+    u32 part;
+
+    if (is_silent())
+        return silence;
+    part = info->dmaPeriod - info->dmaCounter;
+    if (part >= PCM_PARTS || !sPlayedNew[part])
+        return NULL;
+
+    sPlayedNew[part] = FALSE;
+    return sPlayed[part];
 }
 
 /* ==========================================================================

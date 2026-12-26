@@ -4,7 +4,7 @@
 #include "platform/sound.h"
 
 #define VOICE_COUNT   SOUND_VOICE_COUNT
-#define POSITION_BITS SOUND_POSITION_BITS
+#define POSITION_BITS 10
 
 /* Voice.state */
 enum VoiceState
@@ -168,8 +168,11 @@ static void note_voice(struct PlayedVoice *played, const struct MixerVoice *voic
     played->data = sample->data;
     played->length = sample->length;
     played->loopStart = sample->loopStart;
-    played->position = voice->position;
-    played->step = pitch_step(sample->rate, untuned ? 60 : voice->pitch >> 8, untuned ? 0 : voice->pitch & 0xFF);
+    played->position = (u64)voice->position << (32 - POSITION_BITS);
+    played->step = (u64)pitch_step(sample->rate, untuned ? 60 : voice->pitch >> 8, untuned ? 0 : voice->pitch & 0xFF)
+                   << (32 - POSITION_BITS);
+    played->silence = 0x80;
+    played->linear = FALSE;
     played->volumes[0] = (u8)level * voice->volumes[1];
     played->volumes[1] = (u8)level * voice->volumes[0];
     played->on = TRUE;
@@ -228,6 +231,7 @@ void sound_driver_init(void)
         ((u8 *)sOutput)[i] = 0;
 
     sHalfMixed[0] = sHalfMixed[1] = 1;
+    sPlayedNew[0] = sPlayedNew[1] = FALSE;
     sHalfPlaying = 0;
 
     REG_SOUNDCNT_X = 0x80;
