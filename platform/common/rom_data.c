@@ -37,7 +37,7 @@ static struct RomCopy *sToDo;
 static struct RomLoadStats *sStats;
 static bool32 sOutOfMemory;
 
-static void *resolve(u32 address, u32 from, u32 type);
+static void *resolve(u32 address, u32 from, u32 type, bool32 plain);
 
 static u32 read_word(u32 address)
 {
@@ -174,7 +174,7 @@ static void *rom_function(u32 address)
 }
 
 /* What `address`, which was found at `from`, is in the port */
-static void *resolve(u32 address, u32 from, u32 type)
+static void *resolve(u32 address, u32 from, u32 type, bool32 plain)
 {
     const struct RomSymbol *symbol;
     void *place;
@@ -210,6 +210,8 @@ static void *resolve(u32 address, u32 from, u32 type)
     case 0x08:
         if (type != 0)
             return copied(address, type);
+        if (plain)
+            break;
 
         symbol = find_symbol(address);
         if (symbol != NULL && symbol->type != 0)
@@ -245,10 +247,10 @@ static void convert(u8 *memory, u32 address, u32 number)
         break;
     }
     case ROM_TYPE_POINTER:
-        *(void **)memory = resolve(read_word(address), address, type->of);
+        *(void **)memory = resolve(read_word(address), address, type->of, type->count);
         break;
     case ROM_TYPE_ADDRESS:
-        *(uptr *)memory = (uptr)resolve(read_word(address), address, 0);
+        *(uptr *)memory = (uptr)resolve(read_word(address), address, 0, FALSE);
         break;
     case ROM_TYPE_ARRAY:
         for (i = 0; i < type->count; i++)
@@ -311,7 +313,7 @@ bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats)
 
 void *gba_pointer(u32 address)
 {
-    return address >> 24 == 0x08 && rom_function(address) != NULL ? rom_function(address) : resolve(address, address, 0);
+    return address >> 24 == 0x08 && rom_function(address) != NULL ? rom_function(address) : resolve(address, address, 0, FALSE);
 }
 
 void ram_variables_clear(const void *kept)

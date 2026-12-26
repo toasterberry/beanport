@@ -40,6 +40,10 @@ class Types:
             return False
         return record[0] != record[1] or any(self.converts(f[3], seen + (kind[1],)) for f in record[2])
 
+    def is_plain(self, kind):
+        """Whether it is known to be without pointers; bytes can be anything."""
+        return kind is not None and not self.converts(kind) and self.sizes(kind)[0] > 1
+
     def sizes(self, kind):
         if kind is None:
             return 0, 0
@@ -62,7 +66,7 @@ class Types:
         gba, port = self.sizes(kind)
         self.rows.append(None)
         if kind[0] == "ptr":
-            row = (PTR, gba, port, self.number(kind[1]), 0)
+            row = (PTR, gba, port, self.number(kind[1]), int(self.is_plain(kind[1])))
             if kind[1] == ("fn",):
                 row = (FN, gba, port, 0, 0)
         elif kind[0] in ("uptr", "fn"):

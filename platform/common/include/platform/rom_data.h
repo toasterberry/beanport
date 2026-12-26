@@ -22,7 +22,7 @@ struct RomType
     u32 size;     /* in the ROM */
     u32 portSize; /* in the copy */
     u32 of;       /* what a pointer or array is of; the first field of a record */
-    u32 count;    /* elements or fields */
+    u32 count;    /* elements or fields; for a pointer 1 if it is to data without pointers */
 };
 
 struct RomField
