@@ -33,7 +33,7 @@ struct MbFreeziePart
     u8 y;
     s8 x;
     u16 tile;
-};
+} WORD_SIZED;
 
 struct MbFreezieSpeed
 {

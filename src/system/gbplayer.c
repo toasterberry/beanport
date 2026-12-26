@@ -20,7 +20,7 @@ struct SioClock
 {
     u8 internal : 1; /* 0: the other side gives the clock */
     u8 rest     : 7;
-};
+} WORD_SIZED;
 
 /* GbPlayerLink.phase */
 enum GbPlayerPhase
@@ -85,7 +85,7 @@ struct RumbleTimer
     struct RumbleBits state;
     u16 length; /* frames it rumbles */
     u16 count;  /* frames left in this phase */
-};
+} WORD_SIZED;
 
 extern struct GbPlayerLink gGbPlayerLink;
 extern struct SerialHandshake gGbPlayerHandshake;

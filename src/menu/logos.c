@@ -77,7 +77,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
         u8 lo2  : 2;
         u8 b2   : 1;
         u8 rest : 5;
-    } *)&gObjLists)
+    } WORD_SIZED *)&gObjLists)
         ->b2 = 1;
 
     logos->mario = sprite_new(2, BRO_SPRITE_MARIO, 1, -1, -1, -1, -1);

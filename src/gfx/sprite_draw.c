@@ -152,7 +152,7 @@ struct IdBytes
 {
     u8 low;
     u8 high;
-};
+} WORD_SIZED;
 
 #define ANIM_SET_ID(sprite) ((struct IdBytes *)&(sprite)->animSetId)
 

@@ -59,7 +59,7 @@ struct MbLinkPacket
     /* 2 */ u8 frameCounter;
     /* 3 */ u8 state;
     /* 4 */ u16 end; /* LINK_WORD_SYNC */
-};
+} WORD_SIZED;
 
 /* The link of up to four consoles during the game (gMbLink), after the MultiSio library of the SDK: packets
  * are exchanged in the serial interrupt and swapped in VBlank. */

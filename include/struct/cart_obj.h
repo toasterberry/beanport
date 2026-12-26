@@ -16,7 +16,7 @@ struct CartLines
     u16 color[CART_LINES];      /* backdrop colour */
     s16 waveScroll[CART_LINES]; /* BG2's horizontal scroll */
     u16 wavePhase;
-};
+} WORD_SIZED;
 
 struct Sprite;
 struct TileRing;
@@ -137,7 +137,7 @@ enum CartHeroState
 struct CartPlainData
 {
     s16 param; /* the constructor's last argument, always 0 (so in the others) */
-};
+} WORD_SIZED;
 
 struct CartHeroData
 {
@@ -157,7 +157,7 @@ struct CartMoverData
     s16 param;
     s16 timer; /* frames left in the current state */
     u16 phase; /* gCosineTable index of the up-and-down bob */
-};
+} WORD_SIZED;
 
 struct CartDropperData
 {
@@ -198,7 +198,7 @@ struct CartPoleData
     u16 unused;
     u8 filler6[2];
     u16 param;
-};
+} WORD_SIZED;
 
 struct CartLampData
 {

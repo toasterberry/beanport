@@ -34,7 +34,7 @@ struct MbBadgeSprite
     /* 1 */ u8 x;
     /* 2 */ u8 y;
     /* 4 */ u16 tile;
-};
+} WORD_SIZED;
 
 extern const struct MbLinkLetter *const gLinkMessages[]; /* enum MbLinkMessage */
 extern const u8 gClassicTilesTop[GAME_KIND_TILES];

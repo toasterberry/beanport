@@ -41,7 +41,7 @@ struct MbTitleLetter
     /* 2 */ u16 y;
     /* 4 */ u8 frame; /* of its turn after it was hit: 0 to TITLE_LETTER_LAST_FRAME */
     /* 5 */ u8 frameTimer;
-};
+} WORD_SIZED;
 
 /* Mario or Luigi, who jump against the logo from below; before a linked game: the brother of every player */
 struct MbTitleBro
@@ -55,7 +55,7 @@ struct MbTitleBro
     /* A */ u8 frameTimer;
     /* B */ u8 facesRight;
     /* C */ u8 palette;
-};
+} WORD_SIZED;
 
 /* The memory of the title screen and of the screens before a game over the link cable */
 struct MbTitle

@@ -64,7 +64,7 @@ struct PopupWindow
     u8 y;
     u8 width;
     u8 height;
-};
+} WORD_SIZED;
 
 /* The options menu: language, Easy Sleep, Rumble Feature, Auto Sleep. */
 struct OptionsMenu

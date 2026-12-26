@@ -16,6 +16,16 @@ typedef enum
 #define true  ((bool)1)
 
 #define ALIGNED(n)           __attribute__((aligned(n)))
+
+/* agbcc makes every struct a whole number of words, and lets a bitfield cross the end of its type. */
+#ifdef PORT
+#define WORD_SIZED __attribute__((aligned(4)))
+#define STRADDLES  __attribute__((packed))
+#else
+#define WORD_SIZED
+#define STRADDLES
+#endif
+
 #define ALIGN_UP(address, n) (((uptr)(address) + (n) - 1) & ~((n) - 1))
 
 /* All bits of a u16 but these */

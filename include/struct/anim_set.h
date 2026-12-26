@@ -36,7 +36,7 @@ struct AnimSet
     u8 maxParts;     /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
     u8 animCount;
     u8 anims[1][2]; /* offsets from the start of the set */
-};
+} WORD_SIZED;
 
 #define ANIM_SET_TILES(set) (((set)->tileCount[0] | (((set)->tileCount[1] & 1) << 8)) + 1)
 #define ANIM_SET_PARTS(set) (((set)->maxParts & 0x7F) + 1)
@@ -53,7 +53,7 @@ struct CellTable
 {
     u8 count;
     u8 cells[1][2]; /* offsets from the start of the table */
-};
+} WORD_SIZED;
 
 #define ANIM_SET_CELLS(set) ((const struct CellTable *)((const u8 *)(set) - READ_U16((set)->cellsOffset)))
 

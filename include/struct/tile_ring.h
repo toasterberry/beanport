@@ -7,7 +7,7 @@
 struct RingCursor
 {
     u8 col  : 5;
-    u8 row  : 5;
+    u8 row  : 5 STRADDLES;
     u8 rest : 6;
     u8 filler2[2];
 };

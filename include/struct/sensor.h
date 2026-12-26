@@ -42,7 +42,7 @@ struct HuntSensor
     s16 nextX;
     s16 nextY;
     s16 nextFloor;
-};
+} WORD_SIZED;
 
 /* TroopeaParams and the enemies that guard (gritty_goomba_start_hop) */
 struct GuardSensor
@@ -84,7 +84,7 @@ struct VirusSensor
     struct TileBox home;
     u8 oneSided; /* 0: sees a bro on any side */
     u8 sides;    /* bit 0: below it, 1: left, 2: above, 3: any */
-};
+} WORD_SIZED;
 
 /* SandCheepParams */
 struct SandCheepSensor
@@ -92,7 +92,7 @@ struct SandCheepSensor
     struct TileBox home;
     s16 strikes;
     struct TileReach strikeReach;
-};
+} WORD_SIZED;
 
 /* GunnerGuyParams and what follows its owner (gunner_guy_start) */
 struct GunnerGuySensor
@@ -100,7 +100,7 @@ struct GunnerGuySensor
     struct TileBox home;
     s8 flipX;
     s8 kind;
-};
+} WORD_SIZED;
 
 /* GlurpParams */
 struct GlurpSensor

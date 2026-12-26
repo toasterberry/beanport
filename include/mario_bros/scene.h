@@ -9,7 +9,7 @@ struct MbSpawn
 {
     u16 kind; /* enum MbActorKind; ACTOR_NONE: no more */
     u16 time;
-};
+} WORD_SIZED;
 
 /* The enemies of a stage: those of the left pipe go to the right and those of the right pipe to the left. */
 struct MbSpawnList

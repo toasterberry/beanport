@@ -83,7 +83,7 @@ struct SightParams
     struct WanderParams wander;
     u16 lookInterval; /* frames between two looks for a bro */
     struct EnemyBox sight;
-};
+} WORD_SIZED;
 
 /* An enemy that hovers up and down */
 struct HoverParams
@@ -128,7 +128,7 @@ struct TanoombaParams
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
     u8 homeWait[4];
-};
+} WORD_SIZED;
 
 /* Charges at a bro; now and then it wanders while it hovers */
 struct BobOmbParams
@@ -172,7 +172,7 @@ struct TroopeaParams
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
     s8 homeWait[4];
-};
+} WORD_SIZED;
 
 /* Chases a bro through the air and hops at them */
 struct CheepCheepParams
@@ -191,7 +191,7 @@ struct CheepCheepParams
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
     u8 homeWait[4];
-};
+} WORD_SIZED;
 
 /* Lets its star circle towards a bro */
 struct StarkissParams
@@ -207,7 +207,7 @@ struct StarkissParams
     u16 returnSpeed[4];
     u16 shrinkStep[4];
     u8 wait[4];
-};
+} WORD_SIZED;
 
 /* Throws itself at the far side of a bro */
 struct ChuckGuyParams
@@ -221,7 +221,7 @@ struct ChuckGuyParams
     u16 chaseSpeed[4];
     u16 jumpGravity[4];
     u8 wait[4];
-};
+} WORD_SIZED;
 
 /* Its shadow (the body) appears ahead of a bro, then it dives there */
 struct GoomdiverParams
@@ -265,7 +265,7 @@ struct AnubooParams
     u8 aimAnimSpeed[4];
     u8 aimTime[4];
     u16 throwSpeed[4];
-};
+} WORD_SIZED;
 
 /* Hops on the spot, then leaps at a bro */
 struct GrittyGoombaParams
@@ -315,7 +315,7 @@ struct SharpeaParams
     u8 rushAnimSpeed[4];
     u16 rushSpeed[4];
     u8 wait[4];
-};
+} WORD_SIZED;
 
 /* Hovers after a bro and throws its Sharpeas */
 struct LakipeaParams
@@ -327,7 +327,7 @@ struct LakipeaParams
     u8 followAnimSpeed[4];
     u8 sendAnimSpeed[4];
     u8 sendBox[4][4]; /* a bro in here has one sent at them: left, top, right, bottom in 16 px tiles */
-};
+} WORD_SIZED;
 
 /* Hops from place to place and at the bros */
 struct BlooperParams
@@ -336,7 +336,7 @@ struct BlooperParams
     u16 hopSpeed[4];
     u8 hopLength[4];
     u16 fallSpeed[4];
-};
+} WORD_SIZED;
 
 /* The Spiny that chases: dashes at a bro who comes near */
 struct SpinyParams
@@ -359,7 +359,7 @@ struct HuntParams
     struct PackedWanderParams chase; /* or how its body moves */
     struct EnemyBox attack;
     s8 throwSpeed[4];
-};
+} WORD_SIZED;
 
 /* Walks up to a bro and dashes at them; sometimes lies down after it */
 struct BeanieParams
@@ -376,7 +376,7 @@ struct BeanieParams
     s16 glideChance; /* percent */
     u16 glideWait[4];
     struct PackedWanderParams glide;
-};
+} WORD_SIZED;
 
 /* Dives at a bro and goes up again (hidden_blooper_first_dive) */
 struct DiveParams
@@ -466,7 +466,7 @@ struct GlurpParams
     s8 strikeAnimSpeed[4];
     s8 growSpeed[4];
     u8 straightChance[2]; /* percent: how often it goes straight to the bro, else along one axis */
-};
+} WORD_SIZED;
 
 /* Keeps level with a bro and shoots at them */
 struct GunnerGuyParams

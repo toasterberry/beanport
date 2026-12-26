@@ -9,7 +9,7 @@ struct CartMode
     int level      : 5; /* 0: the tutorial, 1-5, CART_LEVEL_ENDLESS: all levels in a row */
     u8 bg2On       : 1; /* BG2 shows the darkness */
     s32 lightMoves : 1;
-    s8 shade       : 3; /* 1: evenly dark (alpha), above: darker away from the middle line */
+    s8 shade       : 3 STRADDLES; /* 1: evenly dark (alpha), above: darker away from the middle line */
     s32 alpha      : 5;
     u8 keepBlend   : 1;
 };

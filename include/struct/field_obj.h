@@ -163,7 +163,7 @@ struct FieldObjWander
     s16 areaRight;
     s8 stepXChance; /* percent: how often it steps towards its goal along x, else y */
     s8 stepYChance;
-};
+} WORD_SIZED;
 
 /* An enemy that circles around a point, or holds a pose for a while. */
 struct FieldObjOrbit
@@ -172,7 +172,7 @@ struct FieldObjOrbit
     u16 holdTimes[4];     /* frames, picked at random */
     s16 radii[4];         /* pixels, picked at random */
     s16 sectorWeights[8]; /* how often each eighth of the circle is picked */
-};
+} WORD_SIZED;
 
 /* An enemy that comes up next to a bro and strikes; picks one of each group at random. */
 struct FieldObjSeek
@@ -322,7 +322,7 @@ struct SpriteSave
     u16 animTime;
     u16 scaleX;
     u16 scaleY;
-};
+} WORD_SIZED;
 
 /* Keeps the state of a sprite in a SpriteSave. */
 #define SAVE_SPRITE(save, sprite)               \
@@ -657,7 +657,7 @@ struct FieldObj
     u8 hasAnim1    : 1;
     u8 flipAnim0   : 1;
     u8 flipAnim1   : 1;
-    u16 depthLayer : 4; /* goes before the y position in the draw order: 0 to DEPTH_LAYER_FRONT */
+    u16 depthLayer : 4 STRADDLES; /* goes before the y position in the draw order: 0 to DEPTH_LAYER_FRONT */
 
     /* 0x216 */
     u8 hasTileMap         : 1;
@@ -747,7 +747,7 @@ struct FieldObj
     u8 moveStopsAtObjs  : 1;    /* the move ends when it touches an object */
     u8 moveStopsAtTiles : 1;    /* the move ends when a map cell stops it */
     enum MoveLock moveLock : 3; /* the axes that have arrived */
-    s32 pivotEntry : 8;         /* the object a swinging move turns around, < 0: none */
+    s32 pivotEntry : 8 STRADDLES; /* the object a swinging move turns around, < 0: none */
     u8 filler2B9[3];
 
     s32 moveStartX; /* 0x2BC */

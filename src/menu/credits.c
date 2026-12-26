@@ -45,7 +45,7 @@ struct CreditsCue
     u16 a;
     u16 b;
     u16 c;
-};
+} WORD_SIZED;
 
 #define CREDITS_END 0xFFFF
 

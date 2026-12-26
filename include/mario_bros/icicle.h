@@ -39,7 +39,7 @@ struct MbIcicleSprite
     /* 01 */ u8 y;
     /* 02 */ s8 x;
     /* 04 */ u16 tile;
-};
+} WORD_SIZED;
 
 extern const u8 gIcicleGrowFrames[6];                        /* how long the pictures of ICICLE_GROW stay */
 extern const struct MbIcicleSprite *const gIcicleSprites[9]; /* enum MbIciclePicture */

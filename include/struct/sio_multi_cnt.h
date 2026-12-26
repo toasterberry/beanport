@@ -29,7 +29,7 @@ struct SioLines
     u16 sd : 1;
     u16 si : 1;
     u16 so : 1;
-};
+} WORD_SIZED;
 
 #define REG_SIO_LINES ((struct SioLines *)REG_ADDR_RCNT)
 

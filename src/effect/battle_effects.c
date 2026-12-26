@@ -44,7 +44,7 @@ struct NodeEffectScript
     u16 count;    /* points to spawn */
     s16 duration; /* frames to run, 0: until the points are gone */
     s16 params[1];
-};
+} WORD_SIZED;
 
 /* What follows the header of an effect in gEffectScriptTable */
 enum FxKind
@@ -110,7 +110,7 @@ struct TileStrip
     s16 count;
     s16 first;
     s16 second;
-};
+} WORD_SIZED;
 
 extern const s16 gFxKeyframes[];
 extern const u8 gPairFxTag[];

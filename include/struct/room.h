@@ -73,7 +73,7 @@ struct RoomZoneTable
     u8 enterScript[4]; /* runs when the bros come in */
     u8 count;
     u8 offset[2]; /* back to the first zone */
-};
+} WORD_SIZED;
 
 /* The zones are in front of their table. */
 #define FIRST_ZONE(table) \
@@ -396,7 +396,7 @@ struct Room
     unsigned iconSwap : 4; /* frame of the A and B icons changing places */
     u8 backApproaches : 1; /* the second bro moves up to the first one for an action of both */
     u8 noCombos       : 1; /* actions of both bros are off here */
-    u16 drawnInFront  : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */
+    u16 drawnInFront  : 2 STRADDLES; /* on the same height of the screen 1: front, 2: back is drawn in front */
 
     /* 0x20A */
     u8 fastMoves       : 1; /* the actions run at double speed */

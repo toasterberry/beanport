@@ -53,13 +53,13 @@ struct MbEggWork
 struct MbSidestepperWork
 {
     u8 angry; /* it was hit once and is faster; the next hit knocks it over */
-};
+} WORD_SIZED;
 
 /* MbActor.work of a bumped floor */
 struct MbBumpWork
 {
     u8 cell; /* the cell in the middle, comes back at the end */
-};
+} WORD_SIZED;
 
 /* MbActor.work of a coin */
 struct MbCoinWork
@@ -67,7 +67,7 @@ struct MbCoinWork
     u8 player;    /* who has hit the floor or the POW block below it */
     u8 number;    /* battle: how many coins he has with this one */
     u8 fromField; /* it was a coin that lies on the field in a bonus stage */
-};
+} WORD_SIZED;
 
 /* MbActor.work of a trash can */
 struct MbCanWork
@@ -85,7 +85,7 @@ struct MbCanWork
 struct MbFreezieWork
 {
     u8 player; /* who has hit it */
-};
+} WORD_SIZED;
 
 /* MbActor.work of a fireball */
 struct MbFireballWork
@@ -93,7 +93,7 @@ struct MbFireballWork
     u8 kind;   /* enum MbFireballKind */
     u16 age;   /* frames in the air; before that: how often it has flickered */
     u8 player; /* who has put it out, or NO_PLAYER */
-};
+} WORD_SIZED;
 
 /* MbActor.work of a heart and of a star: how it blinks before it goes */
 struct MbHeartWork

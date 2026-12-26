@@ -31,7 +31,7 @@ struct SetVarKeysCmd
     s16 var;
     u8 filler2[2];
     u16 which; /* 0: just pressed, 1: held */
-};
+} WORD_SIZED;
 
 /* Commands that store something in a variable */
 struct VarCmd

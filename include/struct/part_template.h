@@ -21,7 +21,7 @@ struct PartSetup
     u8 drawDepth;
     s8 markX; /* where the marks of raised and lowered stats are, from the sprite's position */
     s8 markY;
-};
+} WORD_SIZED;
 
 /* How the heroes get out of an attack's way; both heroes' marks show the button (dodge_signs_update) */
 enum DodgeKind

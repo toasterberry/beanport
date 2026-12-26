@@ -85,7 +85,7 @@ struct IoShadow
     u8 evbRest : 3;
     u8 evy     : 5; /* BLDY */
     u8 evyRest : 3;
-};
+} WORD_SIZED;
 
 /* The layers of the first target (BLEND_FROM) and of the second one (BLEND_WITH), 1 or 0 each */
 #define BLEND_FROM(bg0, bg1, bg2, bg3, obj, backdrop) \

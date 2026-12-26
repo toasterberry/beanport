@@ -111,7 +111,7 @@ struct SaveCtl
     u16 slot       : 2; /* selected save slot */
     u8 rest        : 4;
     u8 filler1;
-};
+} WORD_SIZED;
 
 /* gSaveSlotCtl, read as a whole word or by its bits */
 union SaveSlotCtl
