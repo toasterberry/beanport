@@ -315,12 +315,43 @@ bool field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, 
     return true;
 }
 
+#ifdef PORT
+/* Some room scripts run commands meant for an object's script; the GBA ignores what they write at address 0 */
+static u8 sets_own_object(u8 command)
+{
+    switch (command)
+    {
+    case FIELD_CMD_SET_MOVE_STOPS:
+    case FIELD_CMD_SET_BOX_SIZE:
+    case FIELD_CMD_SET_PRIORITY:
+    case FIELD_CMD_SET_AUTO_PRIORITY:
+    case FIELD_CMD_SET_WANDER_AREA:
+    case FIELD_CMD_SET_PATH_POINT:
+    case FIELD_CMD_SET_WANDER_LENGTHS:
+    case FIELD_CMD_SET_ORBIT_SECTORS:
+    case FIELD_CMD_SET_BEHAVIOUR_VALUE:
+    case FIELD_CMD_SET_BEHAVIOUR_VALUES:
+    case FIELD_CMD_SET_MOVE_POINTS:
+    case FIELD_CMD_SET_BEHAVIOUR:
+    case FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR:
+        return 1;
+    default:
+        return 0;
+    }
+}
+#endif
+
 /* Runs the command the thread has read. Returns 0 when the thread waits. obj is the object whose script it
  * is. */
 s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                             u32 *args)
 {
     u8 noOffset = 0;
+
+#ifdef PORT
+    if (obj == NULL && sets_own_object(thread->command))
+        return 1;
+#endif
 
     switch (thread->command)
     {
