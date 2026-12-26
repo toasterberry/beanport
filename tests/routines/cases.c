@@ -1,6 +1,6 @@
 /* Built twice, for the GBA with the original assembly and for this computer with the C versions. */
 
-#include "global.h"
+#include "cases.h"
 
 #include "../../platform/common/include/platform/routines.h"
 #include "system/ram_routines.h"
@@ -25,26 +25,31 @@ static u32 sBuffer[96];
 static u32 sPictureSpace[PICTURE_WORDS + 8];
 static u32 *sPicture; /* 32-byte aligned: tile_rect_fill finds the end of a tile by its address */
 
-static u32 next_random(void)
+u32 next_random(void)
 {
     sSeed = sSeed * 1664525 + 1013904223;
     return (sSeed >> 16) | (sSeed << 16);
 }
 
-static void put(u32 result)
+void put(u32 result)
 {
     gResults[sCount++] = result;
 }
 
-static void put_buffer(void)
+void put_hash(const void *words, u32 count)
 {
+    const u32 *word = words;
     u32 sum = 0;
-    u32 i;
 
-    for (i = 0; i < ARRAY_COUNT(sBuffer); i++)
-        sum = (sum << 5) + (sum >> 27) + (sum ^ sBuffer[i]);
+    for (; count != 0; count--)
+        sum = (sum << 5) + (sum >> 27) + (sum ^ *word++);
 
     put(sum);
+}
+
+static void put_buffer(void)
+{
+    put_hash(sBuffer, ARRAY_COUNT(sBuffer));
 }
 
 static void fill_buffer(void)
@@ -100,13 +105,7 @@ static void test_palettes(void)
 
 static void put_picture(void)
 {
-    u32 sum = 0;
-    u32 i;
-
-    for (i = 0; i < PICTURE_WORDS; i++)
-        sum = (sum << 5) + (sum >> 27) + (sum ^ sPicture[i]);
-
-    put(sum);
+    put_hash(sPicture, PICTURE_WORDS);
 }
 
 static void test_tiles(void)
@@ -213,6 +212,7 @@ int run_cases(void)
         test_tiles();
     }
 
+    run_draw_cases();
     gResults[0] = sCount;
     return sCount;
 }

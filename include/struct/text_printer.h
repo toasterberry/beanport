@@ -67,6 +67,7 @@ struct TextPrinter
 
 extern u32 **const gFonts[]; /* the fonts of the text printer */
 
+#ifndef PORT
 /* The routines that draw a glyph (text/glyph_routines.s), by its width in pixels. The block starts with that
  * for plain glyphs of 8 pixels. */
 extern u8 glyph_routines[];
@@ -87,5 +88,6 @@ extern u8 glyph_routines_end[];
 
 /* The room text_printer_init needs for its copy of them */
 #define GLYPH_ROUTINES_SIZE ((uptr)glyph_routines_end - (uptr)glyph_routines)
+#endif
 
 #endif /* GUARD_STRUCT_TEXT_PRINTER_H */

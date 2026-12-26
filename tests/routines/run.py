@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare the C versions of the RAM routines with the original assembly, which runs in mGBA (MGBA=path)."""
+import glob
 import os
 import struct
 import subprocess
@@ -12,12 +13,17 @@ from symbols import binutil  # noqa: E402
 
 OUT = "build/tests/routines"
 ASM = ["system/mem_routines", "math/math_routines", "script/script_bits", "gfx/palette_blend", "gfx/tile_draw", "gfx/tile_shapes",
-       "libgcc/_call_via_rX"]
+       "text/glyph_routines",
+       "minigame/tile_canvas_routines", "minigame/dialog_frame", "minigame/rope_physics", "system/decompress",
+       "libgcc/_call_via_rX", "libgcc/_umodsi3", "libgcc/_dvmd_tls"]
+CASES = ["cases", "cases_draw"]
 LINK = """SECTIONS {
-    . = 0x08000000; .text : { %s/start.o(.text) *(.text .rodata) }
+    . = 0x08000000; .text : { %s/start.o(.text) *(EXCLUDE_FILE(*tile_canvas_routines.o) .text .rodata) }
     . = 0x02000000; .bss (NOLOAD) : { *(results) *(.data .bss COMMON) }
+    .ram 0x03000000 : AT(LOADADDR(.text) + SIZEOF(.text)) { ram_start = .; *(.text); ram_end = .; }
+    ram_source = LOADADDR(.ram);
 }""" % OUT
-FRAMES = 1500
+FRAMES = 3600
 
 
 def run(*cmd):
@@ -26,12 +32,14 @@ def run(*cmd):
 
 def main():
     os.makedirs(os.path.join(ROOT, OUT), exist_ok=True)
-    run("gcc", "-std=gnu99", "-O2", "-Wall", "-Wno-unknown-pragmas", "-fno-strict-aliasing", "-DPORT", "-Iinclude",
-        "-Iplatform/common/include", "tests/routines/cases.c", "tests/routines/host.c", "platform/common/routines.c",
-        "platform/common/tile_routines.c", "-o", OUT + "/host.exe")
+    run("gcc", "-std=gnu99", "-O2", "-Wall", "-Wno-unknown-pragmas", "-fno-strict-aliasing", "-fwrapv", "-DPORT",
+        "-Iinclude", "-Iplatform/common/include", *(f"tests/routines/{c}.c" for c in CASES), "tests/routines/host.c",
+        *sorted(glob.glob("platform/common/*.c", root_dir=ROOT)), "-o", OUT + "/host.exe")
     run(os.path.join(ROOT, OUT, "host.exe"), OUT + "/host.bin")
 
-    run(sys.executable, "tools/agbcc.py", "-o", OUT + "/cases.o", "tests/routines/cases.c")
+    cases = [f"{OUT}/{c}.o" for c in CASES]
+    for obj, name in zip(cases, CASES):
+        run(sys.executable, "tools/agbcc.py", "-o", obj, f"tests/routines/{name}.c")
     objs = [OUT + "/start.o"]
     run(binutil("as"), "-mcpu=arm7tdmi", "-o", objs[0], "tests/routines/start.s")
     for name in ASM:
@@ -39,8 +47,8 @@ def main():
         run(binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", objs[-1], f"src/{name}.s")
     with open(os.path.join(ROOT, OUT, "gba.ld"), "w") as f:
         f.write(LINK)
-    run(binutil("ld"), "--no-warn-rwx-segments", "-T", OUT + "/gba.ld", "-o", OUT + "/gba.elf", *objs, OUT + "/cases.o")
-    run(binutil("objcopy"), "-O", "binary", "-j", ".text", OUT + "/gba.elf", OUT + "/test.gba")
+    run(binutil("ld"), "--no-warn-rwx-segments", "-T", OUT + "/gba.ld", "-o", OUT + "/gba.elf", *objs, *cases)
+    run(binutil("objcopy"), "-O", "binary", "-j", ".text", "-j", ".ram", OUT + "/gba.elf", OUT + "/test.gba")
     with open(os.path.join(ROOT, OUT, "inputs.txt"), "w") as f:
         f.write(f"{FRAMES} capture\n")
     run(sys.executable, "tools/emu/capture.py", OUT + "/test.gba", OUT + "/inputs.txt", OUT)
