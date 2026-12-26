@@ -38,6 +38,13 @@ typedef enum
 #define ARRAY_COUNT(a)          (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((uptr) & ((type *)0)->member)
 
+/* For the places where the original uses NULL as an object, which the GBA lets pass */
+#ifdef PORT
+#define EXISTS(object) ((object) != NULL)
+#else
+#define EXISTS(object) 1
+#endif
+
 /* The tests of the lowest bit, and of bit n */
 static inline bool is_even(u32 number)
 {

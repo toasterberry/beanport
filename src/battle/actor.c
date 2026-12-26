@@ -314,7 +314,7 @@ void hero_start_return(struct Actor *obj)
 
     if (obj->part == mario)
     {
-        if (luigi->body.mode.side == SIDE_HERO)
+        if (EXISTS(luigi) && luigi->body.mode.side == SIDE_HERO)
         {
             if (luigi->body.baseZ <= 0)
                 actor_walk_home(&luigi->body);
@@ -322,7 +322,7 @@ void hero_start_return(struct Actor *obj)
                 luigi->body.state = hero_drop_back;
         }
     }
-    else if (mario->body.mode.side == SIDE_HERO)
+    else if (EXISTS(mario) && mario->body.mode.side == SIDE_HERO)
     {
         if (mario->body.baseZ <= 0)
             actor_walk_home(&mario->body);

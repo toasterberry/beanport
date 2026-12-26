@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "global.h"
+#include "struct/lang_text.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/text_printer.h"
@@ -150,7 +151,7 @@ u32 text_box_text_size(struct TextLayer *layer, void *text, u32 mode)
  * the height to the lower one. */
 u32 lang_text_size(struct TextLayer *unused, u8 **table)
 {
-    u8 *entry = table[gSys.lang];
+    u8 *entry = ROM_TEXT(table, gSys.lang);
 
     return (entry[0] << 16) | entry[1];
 }

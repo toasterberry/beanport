@@ -3,12 +3,16 @@
 #include "global.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
-
-void *calloc(__SIZE_TYPE__ count, __SIZE_TYPE__ size);
+#include "struct/script.h"
+#include "struct/task.h"
 
 #define MARIO_BROS_START 0x08F50000
 #define MARIO_BROS_END   0x08FDF73C
 #define COPY_BUCKETS     0x4000
+#define ARENA_SIZE       0x1800000
+
+extern struct TaskDesc gFieldScriptClass;
+extern struct TaskDesc gSideScriptClass;
 
 /* `count` elements of a type, copied from an address */
 struct RomCopy
@@ -23,6 +27,10 @@ struct RomCopy
 
 uptr gRomStart;
 uptr gRomEnd;
+
+/* The copies are part of the program, because the scripts have only 32 bits for an address. */
+static u8 sArena[ARENA_SIZE] ALIGNED(16);
+static u32 sArenaUsed;
 
 static struct RomCopy *sBuckets[COPY_BUCKETS];
 static struct RomCopy *sToDo;
@@ -89,6 +97,18 @@ static void *ram_pointer(u32 address, bool32 marioBros)
     return NULL;
 }
 
+static void *arena_alloc(u32 size)
+{
+    void *memory = sArena + sArenaUsed;
+
+    size = ALIGN_UP(size, 16);
+    if (size > ARENA_SIZE - sArenaUsed)
+        return NULL;
+
+    sArenaUsed += size;
+    return memory;
+}
+
 static struct RomCopy *copy_of(u32 address, u32 type, u32 count, void *memory)
 {
     struct RomCopy **bucket = &sBuckets[(address / 4 * 31 + type) % COPY_BUCKETS];
@@ -98,10 +118,10 @@ static struct RomCopy *copy_of(u32 address, u32 type, u32 count, void *memory)
         if (copy->address == address && copy->type == type)
             return copy;
 
-    copy = calloc(1, sizeof(*copy));
+    copy = arena_alloc(sizeof(*copy));
     if (copy != NULL && memory == NULL)
-        memory = calloc(count, gRomTypes[type].portSize);
-    if (memory == NULL)
+        memory = arena_alloc(count * gRomTypes[type].portSize);
+    if (copy == NULL || memory == NULL)
     {
         sOutOfMemory = TRUE;
         return NULL;
@@ -248,6 +268,13 @@ static void convert(u8 *memory, u32 address, u32 number)
     }
 }
 
+/* These classes get the task inside the object, and find the object at a distance that depends on the layout. */
+static void fix_script_class(struct TaskDesc *klass)
+{
+    klass->info.thisOffset = -(s32)OFFSET_OF(struct FieldScript, task);
+    klass->run.thisOffset = -(s32)OFFSET_OF(struct FieldScript, task);
+}
+
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats)
 {
     u32 i;
@@ -277,6 +304,8 @@ bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats)
             convert(copy->memory + i * type->portSize, copy->address + i * type->size, copy->type);
     }
 
+    fix_script_class(&gFieldScriptClass);
+    fix_script_class(&gSideScriptClass);
     return !sOutOfMemory;
 }
 

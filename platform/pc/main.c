@@ -92,7 +92,7 @@ static const u8 *load_rom(const char *path)
     if (rom == NULL)
         fail("The memory for the ROM is not free. Please start the game again.");
     if (fread(rom, 1, ROM_SIZE, file) != ROM_SIZE || checksum(rom, ROM_SIZE) != ROM_CHECKSUM)
-        fail("This is not the ROM this game needs: Mario & Luigi - Superstar Saga (USA).");
+        fail("This is not the ROM this game needs: Mario & Luigi - Superstar Saga (Europe).");
     fclose(file);
     VirtualProtect(rom, ROM_SIZE, PAGE_READONLY, &before);
     return rom;

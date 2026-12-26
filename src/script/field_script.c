@@ -166,7 +166,7 @@ void field_script_update(struct FieldScript *script)
     field_script_step_shake(script);
     field_script_step_motions(script);
 
-    if (gFieldText->state->openBoxes != 0)
+    if (EXISTS(gFieldText) && gFieldText->state->openBoxes != 0)
     {
         gFieldText->state->openBoxes = text_layer_update(gFieldText);
         text_layer_scroll_step(gFieldText);

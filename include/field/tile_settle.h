@@ -147,24 +147,24 @@ enum FloorProbe
     }
 
 /* Whether the object stands on the block or on the floor. It climbs a block on its own layers by one step. */
-#define CHOOSE_BLOCK_OR_FLOOR()             \
-    climb = 0;                              \
-    if (topTile->layers & obj->layers)      \
-        climb = obj->moveSpeed;             \
-                                            \
-    onBlock = false;                        \
-                                            \
-    if (bestTop > 0)                        \
-    {                                       \
-        if (bestFloor >= bestTop)           \
-        {                                   \
-            if (bestFloor > height)         \
-                onBlock = true;             \
-        }                                   \
-        else if (bestTop <= height + climb) \
-        {                                   \
-            onBlock = true;                 \
-        }                                   \
+#define CHOOSE_BLOCK_OR_FLOOR()                             \
+    climb = 0;                                              \
+    if (EXISTS(topTile) && (topTile->layers & obj->layers)) \
+        climb = obj->moveSpeed;                             \
+                                                            \
+    onBlock = false;                                        \
+                                                            \
+    if (bestTop > 0)                                        \
+    {                                                       \
+        if (bestFloor >= bestTop)                           \
+        {                                                   \
+            if (bestFloor > height)                         \
+                onBlock = true;                             \
+        }                                                   \
+        else if (bestTop <= height + climb)                 \
+        {                                                   \
+            onBlock = true;                                 \
+        }                                                   \
     }
 
 /* FieldObj.slopeDir from the shape of a slope */

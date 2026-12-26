@@ -1400,6 +1400,9 @@ u32 vram_tile_index(u32 addr)
 {
     u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
 
+#ifdef PORT
+    addr -= VRAM;
+#endif
     return ((addr - charBase) << 17) >> 22;
 }
 

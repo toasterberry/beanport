@@ -149,8 +149,8 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
         model_add_vertex(verts, tris[i].v[2], &n);
     }
 
-    model->vertices = heap_alloc_block(1, n << 4, gTagObj3A);
-    model->faces = heap_alloc_block(1, count << 4, gTagObj3A);
+    model->vertices = heap_alloc_block(1, n * sizeof(struct ModelVertex), gTagObj3A);
+    model->faces = heap_alloc_block(1, count * sizeof(struct ModelFace), gTagObj3A);
     model->faceCount = count;
     model->vertexCount = n;
     model->tile = tile;
@@ -358,8 +358,8 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
         model_add_vertex(vertList, tris[i].v[2], &vertCount);
     }
 
-    model->vertices = heap_alloc_block(1, vertCount << 4, gTagObj3B);
-    model->faces = heap_alloc_block(1, count << 4, gTagObj3B);
+    model->vertices = heap_alloc_block(1, vertCount * sizeof(struct ModelVertex), gTagObj3B);
+    model->faces = heap_alloc_block(1, count * sizeof(struct ModelFace), gTagObj3B);
     model->faceCount = count;
     model->vertexCount = vertCount;
     model->palette = palette;

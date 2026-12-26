@@ -15,7 +15,7 @@ from tables import MARIO_BROS_PREFIX, renamed  # noqa: E402
 
 OUT = "build/port"
 INCLUDES = "-Iplatform/common/include -Iinclude -I. -nostdinc -Itools/agbcc/include"
-CFLAGS = ("-std=gnu89 -O2 -g -gdwarf-4 -w -DPORT -mno-ms-bitfields -fno-strict-aliasing -fwrapv -fno-builtin "
+CFLAGS = ("-std=gnu89 -O2 -g -gdwarf-4 -w -DPORT -mno-ms-bitfields -fno-strict-aliasing -fwrapv -fno-builtin -fno-delete-null-pointer-checks "
           "-fpermissive -Wno-packed-bitfield-compat")
 LINK = "-Wl,--image-base=0x40000000,--disable-dynamicbase,--disable-high-entropy-va"
 SKIP = ("src/libc/", "src/libgcc/", "src/mario_bros/")

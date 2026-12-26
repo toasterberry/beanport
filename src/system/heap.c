@@ -185,6 +185,9 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                 for (k = 0; k < 4; k++)
                     block->tag[k] = tag[k];
 
+#ifdef PORT
+                CpuFill32(0, block + 1, size); /* some of it is read before it is set */
+#endif
                 return block + 1;
             }
         }

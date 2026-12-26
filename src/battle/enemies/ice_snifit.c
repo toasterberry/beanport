@@ -142,7 +142,8 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         {
         }
 
-        tail->child = spawned;
+        if (EXISTS(tail))
+            tail->child = spawned;
         obj_child_flags(obj, spawned, 1);
         SEND_SHOT(spawned, obj);
         spawned->handlers[CONTACT_BODY] = ice_shot_touch;

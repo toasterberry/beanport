@@ -545,7 +545,11 @@ union FieldObjDefWord1
 };
 
 /* What the game allocates for a field object: the common part, and the part of its type if it has one */
+#ifdef PORT
+#define FIELD_OBJ_SIZE            OFFSET_OF(struct FieldObj, u)
+#else
 #define FIELD_OBJ_SIZE            0x33C
+#endif
 #define FIELD_OBJ_SIZE_WITH(part) (FIELD_OBJ_SIZE + sizeof(struct part))
 
 /* An object on the map: a bro, enemy, person, item or block. Positions are 24.8 fixed point pixels,

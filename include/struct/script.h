@@ -254,7 +254,11 @@ struct MenuScript
 };
 
 /* Added to the VRAM address of a text of a menu to get the address of its buffer */
+#ifdef PORT
+#define TEXT_VRAM_BASE(menu) ((s32)(menu)->script->text->state->bufferOffset) /* may be negative */
+#else
 #define TEXT_VRAM_BASE(menu) ((menu)->script->text->state->bufferOffset)
+#endif
 
 /* A thread of the battle scripts: the thread, its own flag variables, and the script it goes back to
  * when the one that interrupted it ends (battle_script_interrupt_part). */

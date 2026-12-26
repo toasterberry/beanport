@@ -7,6 +7,7 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/tile_heap.h"
+#include "struct/lang_text.h"
 #include "struct/menu_sound.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
@@ -242,7 +243,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
     if (width == 0)
         width = TEXT_WIDTH(lang_text_size(layer, langTable));
 
-    text = langTable[gSys.lang];
+    text = ROM_TEXT(langTable, gSys.lang);
     TEXT_BOX_ADD_FRAME(width, height, flags);
 
     if (index != 4)

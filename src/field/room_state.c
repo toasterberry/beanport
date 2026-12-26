@@ -46,7 +46,7 @@ extern const u8 gHeapTagEnding[];
 extern void (*gVBlankHandlers[2])(void);
 extern const u16 gSharedTileSprites[SHARED_SPRITES];
 extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
-extern void *gBroActionLists[];
+extern s8 **gBroActionLists[];
 
 /* Blocks the keys in `blocked` for everything that looks at the second set of keys. */
 void room_block_keys(struct Room *room, u16 blocked)
