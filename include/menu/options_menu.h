@@ -168,5 +168,8 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage);
 void options_menu_draw_save_error(struct OptionsMenu *menu);
 void options_menu_open_save_error(struct OptionsMenu *menu);
 void options_menu_draw_sprites(struct Task *task);
+#ifdef PORT
+void options_menu_load_palettes(void);
+#endif
 
 #endif /* GUARD_MENU_OPTIONS_MENU_H */

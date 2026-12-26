@@ -605,6 +605,8 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
 }
 
 static u16 sKeptRoom[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
+static s32 sKeptWidth = SCREEN_WIDTH; /* of the view at that time */
+static s32 sKeptHeight = SCREEN_HEIGHT;
 static u8 sCovered[SCREEN_HEIGHT][SCREEN_WIDTH]; /* what a menu in front of the room draws on */
 static bool8 sHidesIcons;
 
@@ -629,11 +631,35 @@ static u32 empty_colour(void)
     return colour;
 }
 
+/* A row of the room that was kept; it covers the view if that has got another size. */
+static const u16 *find_kept_row(s32 row)
+{
+    static u16 sRow[VIEW_WIDTH_MAX];
+    s32 width = gViewWidth;
+    s32 height = gViewHeight;
+    s32 over = sKeptWidth;
+    s32 under = width;
+    s32 x;
+
+    if (width == sKeptWidth && height == sKeptHeight)
+        return sKeptRoom + row * width;
+
+    if (sKeptWidth * height > sKeptHeight * width)
+    {
+        over = sKeptHeight;
+        under = height;
+    }
+    row = (sKeptHeight + (2 * row + 1 - height) * over / under) / 2;
+    for (x = 0; x < width; x++)
+        sRow[x] = sKeptRoom[row * sKeptWidth + (sKeptWidth + (2 * x + 1 - width) * over / under) / 2];
+    return sRow;
+}
+
 /* A row of a room or menu that fades, in front of the room that was kept */
 static void add_backdrop(u32 row, s32 from, s32 to, const u8 *isClear, u16 *pixels)
 {
     const struct View *view = &gViewShown;
-    const u16 *kept = sKeptRoom + row * gViewWidth;
+    const u16 *kept = find_kept_row(row);
     u32 weight = view->backdrop * (VIEW_LIGHT_FULL - view->light) / VIEW_LIGHT_FULL;
     s32 line = row - view->top;
     u32 empty = empty_colour();
@@ -1185,6 +1211,8 @@ void video_keep_room(void)
     s32 x;
     s32 y;
 
+    sKeptWidth = width;
+    sKeptHeight = height;
     sHidesIcons = TRUE;
     for (y = 0; y < height; y++)
         draw_row(y, sPicture + y * width);

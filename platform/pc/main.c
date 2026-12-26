@@ -281,13 +281,36 @@ static void use_settings(void)
                                   settings_number(SETTING_SOUND_RATE));
 }
 
+static char sSettingsPath[1100]; /* empty for tests */
+
 static void load_settings(void)
 {
-    char path[1100];
+    snprintf(sSettingsPath, sizeof(sSettingsPath), "%smlss.ini", SDL_GetBasePath());
+    settings_load(sSettingsPath, controls_set);
+    host_save_settings();
+}
 
-    snprintf(path, sizeof(path), "%smlss.ini", SDL_GetBasePath());
-    settings_load(path, controls_set);
-    settings_save(path, controls_write);
+void host_save_settings(void)
+{
+    if (sSettingsPath[0] != 0)
+        settings_save(sSettingsPath, controls_write);
+}
+
+bool host_has_setting(enum Setting setting)
+{
+    return true;
+}
+
+void host_use_setting(enum Setting setting)
+{
+    use_settings();
+    window_use_settings();
+    if (setting == SETTING_SOUND_MIXING && sAudio != NULL)
+    {
+        SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
+
+        SDL_SetAudioStreamFormat(sAudio, &spec, NULL);
+    }
 }
 
 int main(int argc, char **argv)

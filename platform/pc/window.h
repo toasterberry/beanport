@@ -15,6 +15,9 @@ void window_handle_event(const SDL_Event *event);
 /* With "view = auto" the view takes the shape of the window. */
 void window_choose_view(void);
 
+/* After a change of the settings */
+void window_use_settings(void);
+
 /* What the window shows, as a bitmap */
 void window_save(const char *path);
 

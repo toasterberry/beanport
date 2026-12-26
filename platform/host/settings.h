@@ -58,6 +58,12 @@ u32 settings_number(enum Setting setting);
 /* The same for a size like 320x240; "auto" is 427x240 until there is a window. */
 void settings_size(enum Setting setting, u32 *width, u32 *height);
 
+/* The value as it is in the file */
+const char *settings_name(enum Setting setting);
+
+/* To the next value or, with -1, the one before; round at the ends */
+void settings_step(enum Setting setting, int step);
+
 /* text: "name=value"; false if there is no such setting or value */
 bool settings_set(const char *text);
 

@@ -1,0 +1,226 @@
+#include "global.h"
+#include "menu/options_menu.h"
+#include "platform/options.h"
+#include "platform/system.h"
+#include "struct/menu_sound.h"
+#include "struct/reset_info.h"
+#include "struct/sys.h"
+#include "struct/text_printer.h"
+#include "system/dma_queue.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+#include "text/text_printer.h"
+
+#define LANGUAGES    5
+#define VALUES_MAX   4
+#define LINE_TILES   32 /* the items lie 32 tiles apart, two rows each */
+#define FONT         0
+#define COLOUR       5
+#define VALUE_CENTRE 136
+#define NUMBER_ROW   1 /* the page number, in tiles, right of the menu's title */
+#define NUMBER_X     11
+#define NUMBER_WIDTH 8
+
+/* In the order of gSys.lang */
+typedef const char *Text[LANGUAGES];
+
+struct OptionText
+{
+    Text name;
+    Text values[VALUES_MAX]; /* those without a text show their name in the settings file */
+};
+
+static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
+    [PORT_OPTION_VIEW] = {{"View", "Vue", "Ansicht", "Vista", "Vista"}},
+    [PORT_OPTION_WINDOW] = {{"Display", "Affichage", "Anzeige", "Schermo", "Pantalla"},
+                            {{"Window", "Fen\352tre", "Fenster", "Finestra", "Ventana"},
+                             {"Full Screen", "Plein \351cran", "Vollbild", "Intero", "Completa"}}},
+    [PORT_OPTION_SCALING] = {{"Scaling", "\311chelle", "Skalierung", "Scala", "Escala"},
+                             {{"Whole", "Enti\350re", "Ganzzahlig", "Intera", "Entera"},
+                              {"Sharp", "Nette", "Scharf", "Nitida", "N\355tida"},
+                              {"Smooth", "Douce", "Weich", "Morbida", "Suave"}}},
+    [PORT_OPTION_FILTER] = {{"Filter", "Filtre", "Filter", "Filtro", "Filtro"},
+                            {{"None", "Aucun", "Keiner", "Nessuno", "Ninguno"}, {"CRT", "CRT", "CRT", "CRT", "CRT"}}},
+    [PORT_OPTION_COLOURS] = {{"Colours", "Couleurs", "Farben", "Colori", "Colores"},
+                             {{"TV", "T\351l\351", "TV", "TV", "TV"},
+                              {"Handheld", "Portable", "Handheld", "Portatile", "Port\341til"},
+                              {"LCD", "LCD", "LCD", "LCD", "LCD"}}},
+    [PORT_OPTION_TEXT_SPEED] = {{"Text Speed", "Texte", "Texttempo", "Testo", "Texto"},
+                                {{"Normal", "Normal", "Normal", "Normale", "Normal"},
+                                 {"Fast", "Rapide", "Schnell", "Rapido", "R\341pido"},
+                                 {"Instant", "Imm\351diat", "Sofort", "Immediato", "Inmediato"}}},
+    [PORT_OPTION_SOUND_MIXING] = {{"Sound", "Son", "Klang", "Audio", "Sonido"},
+                                  {{"Original", "Original", "Original", "Originale", "Original"},
+                                   {"Enhanced", "Am\351lior\351", "Verbessert", "Migliorato", "Mejorado"}}},
+    [PORT_OPTION_SOUND_INTERPOLATION] = {{"Instruments", "Instruments", "Instrumente", "Strumenti", "Instrumentos"},
+                                         {{"Raw", "Bruts", "Roh", "Grezzi", "Puros"},
+                                          {"Linear", "Lin\351aires", "Linear", "Lineari", "Lineales"},
+                                          {"Sinc 4", "Sinc 4", "Sinc 4", "Sinc 4", "Sinc 4"},
+                                          {"Sinc 8", "Sinc 8", "Sinc 8", "Sinc 8", "Sinc 8"}}},
+};
+
+static const u8 sTvColours[] = {TRUE, FALSE, FALSE};
+
+static u8 sPage; /* 0: the game's own */
+
+/* The option in a line of the pages, or PORT_OPTION_COUNT */
+static u32 find_option(u32 line)
+{
+    u32 option;
+
+    for (option = 0; option < PORT_OPTION_COUNT; option++)
+        if (platform_has_option(option) && line-- == 0)
+            break;
+    return option;
+}
+
+static u32 count_pages(void)
+{
+    u32 pages = 1;
+
+    while (find_option((pages - 1) * OPTION_ITEMS) != PORT_OPTION_COUNT)
+        pages++;
+    return pages;
+}
+
+static u32 count_lines(void)
+{
+    u32 lines = 0;
+
+    while (lines < OPTION_ITEMS && find_option((sPage - 1) * OPTION_ITEMS + lines) != PORT_OPTION_COUNT)
+        lines++;
+    return lines;
+}
+
+bool32 option_pages_are_open(void)
+{
+    return sPage != 0;
+}
+
+void option_pages_reset(void)
+{
+    sPage = 0;
+}
+
+static void print(struct OptionsMenu *menu, u32 x, u32 y, const char *text)
+{
+    text_printer_setup(menu->printer, menu->itemTiles, LINE_TILES, x, 0, 0, 1, 2, COLOUR, FONT);
+    text_set_string(menu->printer, 0, y, (void *)text);
+    TEXT_PRINT_ALL(menu->printer);
+}
+
+static u32 measure(struct OptionsMenu *menu, const char *text)
+{
+    text_printer_setup(menu->printer, menu->itemTiles, LINE_TILES, 0, 0, 0, 1, 2, COLOUR, FONT);
+    text_set_string(menu->printer, 0, 0, (void *)text);
+    return TEXT_WIDTH(text_measure_line(*menu->printer));
+}
+
+static void draw_option(struct OptionsMenu *menu, u32 line, u32 option)
+{
+    const struct OptionText *texts = &sTexts[option];
+    u32 value = platform_option_value(option);
+    const char *text = value < VALUES_MAX ? texts->values[value][menu->lang] : NULL;
+    u32 y = line * 16 + 2;
+
+    if (text == NULL)
+        text = platform_option_name(option);
+    if (text[0] == 'a')
+        text = "Auto";
+    print(menu, 4, y, texts->name[menu->lang]);
+    print(menu, VALUE_CENTRE - measure(menu, text) / 2, y, text);
+}
+
+static void draw_page_number(struct OptionsMenu *menu, u32 pages)
+{
+    char text[] = "\x18\x19 1/1 \x1A\x1B";
+    u32 row;
+    u32 i;
+
+    text[3] = '1' + sPage;
+    text[5] = '0' + pages;
+    print(menu, (NUMBER_WIDTH * 8 - measure(menu, text)) / 2, OPTION_ITEMS * 16 + 2, text);
+    for (row = 0; row < 2; row++)
+        for (i = 0; i < NUMBER_WIDTH; i++)
+            ((vu16 *)BG_MAP(26))[(NUMBER_ROW + row) * 32 + NUMBER_X + i] =
+                (128 + (OPTION_ITEMS * 2 + row) * LINE_TILES + i) | TILEMAP_PALETTE(14);
+}
+
+void option_pages_draw(struct OptionsMenu *menu)
+{
+    u32 pages = count_pages();
+    u32 line;
+    u32 lines;
+
+    if (menu->languageOnly || pages == 1)
+        return;
+
+    if (sPage != 0)
+    {
+        MEM_FILL(0, menu->itemTiles, OPTION_ITEM_TILES);
+        for (line = 0, lines = count_lines(); line < lines; line++)
+            draw_option(menu, line, find_option((sPage - 1) * OPTION_ITEMS + line));
+    }
+    MEM_FILL(0, menu->itemTiles + OPTION_ITEM_TILES, 2 * LINE_TILES * TILE_SIZE_4BPP);
+    draw_page_number(menu, pages);
+}
+
+/* The colours are the game's own for the TV or the GBA. */
+static void take_colours(void)
+{
+    u32 value = platform_option_value(PORT_OPTION_COLOURS);
+
+    gUsesTvColours = sTvColours[value];
+    gSys.gbPlayer = gResetInfo.gbPlayer = gUsesTvColours;
+    options_menu_load_palettes();
+}
+
+static void turn_page(struct OptionsMenu *menu, s32 step)
+{
+    u32 pages = count_pages();
+
+    sPage = (sPage + pages + step) % pages;
+    menu->item = 0;
+    play_sound(SE_MENU_MOVE, -1);
+    options_menu_draw_items(menu, 1);
+}
+
+bool32 option_pages_update(struct OptionsMenu *menu)
+{
+    u16 fired = gSys.keys[0].fired;
+    u16 pressed = gSys.keys[0].pressed;
+    s32 step = 0;
+    u32 option;
+
+    if (pressed & (L_BUTTON | R_BUTTON) && count_pages() > 1)
+        turn_page(menu, pressed & R_BUTTON ? 1 : -1);
+    else if (sPage == 0 || pressed & B_BUTTON)
+        return FALSE;
+
+    if (sPage != 0)
+    {
+        s32 lines = count_lines();
+
+        if (fired & (DPAD_UP | DPAD_DOWN))
+        {
+            menu->item = (menu->item + lines + (fired & DPAD_DOWN ? 1 : -1)) % lines;
+            play_sound(SE_MENU_MOVE, -1);
+        }
+        else if (fired & (DPAD_LEFT | DPAD_RIGHT) || pressed & A_BUTTON)
+        {
+            step = fired & DPAD_LEFT ? -1 : 1;
+        }
+    }
+    menu->cursor->y = menu->item * 24 + 47;
+
+    if (step != 0)
+    {
+        option = find_option((sPage - 1) * OPTION_ITEMS + menu->item);
+        platform_option_step(option, step);
+        if (option == PORT_OPTION_COLOURS)
+            take_colours();
+        play_sound(SE_MENU_MOVE, -1);
+        options_menu_draw_items(menu, 1);
+    }
+    return TRUE;
+}

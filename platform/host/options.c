@@ -1,0 +1,41 @@
+/* The settings for the pages of the options menu */
+
+#include "platform/options.h"
+#include "host.h"
+
+static const u8 sSettings[PORT_OPTION_COUNT] = {
+    [PORT_OPTION_VIEW] = SETTING_VIEW,
+    [PORT_OPTION_WINDOW] = SETTING_WINDOW,
+    [PORT_OPTION_SCALING] = SETTING_SCALING,
+    [PORT_OPTION_FILTER] = SETTING_FILTER,
+    [PORT_OPTION_COLOURS] = SETTING_COLOURS,
+    [PORT_OPTION_TEXT_SPEED] = SETTING_TEXT_SPEED,
+    [PORT_OPTION_SOUND_MIXING] = SETTING_SOUND_MIXING,
+    [PORT_OPTION_SOUND_INTERPOLATION] = SETTING_SOUND_INTERPOLATION,
+};
+
+bool32 platform_has_option(u32 option)
+{
+    return host_has_setting(sSettings[option]);
+}
+
+u32 platform_option_value(u32 option)
+{
+    return settings_get(sSettings[option]);
+}
+
+const char *platform_option_name(u32 option)
+{
+    return settings_name(sSettings[option]);
+}
+
+void platform_option_step(u32 option, s32 step)
+{
+    settings_step(sSettings[option], step);
+    host_use_setting(sSettings[option]);
+}
+
+void platform_options_save(void)
+{
+    host_save_settings();
+}

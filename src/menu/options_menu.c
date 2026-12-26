@@ -29,6 +29,9 @@
 #include "system/task.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
+#ifdef PORT
+#include "platform/options.h"
+#endif
 
 /* The options menu */
 extern u8 **gOptionItemTexts[];
@@ -198,6 +201,18 @@ static inline void options_menu_place_cursor(struct OptionsMenu *menu)
         }                                                                                                   \
     }
 
+#ifdef PORT
+void options_menu_load_palettes(void)
+{
+    bool8 isBright = gSys.gbPlayer != 0;
+
+    CpuFastCopy(isBright ? gOptionsObjPaletteGbPlayer : gOptionsObjPalette, OBJ_PALETTE(0), 2 * PALETTE_SIZE);
+    CpuFastCopy(isBright ? gOptionsBgPaletteGbPlayer : gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
+    gSys.objPalDirty = ALL_PALETTES;
+    gSys.bgPalDirty = ALL_PALETTES;
+}
+#endif
+
 /* Opens the options menu, or only its language window (mode 1) when the game starts for the first time. */
 struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode)
 {
@@ -216,6 +231,9 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     frame_update();
     gSys.keys[0].interval = 8;
     menu->languageOnly = mode;
+#ifdef PORT
+    option_pages_reset();
+#endif
     gbplayer_link_open();
 
     child = heap_new(sizeof(struct Task), 0, gHeapTagOptionsSprites, 0);
@@ -407,6 +425,10 @@ void options_menu_update(struct OptionsMenu *menu)
         if (menu->inputDelay != 0)
             break;
 
+#ifdef PORT
+        if (option_pages_update(menu))
+            break;
+#endif
         if (gSys.keys[0].pressed & A_BUTTON)
         {
             if (menu->item != OPTION_ITEM_LANGUAGE)
@@ -738,6 +760,9 @@ bool options_menu_save(struct OptionsMenu *menu)
     gSaveFile->opts.rumble = (menu->options >> 1) & 1;
     gSaveFile->opts.autoSleep = (menu->options >> 2) & 1;
 
+#ifdef PORT
+    platform_options_save();
+#endif
     return save_options_write();
 }
 
@@ -764,10 +789,16 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
         TEXT_PRINT_ALL(menu->printer);
     }
 
+#ifdef PORT
+    option_pages_draw(menu);
+#define ITEM_TILES_SHOWN (OPTION_ITEM_TILES + 0x800) /* and the page number */
+#else
+#define ITEM_TILES_SHOWN OPTION_ITEM_TILES
+#endif
     if (queue)
-        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 128), OPTION_ITEM_TILES, 32, DMA_NEXT_VBLANK);
+        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 128), ITEM_TILES_SHOWN, 32, DMA_NEXT_VBLANK);
     else
-        CpuFastCopy(menu->itemTiles, BG_TILES(0, 128), OPTION_ITEM_TILES);
+        CpuFastCopy(menu->itemTiles, BG_TILES(0, 128), ITEM_TILES_SHOWN);
 }
 
 /* Draws the three info pages, each with a heading and a text. The work can be spread over frames: stage 1
@@ -916,6 +947,14 @@ void options_menu_draw_sprites(struct Task *task)
     sprites_draw();
     WRITE_OAM_NODES(oam);
 
+#ifdef PORT
+    if (option_pages_are_open())
+    {
+        PUT_WIDE_SPRITE(oam, 16, 0, 2, gOptionsTitleTiles[menu->lang], 3, 1);
+        PUT_WIDE_SPRITE(oam, 48, 0, 2, gOptionsTitleTiles[menu->lang] + 8, 3, 1);
+    }
+    else
+#endif
     if (!menu->languageOnly)
     {
         PUT_WIDE_SPRITE(oam, gOptionsLanguageX[menu->lang], 40, 2, LANGUAGE_TILES(menu->lang), 3, 0);

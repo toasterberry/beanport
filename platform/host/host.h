@@ -5,6 +5,7 @@
 
 #include <stdbool.h>
 #include "gba/types.h"
+#include "settings.h"
 
 #define WIDTH        240
 #define HEIGHT       160
@@ -26,5 +27,10 @@ bool play_captures(void);
 
 /* The keys of this frame. pixels may be NULL. Exits after the last one. */
 u32 play_frame(const u16 *pixels);
+
+/* Each platform has its own of these. */
+bool host_has_setting(enum Setting setting);
+void host_use_setting(enum Setting setting); /* after a change in the options menu */
+void host_save_settings(void);
 
 #endif /* GUARD_PLATFORM_HOST_H */

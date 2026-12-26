@@ -279,6 +279,22 @@ static u32 show_frame(const u16 *pixels)
     return read_keys();
 }
 
+bool host_has_setting(enum Setting setting)
+{
+    return setting == SETTING_TEXT_SPEED;
+}
+
+void host_use_setting(enum Setting setting)
+{
+    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+}
+
+void host_save_settings(void)
+{
+    if (!sPlays)
+        settings_save(FOLDER "/mlss.ini", NULL);
+}
+
 void platform_frame(const u16 *pixels)
 {
     static s16 samples[SOUND_OUTPUT_SAMPLES][2];
@@ -311,6 +327,11 @@ int main(void)
         fail("The SD card can't be read.");
 
     sPlays = play_load(FOLDER "/play.txt", FOLDER "/out");
+    if (sPlays)
+        settings_use_original();
+    else
+        settings_load(FOLDER "/mlss.ini", NULL);
+    host_use_setting(SETTING_TEXT_SPEED);
     load_rom();
     load_save();
     if (sPlays)

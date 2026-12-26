@@ -61,6 +61,20 @@ void settings_size(enum Setting setting, u32 *width, u32 *height)
     *height = strtoul(end + 1, NULL, 10);
 }
 
+const char *settings_name(enum Setting setting)
+{
+    return sInfos[setting].values[settings_get(setting)];
+}
+
+void settings_step(enum Setting setting, int step)
+{
+    int count = 0;
+
+    while (count < VALUES_MAX && sInfos[setting].values[count] != NULL)
+        count++;
+    sValues[setting] = (settings_get(setting) + count + step) % count;
+}
+
 bool settings_set(const char *text)
 {
     char name[32];
