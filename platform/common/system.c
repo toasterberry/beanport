@@ -1,0 +1,160 @@
+/* The frame: the picture line by line with the interrupts in between, and what else is assembly in src/system. */
+
+#include "global.h"
+#include "agb/libagbsyscall.h"
+#include "platform/draw_routines.h"
+#include "platform/rom_data.h"
+#include "platform/system.h"
+#include "platform/video.h"
+#include "struct/reset_info.h"
+#include "struct/unpack_job.h"
+#include "system/hardware.h"
+#include "system/interwork_glue.h"
+#include "system/main.h"
+#include "system/ram_routines.h"
+#include "system/unpack.h"
+
+#define LINE_COUNT       228
+#define DMA_START_VBLANK 0x1000
+
+void agb_main(void);
+
+const u32 gUnpackStackTop = 0;
+extern u8 gUnpackQueueHead;
+
+static u16 sPixels[SCREEN_HEIGHT][SCREEN_WIDTH];
+static void *sRestart[5];
+
+/* ==========================================================================
+ * Frames and interrupts
+ * ========================================================================== */
+
+static void interrupt(u32 slot, u32 source, u32 enabled)
+{
+    if ((REG_DISPSTAT & enabled) && (REG_IE & source) && (REG_IME & 1))
+        gIrqHandlerTable[slot]();
+}
+
+static void start_line(u32 line)
+{
+    REG_VCOUNT = line;
+    if (REG_DISPSTAT >> DISPSTAT_VCOUNT_SHIFT == line)
+        interrupt(IRQ_SLOT_VCOUNT, IRQ_VCOUNT, DISPSTAT_VCOUNT_IRQ);
+}
+
+static void end_line(void)
+{
+    REG_DISPSTAT |= DISPSTAT_HBLANK_FLAG;
+    if (!(REG_DISPSTAT & DISPSTAT_VBLANK_FLAG))
+        dma_run_waiting(DMA_START_HBLANK);
+    interrupt(IRQ_SLOT_HBLANK, IRQ_HBLANK, DISPSTAT_HBLANK_IRQ);
+    REG_DISPSTAT &= ~DISPSTAT_HBLANK_FLAG;
+}
+
+/* Shows the picture up to the next VBlank. The rest of the program then runs as if at the end of it. */
+static void run_frame(void)
+{
+    u32 line;
+
+    REG_DISPSTAT &= ~DISPSTAT_VBLANK_FLAG;
+    video_start_frame();
+    for (line = 0; line < SCREEN_HEIGHT; line++)
+    {
+        start_line(line);
+        video_draw_line(line, sPixels[line]);
+        end_line();
+    }
+
+    platform_frame(&sPixels[0][0]);
+
+    REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
+    start_line(SCREEN_HEIGHT);
+    dma_run_waiting(DMA_START_VBLANK);
+    interrupt(IRQ_SLOT_VBLANK, IRQ_VBLANK, DISPSTAT_VBLANK_IRQ);
+    end_line();
+    for (line = SCREEN_HEIGHT + 1; line < LINE_COUNT; line++)
+    {
+        start_line(line);
+        end_line();
+    }
+}
+
+void vblank_intr_wait(void)
+{
+    run_frame();
+}
+
+void intr_wait(u32 discardOld, u32 flags)
+{
+    run_frame();
+}
+
+/* ==========================================================================
+ * Start and restart
+ * ========================================================================== */
+
+void system_run(void)
+{
+    __builtin_setjmp(sRestart);
+    agb_main();
+}
+
+void soft_reset(u32 flags)
+{
+    register_ram_reset(flags & RESET_ALL_BUT_RAM);
+    __builtin_longjmp(sRestart, 1);
+}
+
+void system_clear_ram(void)
+{
+    register_ram_reset(RESET_EWRAM | RESET_IWRAM);
+    ram_variables_clear(&gResetInfo);
+}
+
+void __mario_bros_start_from_thumb(void)
+{
+    gResetInfo.bootMode = BOOT_RESTARTED;
+}
+
+/* ==========================================================================
+ * The unpack task: it always gets to the end.
+ * ========================================================================== */
+
+void unpack_queue_run(void)
+{
+    while (gUnpackQueueCount != 0)
+    {
+        struct UnpackJob *job = gUnpackQueue[gUnpackQueueHead];
+
+        decompress(job->src, job->dst);
+        if (job->onDone != NULL)
+            job->onDone();
+        job->state = UNPACK_DONE;
+        gUnpackQueue[gUnpackQueueHead] = NULL;
+        gUnpackQueueHead = (gUnpackQueueHead + 1) % 32;
+        gUnpackQueueCount--;
+    }
+}
+
+void __unpack_task_resume_from_thumb(void)
+{
+    if (gUnpackTask != NULL)
+        gUnpackTask();
+}
+
+/* ==========================================================================
+ * Other
+ * ========================================================================== */
+
+void sound_bias_off(void)
+{
+}
+
+void sound_bias_on(void)
+{
+}
+
+s32 rand_below(s32 range, u32 seed)
+{
+    return (u64)(u32)range * seed >> 32;
+}

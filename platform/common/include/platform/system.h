@@ -1,0 +1,23 @@
+#ifndef GUARD_PLATFORM_SYSTEM_H
+#define GUARD_PLATFORM_SYSTEM_H
+
+#include "gba/types.h"
+
+/* Runs the game, after rom_data_load. Does not return. */
+void system_run(void);
+
+/* Clears all variables of the game but gResetInfo. */
+void system_clear_ram(void);
+
+/* Each platform has its own of these. */
+
+/* Shows a picture of 240x160 colours of 15 bits, waits for its time, and puts the keys in REG_KEYINPUT. */
+void platform_frame(const u16 *pixels);
+
+void platform_save(const u8 *data, u32 size); /* the EEPROM has changed */
+
+#define EEPROM_SIZE 0x2000
+
+extern u8 gHwEeprom[];
+
+#endif /* GUARD_PLATFORM_SYSTEM_H */

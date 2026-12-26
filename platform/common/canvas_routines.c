@@ -1,4 +1,4 @@
-/* C versions of minigame/tile_canvas_routines.s and minigame/dialog_frame.s */
+/* C versions of minigame/tile_canvas_routines.s, minigame/dialog_frame.s and gfx/canvas_routines.s */
 
 #include "global.h"
 #include "platform/draw_routines.h"
@@ -250,4 +250,28 @@ void dialog_frame_draw(struct DialogFrame *frame)
     put_tiles(right + (height + 1) * FRAME_ROW_WORDS, frame->frameTiles[7], 1, 1);
 
     put_tiles(tiles + FRAME_ROW_WORDS + TILE_WORDS, frame->frameTiles[8], width, height);
+}
+
+/* The bitmap of gfx/canvas.c has its lines one after the other; in both a pixel row of a tile is 4 bytes. */
+void canvas_bitmap_to_tiles(u8 *bitmap, u8 *tiles, u8 *unused)
+{
+    const u32 *src = (const u32 *)bitmap;
+    u32 *dst = (u32 *)tiles;
+    u32 x;
+    u32 y;
+
+    for (y = 0; y < SCREEN_HEIGHT; y++)
+        for (x = 0; x < 32; x++)
+            dst[((y >> 3) * 32 + x) * TILE_WORDS + (y & 7)] = *src++;
+}
+
+void canvas_empty_spans(s16 *spans)
+{
+    u32 y;
+
+    for (y = 0; y < SCREEN_HEIGHT; y++)
+    {
+        *spans++ = 0x7FFF;
+        *spans++ = -0x8000;
+    }
 }

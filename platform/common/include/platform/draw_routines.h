@@ -39,6 +39,9 @@ void dialog_frame_draw(struct DialogFrame *frame);
 void rope_move(struct Rope *rope);
 u32 rope_stop_points_near(struct Rope *rope, const s32 *point, s32 distanceSquared);
 
+void canvas_bitmap_to_tiles(u8 *bitmap, u8 *tiles, u8 *unused);
+void canvas_empty_spans(s16 *spans);
+
 void decompress(const void *packed, void *unpacked);
 
 #endif /* GUARD_PLATFORM_DRAW_ROUTINES_H */
