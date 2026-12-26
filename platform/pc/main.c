@@ -361,6 +361,7 @@ static void use_settings(void)
     gViewSafeArea = settings_number(SETTING_SAFE_AREA);
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    gFixesBugs = settings_get(SETTING_BUG_FIXES);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
     gMotionIsSmooth = settings_get(SETTING_MOTION);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;

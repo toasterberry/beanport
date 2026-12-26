@@ -218,6 +218,7 @@ bool host_has_setting(enum Setting setting)
     case SETTING_SAFE_AREA:
     case SETTING_TEXT_SPEED:
     case SETTING_AUTOSAVE:
+    case SETTING_BUG_FIXES:
     case SETTING_INPUT_LAG:
         return true;
     default:
@@ -243,6 +244,7 @@ static void use_settings(void)
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    gFixesBugs = settings_get(SETTING_BUG_FIXES);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
 }
 

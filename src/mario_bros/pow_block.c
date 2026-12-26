@@ -11,6 +11,9 @@
 #include "mario_bros/player_motion.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/song.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 #define POW_TILE           0x1BC
 #define POW_HIT_ONCE_TILE  0x1BE
@@ -145,6 +148,10 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
         if (!(column & 0x3E))
             column &= FIELD_MAP_BLOCK_RIGHT;
+#ifdef PORT
+        if (gFixesBugs && !(column & 0x3E))
+            column ^= FIELD_MAP_BLOCK_RIGHT;
+#endif
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);
         *map = gCellTiles[cells[2]];

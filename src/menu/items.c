@@ -12,6 +12,9 @@
 #include "system/interwork_glue.h"
 #include "system/party.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 /* What a hit block drops: one of two rewards, each a kind and an amount */
 struct DropRoll
@@ -532,6 +535,12 @@ bool item_apply(u8 id, u8 target, u8 stat)
         LIMIT_STAT(maxBpBase);
         BRO(target).maxBp += item->amount;
         LIMIT_STAT(maxBpBase);
+#ifdef PORT
+        if (gFixesBugs)
+        {
+            LIMIT_STAT(maxBp);
+        }
+#endif
         break;
 
     case ITEM_KIND_RAISE_POW:

@@ -22,6 +22,7 @@ extern bool8 gShowsAtOnce;
 extern bool8 gMotionIsSmooth;
 
 /* Set by the platform when it has no time for the next picture: that isn't drawn, and platform_frame gets the last again. */
+extern bool8 gFixesBugs; /* those of the original that a player can meet */
 extern bool8 gLeavesOutPicture;
 
 /* From platform_frame: draws the picture between the last one (0) and the present one (VIEW_STEPS). pixels: gViewWidth x

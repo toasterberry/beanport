@@ -70,6 +70,7 @@ static void end_line(void)
 
 /* The picture of what the game has put into the registers and the memory by the last VBlank */
 bool8 gLeavesOutPicture;
+bool8 gFixesBugs;
 
 static void show_picture(void)
 {

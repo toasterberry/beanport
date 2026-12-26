@@ -57,6 +57,8 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                                  {"Instant", "Imm\351diat", "Sofort", "Immediato", "Inmediato"}}},
     [PORT_OPTION_AUTOSAVE] = {{"Autosave", "Sauvegarde auto", "Autospeichern", "Autosalvataggio", "Autoguardado"},
                               {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
+    [PORT_OPTION_BUG_FIXES] = {{"Bug Fixes", "Corrections", "Bugfixes", "Correzioni", "Correcciones"},
+                               {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
     [PORT_OPTION_SOUND_MIXING] = {{"Sound", "Son", "Klang", "Audio", "Sonido"},
                                   {{"Original", "Original", "Original", "Originale", "Original"},
@@ -74,13 +76,14 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                            {{"Open", "Ouvrir", "\326ffnen", "Apri", "Abrir"}}},
 };
 
-/* Those a platform does not have are left out, and so is a page without any. */
-static const u8 sPages[][OPTION_ITEMS] = {
-    {PORT_OPTION_VIEW, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
-    {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_TV},
-    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
-    {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND},
-    {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
+/* Those a platform does not have are left out, and so is a page without any. No platform has more than
+ * OPTION_ITEMS of a page. */
+static const u8 sPages[][OPTION_ITEMS + 1] = {
+    {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
+    {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
+    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
+    {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_COUNT},
+    {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
 };
 
 static const u8 sTvColours[] = {TRUE, FALSE, FALSE};
@@ -96,7 +99,7 @@ static u32 find_option(u32 page, u32 line)
 {
     u32 i;
 
-    for (i = 0; i < OPTION_ITEMS; i++)
+    for (i = 0; i < ARRAY_COUNT(sPages[page]); i++)
     {
         u32 option = sPages[page][i];
 

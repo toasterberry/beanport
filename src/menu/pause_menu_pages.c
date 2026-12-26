@@ -13,6 +13,9 @@
 #include "struct/pause_menu.h"
 #include "struct/sys.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 /* 99 hours and 59 minutes, in frames */
 #define MAX_PLAY_TIME ((99 * 60 + 59) * 60 * 60)
@@ -62,6 +65,10 @@ u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
             time = time / 60;
 
             value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
+#ifdef PORT
+            if (gFixesBugs && i != 0)
+                value = time;
+#endif
             if (DIV(value, 10) == 0)
             {
                 oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 172 - i * 14, 8, 1, -1, -1);

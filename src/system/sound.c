@@ -7,6 +7,9 @@
 #include "system/hardware.h"
 #include "system/main.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 extern struct SoundInfo gSoundInfo;
 
@@ -215,6 +218,10 @@ void music_set_tick_length(u32 slot, u8 level, u8 period)
 
         /* BUG: musicTickLength is shifted already */
         gSys.musicTickStep[slot] = (target - (gSys.musicTickLength[slot] << 8)) / period;
+#ifdef PORT
+        if (gFixesBugs)
+            gSys.musicTickStep[slot] = (target - gSys.musicTickLength[slot]) / period;
+#endif
 
         if (slot == 0)
             gSys.music0TickRamping = 1;
@@ -240,6 +247,10 @@ void sound_set_volume(u8 level, u8 period)
         gSys.soundVolCount = 0;
         gSys.soundVolRamping = 1;
         gSys.soundVolStep = (target - (gSys.soundVol << 8)) / period; /* BUG: soundVol is shifted already */
+#ifdef PORT
+        if (gFixesBugs)
+            gSys.soundVolStep = (target - gSys.soundVol) / period;
+#endif
     }
 }
 

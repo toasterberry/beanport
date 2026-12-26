@@ -28,6 +28,9 @@
 #include "system/main.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 /* A page is about to slide in or out: the palettes fade away meanwhile. */
 #define PAUSE_PAGE_FADE(menu)                                                                               \
@@ -604,7 +607,11 @@ u8 pause_items_input(struct PauseMenu *menu)
                 {
                     /* The reel stops at a stat that is not at its maximum yet. BUG: this refuses the bro who
                      * is there and not the one who is away (compare the other items below). */
+#ifdef PORT
+                    if (!room->together && (room->leader == menu->target) != gFixesBugs)
+#else
                     if (!room->together && room->leader == menu->target)
+#endif
                     {
                         menu->reelStat = STAT_REEL_NONE;
                     }

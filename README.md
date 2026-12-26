@@ -39,6 +39,7 @@ game carries on from that and leaves the file alone.
 - **The colours the game kept for TVs**, or those for the Game Boy, or how they looked on its screen. With
   scanlines if you miss those.
 - **Autosave**, for people who trust themselves less than Luigi does.
+- **Bug fixes** for a few mistakes of the original, if you turn them on. They had tenure, so they stay by default.
 - **What was left on the cartridge:** an older mine cart game that nothing started, the debug menu and a sound test.
 - *Mario Bros.* is here as well, for one player.
 
