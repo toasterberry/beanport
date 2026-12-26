@@ -14,6 +14,9 @@
 #include "system/ram_routines.h"
 #include "text/get_font.h"
 #include "text/text_printer.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const u8 gTagYwav[];
 extern u8 *gLineScrollBuf;
@@ -61,6 +64,9 @@ void line_window_stop(void)
 
     set_irq_callback(IRQ_SLOT_VBLANK, gWindowLinePrevVBlank);
     REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
+#ifdef PORT
+    view_end_circle();
+#endif
 }
 
 #define WINDOW_DMA_START(channel)                                          \
@@ -224,6 +230,10 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
     MEM_FILL(-1, line, SCREEN_HEIGHT * 4);
+#ifdef PORT
+    if (radiusX == radiusY)
+        view_set_circle(cx, cy, radiusX);
+#endif
 
     midY = cy;
     radSq = radiusY * radiusY;

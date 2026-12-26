@@ -73,6 +73,10 @@ struct View
     s32 lightX; /* a round light on the GBA's screen, done with window 0 */
     s32 lightY;
     s32 lightRadius;
+    bool8 hasCircle; /* the room is seen through one, done with windows 0 and 1 */
+    s32 circleX;     /* its middle on the GBA's screen */
+    s32 circleY;
+    s32 circleRadius;
     s32 left; /* the place of the GBA's screen in the view */
     s32 top;
     s32 contentLeft; /* the part of the view that shows anything */
@@ -121,6 +125,10 @@ void view_show_scene(u32 textLayers, u32 wideLayers);
 /* A wide layer from a map of tiles, scrolled to x and y */
 void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y);
 void view_set_light(s32 x, s32 y, s32 radius);
+
+/* The circle that a room opens or closes with. It is larger in a larger view. */
+void view_set_circle(s32 x, s32 y, s32 radius);
+void view_end_circle(void);
 
 /* Called in every frame in which the star before a battle is shown: the room is gone from memory by then */
 void view_hold(void);

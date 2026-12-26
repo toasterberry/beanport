@@ -30,6 +30,7 @@ u32 play_frame(const u16 *pixels);
 
 /* Each platform has its own of these. */
 bool host_has_setting(enum Setting setting);
+bool host_has_value(enum Setting setting, u32 value); /* index, as from settings_get */
 void host_use_setting(enum Setting setting); /* after a change in the options menu */
 void host_save_settings(void);
 

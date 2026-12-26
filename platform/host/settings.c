@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "host.h"
 #include "settings.h"
 
 #define VALUES_MAX 8
@@ -19,6 +20,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "4-tap", "8-tap"}, 0, 0},
     [SETTING_SOUND_RATE] = {"sound_rate", {"32000", "44100", "48000", "96000"}, 2, 2},
     [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "480x270", "560x240", "auto"}, 7, 0},
+    [SETTING_TV] = {"tv", {"auto", "240p", "480i", "480p"}, 0, 0},
     [SETTING_SCALING] = {"scaling", {"integer", "sharp", "smooth"}, 1, 0},
     [SETTING_COLOURS] = {"colours", {"tv", "handheld", "lcd"}, 0, 1},
     [SETTING_FILTER] = {"filter", {"none", "crt"}, 0, 0},
@@ -76,7 +78,9 @@ void settings_step(enum Setting setting, int step)
 
     while (count < VALUES_MAX && sInfos[setting].values[count] != NULL)
         count++;
-    sValues[setting] = (settings_get(setting) + count + step) % count;
+    do
+        sValues[setting] = (settings_get(setting) + count + step) % count;
+    while (!host_has_value(setting, sValues[setting]));
 }
 
 bool settings_set(const char *text)
@@ -131,9 +135,12 @@ bool settings_save(const char *path, void (*writeOthers)(FILE *file))
     set_standard();
     for (i = 0; i < SETTING_COUNT; i++)
     {
+        if (!host_has_setting(i))
+            continue;
         fprintf(file, "%s = %s  #", sInfos[i].name, sInfos[i].values[sValues[i]]);
         for (k = 0; k < VALUES_MAX && sInfos[i].values[k] != NULL; k++)
-            fprintf(file, " %s", sInfos[i].values[k]);
+            if (host_has_value(i, k))
+                fprintf(file, " %s", sInfos[i].values[k]);
         fprintf(file, "\n");
     }
     if (writeOthers != NULL)

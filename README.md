@@ -68,6 +68,11 @@ ninja -f build/wii/build.ninja                             # build/wii/mlss.dol
 
 The ROM goes to `sd:/apps/mlss/mlss.gba`.
 
+It follows the console's own settings: 240p on a 4:3 TV, 480i on a wide one, 480p with component cables. On a
+50 Hz TV the game still runs at full speed. "TV Mode" in the options menu overrides that. GameCube controller,
+Classic Controller, Wii Remote held sideways, and Remote with Nunchuk are all in there, waiting for
+somebody to try them on a real Wii.
+
 **The original ROM** still comes out of the same code, byte for byte. That is how we know that nothing was
 broken on the way: put your ROM here as `baserom.gba`, then `python3 configure.py && ninja`.
 

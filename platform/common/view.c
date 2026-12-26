@@ -350,6 +350,19 @@ void view_set_light(s32 x, s32 y, s32 radius)
     gView.lightRadius = radius;
 }
 
+void view_set_circle(s32 x, s32 y, s32 radius)
+{
+    gView.hasCircle = TRUE;
+    gView.circleX = x;
+    gView.circleY = y;
+    gView.circleRadius = radius;
+}
+
+void view_end_circle(void)
+{
+    gView.hasCircle = FALSE;
+}
+
 void view_keep_room(void)
 {
     if (!(gViewShown.showsMap || gViewShown.showsSky) || gViewShown.isBattle || sMenuIsOpen)

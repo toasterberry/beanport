@@ -15,7 +15,7 @@
 #define STRETCH     4    /* samples that a frame can be longer or shorter to keep it so */
 #define FILTER      16
 #define PHASES      128
-#define CUTOFF      0.7 /* of half the rate of the game's samples; just below half of OUTPUT_RATE */
+#define CUTOFF      0.92 /* of half the lower rate */
 
 static s16 sRing[RING][2] ATTRIBUTE_ALIGN(32); /* right, left */
 static s16 sSilence[BLOCK][2] ATTRIBUTE_ALIGN(32);
@@ -38,8 +38,9 @@ static void next_block(void)
     }
 }
 
-static void make_filter(void)
+void sound_set_source(u32 rate)
 {
+    f64 cutoff = rate > OUTPUT_RATE ? CUTOFF * OUTPUT_RATE / rate : CUTOFF;
     u32 phase;
     u32 i;
 
@@ -53,7 +54,7 @@ static void make_filter(void)
             f64 x = (f64)i - FILTER / 2 + 1 - (f64)phase / PHASES;
             f64 window = 0.5 + 0.5 * cos(M_PI * x / (FILTER / 2));
 
-            values[i] = x == 0 ? CUTOFF : sin(M_PI * CUTOFF * x) / (M_PI * x) * window;
+            values[i] = x == 0 ? cutoff : sin(M_PI * cutoff * x) / (M_PI * x) * window;
             sum += values[i];
         }
         for (i = 0; i < FILTER; i++)
@@ -64,7 +65,6 @@ static void make_filter(void)
 void sound_open(u32 framesPer1000Seconds)
 {
     sFrameSamples = (OUTPUT_RATE * 1000 + framesPer1000Seconds / 2) / framesPer1000Seconds;
-    make_filter();
     DCFlushRange(sSilence, sizeof(sSilence));
     AUDIO_Init(NULL);
     AUDIO_SetDSPSampleRate(AI_SAMPLERATE_48KHZ);
@@ -88,9 +88,9 @@ static s32 to_sample(f32 value)
     return value > 32767 ? 32767 : value < -32768 ? -32768 : (s32)value;
 }
 
-void sound_play(s16 (*samples)[2])
+void sound_play(s16 (*samples)[2], u32 sampleCount)
 {
-    static s16 source[FILTER + SOUND_OUTPUT_SAMPLES][2];
+    static s16 source[FILTER + SOUND_SAMPLES_MAX][2];
     s32 waiting = sWritten - sPlayed;
     s32 stretch = (WAITING - waiting) / 64;
     u32 count;
@@ -103,10 +103,10 @@ void sound_play(s16 (*samples)[2])
             put(0, 0);
 
     count = sFrameSamples + (stretch > STRETCH ? STRETCH : stretch < -STRETCH ? -STRETCH : stretch);
-    memcpy(source[FILTER], samples, SOUND_OUTPUT_SAMPLES * sizeof(source[0]));
+    memcpy(source[FILTER], samples, sampleCount * sizeof(source[0]));
     for (i = 0; i < count; i++)
     {
-        u32 position = i * (SOUND_OUTPUT_SAMPLES * PHASES) / count;
+        u32 position = i * (sampleCount * PHASES) / count;
         const f32 *filter = sFilter[position % PHASES];
         s16(*from)[2] = &source[position / PHASES];
         f32 left = 0;
@@ -120,7 +120,7 @@ void sound_play(s16 (*samples)[2])
         }
         put(to_sample(left), to_sample(right));
     }
-    memcpy(source, source[SOUND_OUTPUT_SAMPLES], FILTER * sizeof(source[0]));
+    memcpy(source, source[sampleCount], FILTER * sizeof(source[0]));
 }
 
 void sound_close(void)

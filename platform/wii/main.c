@@ -1,11 +1,11 @@
 /* The Wii version. Everything lies in sd:/apps/mlss: the ROM (any .gba file) and the save file.
  *
- * With a file play.txt there, it takes the keys from it, saves pictures to the folder out, and exits. */
+ * With a file play.txt there, it takes the keys from it, saves pictures to the folder out, and exits. The settings are
+ * then the original's, but for those in play.ini. */
 
 #include <dirent.h>
 #include <fat.h>
 #include <gccore.h>
-#include <malloc.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,7 +13,6 @@
 #include <tuxedo/ppc/exception.h>
 #include <tuxedo/thread.h>
 #include <unistd.h>
-#include <wiiuse/wpad.h>
 
 #include "platform/autosave.h"
 #include "platform/cutscene.h"
@@ -21,25 +20,27 @@
 #include "platform/rom_data.h"
 #include "platform/sound.h"
 #include "platform/system.h"
+#include "platform/view.h"
 #include "../host/host.h"
 #include "../host/save_file.h"
+#include "controls.h"
+#include "screen.h"
 #include "sound_output.h"
 
 #define FOLDER    "sd:/apps/mlss"
 #define ROM_AREA  0x91000000 /* 16 MB of MEM2, which the game sees at ROM_ADDRESS */
 #define WAKE_KEYS 0x304      /* L, R and Select */
 
-static u32 *sFramebuffers[2];
-static u32 sShown;
-static GXRModeObj *sMode;
 static bool sPlays;
 static bool sSaveChanged;
 static PPCExcptPanicFn sPanic;
 
 static void fail(const char *text)
 {
+    GXRModeObj *mode = screen_mode();
+
     SYS_Report("%s\n", text);
-    console_init(sFramebuffers[0], 20, 20, sMode->fbWidth - 40, sMode->xfbHeight - 40, sMode->fbWidth * VI_DISPLAY_PIX_SZ);
+    console_init(screen_framebuffer(), 20, 20, mode->fbWidth - 40, mode->xfbHeight - 40, mode->fbWidth * VI_DISPLAY_PIX_SZ);
     printf("\n\n  %s\n", text);
     if (!sPlays)
         sleep(10);
@@ -189,92 +190,8 @@ static void write_save(void)
 }
 
 /* ==========================================================================
- * Picture and keys
+ * Picture, sound and keys
  * ========================================================================== */
-
-static void open_screen(void)
-{
-    VIDEO_Init();
-    PAD_Init();
-    WPAD_Init();
-    sMode = VIDEO_GetPreferredMode(NULL);
-    sFramebuffers[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(sMode));
-    sFramebuffers[1] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(sMode));
-    VIDEO_ClearFrameBuffer(sMode, sFramebuffers[0], COLOR_BLACK);
-    VIDEO_ClearFrameBuffer(sMode, sFramebuffers[1], COLOR_BLACK);
-    VIDEO_Configure(sMode);
-    VIDEO_SetNextFramebuffer(sFramebuffers[0]);
-    VIDEO_SetBlack(false);
-    VIDEO_Flush();
-    VIDEO_WaitVSync();
-}
-
-/* Two equal pixels in the format of the video output */
-static u32 yuv(u32 colour)
-{
-    s32 r = (colour & 31) * 255 / 31;
-    s32 g = (colour >> 5 & 31) * 255 / 31;
-    s32 b = (colour >> 10 & 31) * 255 / 31;
-    u32 y = (299 * r + 587 * g + 114 * b) / 1000;
-    u32 cb = (-16874 * r - 33126 * g + 50000 * b + 12800000) / 100000;
-    u32 cr = (50000 * r - 41869 * g - 8131 * b + 12800000) / 100000;
-
-    return y << 24 | cb << 16 | y << 8 | cr;
-}
-
-static void show(const u16 *pixels)
-{
-    static u32 colours[0x8000];
-    u32 stride = sMode->fbWidth / 2;
-    u32 left = (stride - WIDTH) / 2;
-    u32 top = (sMode->xfbHeight - HEIGHT * 2) / 2;
-    u32 *buffer;
-    u32 x;
-    u32 y;
-
-    if (colours[0] == 0)
-        for (x = 0; x < 0x8000; x++)
-            colours[x] = yuv(x);
-
-    sShown ^= 1;
-    buffer = sFramebuffers[sShown] + top * stride + left;
-    for (y = 0; y < HEIGHT; y++, buffer += stride * 2)
-        for (x = 0; x < WIDTH; x++)
-            buffer[x] = buffer[x + stride] = colours[pixels[y * WIDTH + x] & 0x7FFF];
-
-    VIDEO_SetNextFramebuffer(sFramebuffers[sShown]);
-    VIDEO_Flush();
-    VIDEO_WaitVSync();
-}
-
-static u32 read_keys(void)
-{
-    static const u16 gamecube[KEY_COUNT] = {PAD_BUTTON_A,    PAD_BUTTON_B,  PAD_TRIGGER_Z,   PAD_BUTTON_START, PAD_BUTTON_RIGHT,
-                                            PAD_BUTTON_LEFT, PAD_BUTTON_UP, PAD_BUTTON_DOWN, PAD_TRIGGER_R,    PAD_TRIGGER_L,
-                                            PAD_BUTTON_X};
-    /* held sideways; it has no button left for skipping */
-    static const u32 remote[KEY_COUNT] = {WPAD_BUTTON_2,  WPAD_BUTTON_1,     WPAD_BUTTON_MINUS, WPAD_BUTTON_PLUS, WPAD_BUTTON_DOWN,
-                                          WPAD_BUTTON_UP, WPAD_BUTTON_RIGHT, WPAD_BUTTON_LEFT,  WPAD_BUTTON_A,    WPAD_BUTTON_B};
-    static const u32 classic[KEY_COUNT] = {
-        WPAD_CLASSIC_BUTTON_A,    WPAD_CLASSIC_BUTTON_B,    WPAD_CLASSIC_BUTTON_MINUS, WPAD_CLASSIC_BUTTON_PLUS,
-        WPAD_CLASSIC_BUTTON_RIGHT, WPAD_CLASSIC_BUTTON_LEFT, WPAD_CLASSIC_BUTTON_UP,    WPAD_CLASSIC_BUTTON_DOWN,
-        WPAD_CLASSIC_BUTTON_FULL_R, WPAD_CLASSIC_BUTTON_FULL_L, WPAD_CLASSIC_BUTTON_X};
-    u32 keys = 0;
-    u32 held;
-    int i;
-
-    PAD_ScanPads();
-    WPAD_ScanPads();
-    held = WPAD_ButtonsHeld(0);
-    if (held & (WPAD_BUTTON_HOME | WPAD_CLASSIC_BUTTON_HOME))
-        exit(0);
-
-    for (i = 0; i < KEY_COUNT; i++)
-        if (PAD_ButtonsHeld(0) & gamecube[i] || held & remote[i] || held & classic[i])
-            keys |= 1 << i;
-
-    return keys;
-}
 
 static u32 show_frame(const u16 *pixels)
 {
@@ -283,20 +200,61 @@ static u32 show_frame(const u16 *pixels)
         return play_frame(pixels);
 
     if (pixels != NULL)
-        show(pixels);
-    return read_keys();
+        screen_show(pixels);
+    controls_rumble(rumble_is_on());
+    return controls_read();
 }
 
 bool host_has_setting(enum Setting setting)
 {
-    return setting == SETTING_TEXT_SPEED || setting == SETTING_AUTOSAVE;
+    switch (setting)
+    {
+    case SETTING_SOUND_MIXING:
+    case SETTING_SOUND_INTERPOLATION:
+    case SETTING_VIEW:
+    case SETTING_TV:
+    case SETTING_COLOURS:
+    case SETTING_SAFE_AREA:
+    case SETTING_TEXT_SPEED:
+    case SETTING_AUTOSAVE:
+    case SETTING_INPUT_LAG:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool host_has_value(enum Setting setting, u32 value)
+{
+    static const bool views[] = {[0] = true, [2] = true, [3] = true, [4] = true, [VIEW_AUTO] = true}; /* up to 427x240 */
+
+    if (setting == SETTING_VIEW)
+        return views[value];
+    if (setting == SETTING_TV)
+        return screen_can_show(value);
+    return setting != SETTING_COLOURS || value != COLOURS_LCD;
+}
+
+static void use_settings(void)
+{
+    screen_use_settings();
+    gViewSafeArea = settings_number(SETTING_SAFE_AREA);
+    gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
+    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+    gAutosaves = settings_get(SETTING_AUTOSAVE);
+    gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
+}
+
+static void use_sound_settings(void)
+{
+    sound_set_source(sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION), 48000));
 }
 
 void host_use_setting(enum Setting setting)
 {
-    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
-    gAutosaves = settings_get(SETTING_AUTOSAVE);
-    gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
+    use_settings();
+    if (setting == SETTING_SOUND_MIXING || setting == SETTING_SOUND_INTERPOLATION)
+        use_sound_settings();
 }
 
 void host_save_settings(void)
@@ -307,14 +265,15 @@ void host_save_settings(void)
 
 void platform_frame(const u16 *pixels)
 {
-    static s16 samples[SOUND_OUTPUT_SAMPLES][2];
+    static s16 samples[SOUND_SAMPLES_MAX][2];
+    u32 count;
     u32 keys;
 
     if (sSaveChanged)
         write_save();
-    sound_render(samples);
+    count = sound_render(samples);
     if (!sPlays && pixels != NULL)
-        sound_play(samples);
+        sound_play(samples, count);
     keys = show_frame(pixels);
     gSkipHeld = (keys & KEY_SKIP) != 0;
     *(u16 *)(gHwIo + 0x130) = ~keys & KEYS_GAME;
@@ -322,7 +281,7 @@ void platform_frame(const u16 *pixels)
 
 void platform_stop(void)
 {
-    static const u16 black[WIDTH * HEIGHT];
+    static const u16 black[VIEW_WIDTH_MAX * VIEW_HEIGHT_MAX];
 
     while ((show_frame(black) & WAKE_KEYS) != WAKE_KEYS)
         ;
@@ -332,16 +291,17 @@ int main(void)
 {
     sPanic = PPCExcptCurPanicFn;
     PPCExcptCurPanicFn = report_crash;
-    open_screen();
+    screen_open();
+    controls_open();
     if (!fatInitDefault())
         fail("The SD card can't be read.");
 
     sPlays = play_load(FOLDER "/play.txt", FOLDER "/out");
     if (sPlays)
         settings_use_original();
-    else
-        settings_load(FOLDER "/mlss.ini", NULL);
-    host_use_setting(SETTING_TEXT_SPEED);
+    settings_load(sPlays ? FOLDER "/play.ini" : FOLDER "/mlss.ini", NULL);
+    use_settings();
+    use_sound_settings();
     load_rom();
     load_save();
     if (sPlays)
@@ -354,7 +314,7 @@ int main(void)
     }
     else
     {
-        sound_open(sMode->viTVMode >> 2 == VI_PAL ? 50000 : 59940);
+        sound_open(screen_rate() == 50 ? 60000 : 59940);
         atexit(sound_close);
     }
     system_run();

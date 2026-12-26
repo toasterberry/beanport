@@ -69,9 +69,12 @@ static void end_line(void)
 }
 
 /* The picture of what the game has put into the registers and the memory by the last VBlank */
+bool8 gLeavesOutPicture;
+
 static void show_picture(void)
 {
     bool32 shows = cutscene_next_frame();
+    bool32 draws = shows && !gLeavesOutPicture;
     u32 line;
 
     REG_DISPSTAT &= ~DISPSTAT_VBLANK_FLAG;
@@ -81,12 +84,12 @@ static void show_picture(void)
         start_line(line);
         if (shows && gMotionIsSmooth)
             memcpy(sLineRegisters[line], gHwIo, DISPLAY_REGISTERS);
-        if (shows)
+        if (draws)
             video_draw_line(line, sPixels);
         end_line();
     }
 
-    if (shows)
+    if (draws)
         video_end_picture(sPixels);
     platform_frame(shows ? sPixels : NULL);
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;

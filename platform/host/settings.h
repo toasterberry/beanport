@@ -13,6 +13,7 @@ enum Setting
     SETTING_SOUND_INTERPOLATION, /* enum SoundInterpolation */
     SETTING_SOUND_RATE,          /* index, see settings_number */
     SETTING_VIEW,                /* index, see settings_size, or VIEW_AUTO */
+    SETTING_TV,                  /* of the Wii: enum TvMode */
     SETTING_SCALING,             /* enum Scaling */
     SETTING_COLOURS,             /* enum Colours */
     SETTING_FILTER,              /* enum Filter */
@@ -26,6 +27,15 @@ enum Setting
 };
 
 #define VIEW_AUTO 7 /* follows the shape of the window */
+
+enum TvMode
+{
+    TV_AUTO, /* by the console's own settings */
+    TV_240P,
+    TV_480I,
+    TV_480P,
+    TV_MODES
+};
 
 enum Scaling
 {
