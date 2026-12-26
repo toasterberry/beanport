@@ -141,16 +141,16 @@ def main():
           "  description = configure", "",
           "rule as", "  command = $AS -mcpu=arm7tdmi -I . --MD $out.d -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = as $in", "",
-          "rule pack", "  command = $AS -mcpu=arm7tdmi -I . -o $out.o $in && $OBJCOPY -O binary $out.o $out.bin && "
-          "$PYTHON tools/lz77.py $out.bin $out",
+          "rule pack", "  command = sh -c \"$AS -mcpu=arm7tdmi -I . -o $out.o $in && $OBJCOPY -O binary $out.o $out.bin && "
+          "$PYTHON tools/lz77.py $out.bin $out\"",
           "  description = pack $in", "",
           "rule cc", "  command = $PYTHON tools/agbcc.py -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = cc $in", "",
           "rule link", "  command = $LD --no-check-sections -T $script -Map $map -o $out", "  description = link $out", "",
           "rule objcopy", "  command = $OBJCOPY -O binary $in $out", "  description = objcopy $out", "",
-          "rule check", "  command = $PYTHON tools/check_rom.py $in && touch $out",
+          "rule check", "  command = sh -c \"$PYTHON tools/check_rom.py $in && touch $out\"",
           "  description = check $in", "",
-          "rule report", "  command = tools/objdiff-cli report generate -o $out",
+          "rule report", "  command = sh -c \"tools/objdiff-cli report generate -o $out\"",
           "  description = objdiff report", ""]
     config_files = sorted(set(ASM_INPUTS) | {"configure.py", "tools/unitbuild.py"})
     src_dirs = sorted({os.path.dirname(os.path.join("src", u[2] + ".c")) for u in units})

@@ -480,32 +480,22 @@ class Writer:
             if not group:
                 continue
             src = os.path.join(tmpdir, "enc.s")
-            with open(src, "w") as fh:
-                fh.write("\t.syntax unified\n\t" + (".thumb" if thumb else ".arm") + "\n")
-                for text, _ in group:
-                    fh.write(f"\t.balign 8, 0xEE\n\t{text}\n")
-                fh.write("\t.balign 8, 0xEE\n")
             obj, binf = src[:-2] + ".o", src[:-2] + ".bin"
-            r = subprocess.run([binutil("as"), "-mcpu=arm7tdmi", "-o", obj, src], capture_output=True, text=True)
-            if r.returncode != 0:
-                # texts GNU as rejects: find them one by one
-                bad = set()
-                for text, enc in group:
-                    with open(src, "w") as fh:
-                        fh.write("\t.syntax unified\n\t" + (".thumb" if thumb else ".arm") + f"\n\t{text}\n")
-                    if subprocess.run([binutil("as"), "-mcpu=arm7tdmi", "-o", obj, src],
-                                      capture_output=True).returncode != 0:
-                        bad.add(text)
-                for text, enc in group:
-                    if text in bad:
-                        self.raw_texts.add((thumb, text, enc))
-                group = [(t, e) for t, e in group if t not in bad]
+            while True:
                 with open(src, "w") as fh:
                     fh.write("\t.syntax unified\n\t" + (".thumb" if thumb else ".arm") + "\n")
                     for text, _ in group:
                         fh.write(f"\t.balign 8, 0xEE\n\t{text}\n")
                     fh.write("\t.balign 8, 0xEE\n")
-                subprocess.run([binutil("as"), "-mcpu=arm7tdmi", "-o", obj, src], check=True)
+                r = subprocess.run([binutil("as"), "-mcpu=arm7tdmi", "-o", obj, src], capture_output=True, text=True)
+                if r.returncode == 0:
+                    break
+                # texts GNU as rejects: text i is on line 4 + 2 * i
+                bad = {(int(n) - 4) // 2 for n in re.findall(r"enc\.s:(\d+): Error:", r.stderr)}
+                if not bad:
+                    sys.exit(r.stderr)
+                self.raw_texts |= {(thumb, *group[i]) for i in bad}
+                group = [g for i, g in enumerate(group) if i not in bad]
             subprocess.run([binutil("objcopy"), "-O", "binary", "-j", ".text", obj, binf], check=True)
             out = open(binf, "rb").read()
             for i, (text, enc) in enumerate(group):
@@ -584,7 +574,7 @@ def write_some_units(job):
 
 def write_units(rom, programs, which, outroot):
     from concurrent.futures import ProcessPoolExecutor
-    n = min(len(os.sched_getaffinity(0)), 8)
+    n = min(os.cpu_count(), 8)
     jobs, all_todo = [], []
     for program in programs:
         todo = [u for u in program.units if program.owns(u[2]) and (not which or u[2] in which)]

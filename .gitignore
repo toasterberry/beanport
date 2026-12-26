@@ -1,6 +1,7 @@
 # The game itself never goes into this repository: bring your own ROM (see README).
 *.gba
 *.sav
+*.srm
 *.bin
 
 # The original assembly is generated from the ROM by configure.py: never commit it
@@ -17,6 +18,7 @@ report.json
 # Toolchain installed by tools/setup.sh
 tools/agbcc/
 tools/objdiff-cli
+tools/objdiff-cli.exe
 .venv/
 
 __pycache__/
