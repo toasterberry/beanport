@@ -45,6 +45,9 @@
 #include "struct/water_shot.h"
 #include "system/session.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/autosave.h"
+#endif
 
 /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
 #define RAISE_TO(sprite_, prio)             \
@@ -83,6 +86,9 @@ void room_update(struct Room *room)
     struct RoomZone *zone;
     s32 i;
 
+#ifdef PORT
+    autosave_update(room);
+#endif
     if (room->minigame != NO_MINIGAME)
     {
         room_start_minigame(room);

@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <wiiuse/wpad.h>
 
+#include "platform/autosave.h"
 #include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
@@ -159,6 +160,7 @@ void platform_save(const u8 *data, u32 size)
 
 static void write_save(void)
 {
+    static bool isBackedUp;
     FILE *file = fopen(FOLDER "/mlss.new", "wb");
     static u8 game[EEPROM_SIZE];
     static u8 saved[EEPROM_SIZE];
@@ -175,6 +177,12 @@ static void write_save(void)
     written = fwrite(saved, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
     if (fclose(file) == 0 && written)
     {
+        if (gAutosaves && !isBackedUp)
+        {
+            remove(FOLDER "/mlss.bak");
+            rename(FOLDER "/mlss.sav", FOLDER "/mlss.bak");
+            isBackedUp = true;
+        }
         remove(FOLDER "/mlss.sav");
         rename(FOLDER "/mlss.new", FOLDER "/mlss.sav");
     }
@@ -281,12 +289,13 @@ static u32 show_frame(const u16 *pixels)
 
 bool host_has_setting(enum Setting setting)
 {
-    return setting == SETTING_TEXT_SPEED;
+    return setting == SETTING_TEXT_SPEED || setting == SETTING_AUTOSAVE;
 }
 
 void host_use_setting(enum Setting setting)
 {
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+    gAutosaves = settings_get(SETTING_AUTOSAVE);
 }
 
 void host_save_settings(void)

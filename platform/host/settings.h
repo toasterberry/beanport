@@ -18,6 +18,7 @@ enum Setting
     SETTING_FILTER,              /* enum Filter */
     SETTING_WINDOW,              /* enum WindowKind */
     SETTING_TEXT_SPEED,          /* enum TextSpeed */
+    SETTING_AUTOSAVE,            /* bool */
     SETTING_COUNT
 };
 

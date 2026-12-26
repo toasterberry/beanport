@@ -18,6 +18,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "platform/autosave.h"
 #include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
@@ -94,6 +95,7 @@ static void export_save(const char *path)
 }
 
 static bool sSaveChanged;
+static bool sIsBackedUp; /* the save from before the first autosave, in case those are of no use */
 
 void platform_save(const u8 *data, u32 size)
 {
@@ -127,6 +129,14 @@ static void write_save(void)
         if (!MoveFileExA(sSavePath, other, MOVEFILE_WRITE_THROUGH))
             return;
         sSaveIsForeign = false;
+    }
+    if (gAutosaves && !sIsBackedUp)
+    {
+        char backup[sizeof(sSavePath) + 4];
+
+        snprintf(backup, sizeof(backup), "%s.bak", sSavePath);
+        CopyFileA(sSavePath, backup, FALSE);
+        sIsBackedUp = true;
     }
     MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
@@ -276,6 +286,7 @@ static void use_settings(void)
     settings_size(SETTING_VIEW, &width, &height);
     view_set_size(width, height);
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+    gAutosaves = settings_get(SETTING_AUTOSAVE);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));

@@ -49,6 +49,8 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                                 {{"Normal", "Normal", "Normal", "Normale", "Normal"},
                                  {"Fast", "Rapide", "Schnell", "Rapido", "R\341pido"},
                                  {"Instant", "Imm\351diat", "Sofort", "Immediato", "Inmediato"}}},
+    [PORT_OPTION_AUTOSAVE] = {{"Autosave", "Sauvegarde auto", "Autospeichern", "Autosalvataggio", "Autoguardado"},
+                              {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SOUND_MIXING] = {{"Sound", "Son", "Klang", "Audio", "Sonido"},
                                   {{"Original", "Original", "Original", "Originale", "Original"},
                                    {"Enhanced", "Am\351lior\351", "Verbessert", "Migliorato", "Mejorado"}}},

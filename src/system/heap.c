@@ -25,7 +25,7 @@ struct HeapBlock
 #define IWRAM_HEAP_SIZE 0x20000
 #define EWRAM_HEAP_SIZE 0x100000
 
-static struct HeapBlock sHeaps[2][EWRAM_HEAP_SIZE / sizeof(struct HeapBlock)] ALIGNED(32);
+static struct HeapBlock sHeaps[2][EWRAM_HEAP_SIZE / sizeof(struct HeapBlock) + 1] ALIGNED(32);
 
 #define end       sHeaps[0][0]
 #define gHeapBase sHeaps[1][0]

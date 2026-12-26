@@ -24,6 +24,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_FILTER] = {"filter", {"none", "crt"}, 0, 0},
     [SETTING_WINDOW] = {"window", {"normal", "fullscreen"}, 0, 0},
     [SETTING_TEXT_SPEED] = {"text_speed", {"original", "fast", "instant"}, 0, 0},
+    [SETTING_AUTOSAVE] = {"autosave", {"off", "on"}, 0, 0},
 };
 
 static u8 sValues[SETTING_COUNT];
