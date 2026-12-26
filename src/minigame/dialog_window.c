@@ -4,6 +4,9 @@
 #include <string.h>
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -238,6 +241,11 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     text_printer_init(win->printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
+#ifdef PORT
+    win->codeBlock = heap_alloc_block(0, 4, gHeapTagDialogTiles);
+    if (win->codeBlock == NULL)
+        return win;
+#else
     codeSize = (uptr)dialog_frame_routine_end - (uptr)dialog_frame_routine;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagDialogTiles);
     if (win->codeBlock == NULL)
@@ -246,6 +254,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     code = (u8 *)ALIGN_UP(win->codeBlock, 4);
     CpuCopy32(dialog_frame_routine, code, codeSize);
     win->code = code;
+#endif
 
     LOAD_SPRITE(2, SPRITE_DIALOG);
     obj_palettes_load(2, PALETTES_BUBBLES, 0, 0, 0, (u16 *)&slot, -1);
@@ -341,9 +350,13 @@ static inline s32 text_height(u8 *text)
 }
 
 /* Calls the RAM copy of dialog_frame_draw: empties the window and draws its frame. */
+#ifdef PORT
+#define DRAW_DIALOG_FRAME(win) dialog_frame_draw(&(win)->frame)
+#else
 #define DRAW_DIALOG_FRAME(win)                                                                    \
     ((void (*)(struct DialogFrame *))((win)->code + (dialog_frame_draw - dialog_frame_routine)))( \
         &(win)->frame)
+#endif
 
 /* Goes to the start of a text. */
 static inline void dialog_restart(struct DialogWindow *win)

@@ -3,8 +3,11 @@
 #include "global.h"
 #include "platform/draw_routines.h"
 
-void decompress(const u8 *src, u8 *dst)
+void decompress(const void *packed, void *unpacked)
 {
+    const u8 *src = packed;
+    u8 *dst = unpacked;
+
     src += 1 + (*src >> 6);
 
     for (;;)

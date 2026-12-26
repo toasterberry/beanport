@@ -2,6 +2,9 @@
  * bros attacks the bros may use. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "script/script_vars.h"
 #include "struct/game_vars.h"
@@ -11,9 +14,14 @@
 #include "system/ram_routines.h"
 #include "text/get_font.h"
 
-extern u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
+#ifdef PORT
+#define gScriptReadBits script_read_bits
+#else
+extern u32 (*gScriptReadBits)(uptr *pc, s16 *bits, u32 count);
 extern u8 script_read_bits[];
 extern u8 script_read_bits_end[];
+#endif
+
 extern u8 gHeapTagGameVars[];
 extern u8 gHeapTagScriptReader[];
 
@@ -304,15 +312,19 @@ void write_var(u16 id, u16 value)
 
 void script_reader_free(void)
 {
+#ifndef PORT
     heap_free(gScriptReadBits);
+#endif
 }
 
 /* Copies the routine that reads the bits of the script commands into the RAM. */
 void script_reader_alloc(void)
 {
+#ifndef PORT
     gScriptReadBits =
         NEW(heap_alloc_block(0, (uptr)script_read_bits_end - (uptr)script_read_bits, gHeapTagScriptReader));
     CpuCopy16(script_read_bits, gScriptReadBits, (uptr)script_read_bits_end - (uptr)script_read_bits);
+#endif
 }
 
 /* Counts a 16-bit game variable down to 0 and returns it (not used). */

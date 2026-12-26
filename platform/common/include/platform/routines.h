@@ -4,9 +4,9 @@
 #include "global.h"
 
 u32 script_read_bits(uptr *pos, s16 *bitsLeft, u32 count);
-void palette_blend(u16 *dst, const u16 *from, const u16 *to, s32 count, s32 level);
-void palette_blend_to_color(u16 *dst, const u16 *src, u32 color, s32 count, s32 level);
-void palette_rotate(u16 *dst, const u16 *src, s32 first, s32 last, s32 count, s32 by);
+void palette_blend(void *dst, const void *from, const void *to, u32 count, u32 level);
+void palette_blend_to_color(void *dst, const void *src, u16 color, u16 count, u16 level);
+void palette_rotate(void *dst, const void *src, u32 first, u32 last, u32 count, u32 by);
 
 void tile_draw(u32 *picture, const u32 *tile, s32 x, s32 y, s32 stride);
 void tile_draw_row(u32 *picture, const u32 *tiles, s32 x, s32 y, s32 stride, s32 count);

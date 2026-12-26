@@ -39,12 +39,12 @@ enum ScriptThreadFlags
 /* One script thread. Script addresses are kept as words, as the commands hold them. */
 struct ScriptThread
 {
-    u32 pc;
-    u32 end;    /* the script is over when pc gets here */
-    u32 nextPc; /* script queued behind this one, 0: none */
-    u32 nextEnd;
-    u32 returnPc; /* set by a call command */
-    u32 cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
+    uptr pc;
+    uptr end;    /* the script is over when pc gets here */
+    uptr nextPc; /* script queued behind this one, 0: none */
+    uptr nextEnd;
+    uptr returnPc; /* set by a call command */
+    uptr cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
 
     u32 vars[16];
     u32 loopCounters[16]; /* loopDepth of them are in use */

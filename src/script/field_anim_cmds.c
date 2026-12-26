@@ -85,7 +85,9 @@ s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *
 /* Gives the palette of object args[0] animation args[1]. */
 s8 cmd_entry_set_palette_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_palette_anim_set(script_object(script, *args++), (u16)*args);
+    u32 id = *args++;
+
+    obj_palette_anim_set(script_object(script, id), (u16)*args);
     return 1;
 }
 
@@ -195,7 +197,9 @@ u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct E
 
 s8 cmd_entry_set_state(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_set_state(script_object(script, *args++), *args);
+    u32 id = *args++;
+
+    obj_set_state(script_object(script, id), *args);
     return 1;
 }
 

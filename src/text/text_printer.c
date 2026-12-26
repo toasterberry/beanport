@@ -5,6 +5,9 @@
 #include <string.h>
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "struct/text_obj.h"
 #include "struct/text_printer.h"
@@ -13,11 +16,15 @@
 extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
 extern u32 **const *gTextFonts;
 
+typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, const u32 *bitmap, u32 mask);
+
 /* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a
  * big one */
+#ifdef PORT
+extern GlyphRoutine gTextRoutines[];
+#else
 extern u32 gTextRoutines[];
-
-typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
+#endif
 
 #define GLYPH_ROUTINE(header, flags) \
     ((GlyphRoutine)gTextRoutines[(((flags) << 2) | (((header) & 0xF0) - 0x20)) >> 2])
@@ -52,6 +59,25 @@ static inline u32 glyph_advance(const u32 *font, u8 ch)
         break;                                                                                       \
     }
 
+#ifdef PORT
+u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
+{
+    static const GlyphRoutine routines[] = {
+        glyph_draw_8, glyph_draw_8_tall, glyph_draw_8_wide, glyph_draw_8_big,
+        glyph_draw_12, glyph_draw_12_tall, glyph_draw_12_wide, glyph_draw_12_big,
+        glyph_draw_16, glyph_draw_16_tall, glyph_draw_16_wide, glyph_draw_16_big,
+    };
+    u32 i;
+
+    gTextFonts = fonts;
+    gTextControlHandler = NULL;
+
+    for (i = 0; i < ARRAY_COUNT(routines); i++)
+        gTextRoutines[i] = routines[i];
+
+    return ramBuf;
+}
+#else
 /* Where a routine lies in the copy at ramBuf */
 #define COPIED_ROUTINE(routine) ((uptr)ramBuf - (romBase - (uptr)routine))
 
@@ -105,6 +131,7 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 
     return ramBuf + size;
 }
+#endif
 
 /* text_draw_glyph for text_print_char, which contains its code */
 static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)

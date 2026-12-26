@@ -1,6 +1,9 @@
 /* A canvas of tiles on a background: lines, dots, rectangles and triangles. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "math/vec3_lerp.h"
 #include "minigame/dialog_window.h"
@@ -11,6 +14,9 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
+#ifdef PORT
+#define CANVAS_ROUTINE(type, canvas, routine) routine
+#else
 extern u8 span_fill_rows[];
 extern u8 span_extents_line[];
 extern u8 span_clear_rows[];
@@ -23,6 +29,7 @@ extern u8 line_1px_4bpp[];
 /* A drawing routine in the canvas' RAM copy of the code */
 #define CANVAS_ROUTINE(type, canvas, routine) \
     ((type)((canvas)->code + ((u8 *)(routine) - tile_canvas_routines)))
+#endif
 
 /* Fills the polygon whose edges have been added, when the canvas has a row buffer. */
 void tile_canvas_fill_spans(struct TileCanvas *canvas, u16 color)

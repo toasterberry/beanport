@@ -11,6 +11,8 @@ s32 iwram_sqrt(s32 x);
 s32 iwram_div(s32 num, s32 den);
 s32 iwram_modulo(s32 num, s32 den);
 
+#define MATH_ROUTINE(type, name) name
+
 #define MEM_FILL(value, dst, size) iwram_fill(value, dst, size)
 #define MEM_COPY(src, dst, size)   iwram_copy(src, dst, size)
 

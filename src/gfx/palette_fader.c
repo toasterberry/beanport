@@ -1,6 +1,9 @@
 /* Fades of whole palettes, and moving palettes of the ROM in their slots (struct PaletteFader). */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "gfx/palette_fader.h"
 #include "gfx/sprite_alloc.h"
@@ -63,12 +66,19 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 prio, con
     task_insert(&fader->task, prio, tag);
     fader->task.vtable = gPaletteFaderClass;
     fader->palettes = NEW(heap_new_array(PLTT_SIZE, 0, gHeapTagFaderPalettes, 0));
+#ifdef PORT
+    fader->routines = NULL;
+    fader->blendRows = palette_blend;
+    fader->blend = palette_blend_to_color;
+    fader->rotate = palette_rotate;
+#else
     fader->routines = NEW(heap_new_array(PALETTE_ROUTINES_SIZE, 0, gHeapTagFaderRoutines, 0));
     CpuCopy32(palette_routines, fader->routines, PALETTE_ROUTINES_SIZE);
 
     fader->blendRows = fader->routines;
     fader->blend = fader->routines + 0x88;   /* palette_blend_to_color */
     fader->rotate = fader->routines + 0x13C; /* palette_rotate */
+#endif
 
     fader->slotCount = entryCount;
     fader->takenRows = 0;

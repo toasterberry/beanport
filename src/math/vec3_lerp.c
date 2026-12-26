@@ -52,11 +52,17 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
 /* A random number from lo to hi, both included */
 u32 rand_between(u32 lo, u32 hi)
 {
+#ifndef PORT
     u32 (*modulo)(u32, u32);
+#endif
 
     gLerpRandSeed = gLerpRandSeed * 0x41C64E6D + 12345;
+#ifdef PORT
+    return UMOD((gLerpRandSeed & 0x7FFFFFFF) >> 16, hi + 1 - lo) + lo;
+#else
     modulo = MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo);
     return modulo((gLerpRandSeed & 0x7FFFFFFF) >> 16, hi + 1 - lo) + lo;
+#endif
 }
 
 void vec3_sub(struct Vec3 *dst, struct Vec3 *src)

@@ -385,12 +385,17 @@ void line_scroll_vblank(void)
 
 void free_engine_block(void)
 {
+#ifndef PORT
     heap_free(gTileDrawRoutines);
+#endif
 }
 
 /* Loads the text printer: its code and tables go to IWRAM. */
 void load_engine_block(void)
 {
+#ifdef PORT
+    text_printer_init(NULL, gFonts);
+#else
     u32 driverOff;
     u32 textOff;
     u32 size;
@@ -404,4 +409,5 @@ void load_engine_block(void)
     CpuCopy32(tile_draw, *block, driverOff);
     text_printer_init(*block + driverOff, gFonts);
     tile_rect_fill_load(*block + textOff);
+#endif
 }

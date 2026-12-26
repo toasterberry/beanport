@@ -146,7 +146,7 @@ static void copy_colors(u16 *dst, const u16 *src, s32 count)
         dst[i] = src[i];
 }
 
-void palette_blend(u16 *dst, const u16 *from, const u16 *to, s32 count, s32 level)
+static void blend_colors(u16 *dst, const u16 *from, const u16 *to, s32 count, s32 level)
 {
     s32 i;
 
@@ -166,24 +166,30 @@ void palette_blend(u16 *dst, const u16 *from, const u16 *to, s32 count, s32 leve
         dst[i] = scale_color(from[i], FULL_LEVEL - level) + scale_color(to[i], level);
 }
 
-void palette_blend_to_color(u16 *dst, const u16 *src, u32 color, s32 count, s32 level)
+void palette_blend(void *dst, const void *from, const void *to, u32 count, u32 level)
 {
-    s32 i;
-
-    if (level <= 0)
-    {
-        copy_colors(dst, src, count);
-        return;
-    }
-
-    if (level < FULL_LEVEL)
-        color = scale_color(color, level);
-
-    for (i = 0; i < count; i++)
-        dst[i] = level < FULL_LEVEL ? scale_color(src[i], FULL_LEVEL - level) + color : color;
+    blend_colors(dst, from, to, count, level);
 }
 
-void palette_rotate(u16 *dst, const u16 *src, s32 first, s32 last, s32 count, s32 by)
+void palette_blend_to_color(void *dst, const void *src, u16 color, u16 count, u16 level)
+{
+    u16 *out = dst;
+    const u16 *from = src;
+    u32 i;
+
+    if (level < FULL_LEVEL)
+    {
+        for (i = 0; i < count; i++)
+            blend_colors(out + i, from + i, &color, 1, level);
+    }
+    else
+    {
+        for (i = 0; i < count; i++)
+            out[i] = color;
+    }
+}
+
+static void rotate_colors(u16 *dst, const u16 *src, s32 first, s32 last, s32 count, s32 by)
 {
     s32 i;
 
@@ -229,4 +235,9 @@ void palette_rotate(u16 *dst, const u16 *src, s32 first, s32 last, s32 count, s3
         dst[i] = src[i];
         i++;
     } while (i * 2 < count);
+}
+
+void palette_rotate(void *dst, const void *src, u32 first, u32 last, u32 count, u32 by)
+{
+    rotate_colors(dst, src, first, last, count, by);
 }

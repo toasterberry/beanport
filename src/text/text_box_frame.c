@@ -1,6 +1,9 @@
 /* The frames of the text boxes (speech, shout, plaque) and their pointers. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/routines.h"
+#endif
 #include "struct/text_obj.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"
@@ -8,13 +11,30 @@
 #include "text/text_box_frame.h"
 #include "text/text_box_tiles.h"
 
+#ifndef PORT
 extern u8 tile_draw_row[];
 extern u8 tile_repeat_right[];
 extern u8 tile_repeat_down[];
 extern u8 tile_row_repeat_right[];
 extern u8 tile_column_repeat_down[];
+#endif
+
 extern const u8 gHeapTagTiles[];
 
+#ifdef PORT
+#define PICTURE_TILES(dst, tiles, x, y) (u32 *)(dst), (const u32 *)(tiles), (u16)(x), (u16)(y)
+
+#define DRAW_TILE(dst, tiles, x, y, stride)         tile_draw(PICTURE_TILES(dst, tiles, x, y), stride)
+#define DRAW_TILES(dst, tiles, x, y, stride, count) tile_draw_row(PICTURE_TILES(dst, tiles, x, y), stride, count)
+#define REPEAT_TILE_RIGHT(dst, tiles, x, y, stride, count) \
+    tile_repeat_right(PICTURE_TILES(dst, tiles, x, y), stride, count)
+#define REPEAT_TILE_DOWN(dst, tiles, x, y, stride, count) \
+    tile_repeat_down(PICTURE_TILES(dst, tiles, x, y), stride, count)
+#define REPEAT_TILES_RIGHT(dst, tiles, x, y, stride, n, count) \
+    tile_row_repeat_right(PICTURE_TILES(dst, tiles, x, y), stride, n, count)
+#define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count) \
+    tile_column_repeat_down(PICTURE_TILES(dst, tiles, x, y), stride, n, count)
+#else
 /* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */
 #define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((uptr)name - (uptr)tile_draw)))
@@ -42,13 +62,14 @@ extern const u8 gHeapTagTiles[];
 #define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count)                                \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_column_repeat_down) \
     (dst, tiles, x, y, stride, n, count)
+#endif
 
 /* Loads a tile of the frame set as the i-th tile to draw */
 #define LOAD_TILE(i, tile) \
     DmaCopy32(3, src + (tile) * TILE_SIZE_4BPP, buf + (i) * TILE_SIZE_4BPP, TILE_SIZE_4BPP)
 
 /* The frame of a speech balloon: round corners, thin edges. w and h are the size of the box in tiles. */
-void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
+void text_box_draw_speech_frame(struct TextLayer *layer, uptr target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
@@ -92,7 +113,7 @@ void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 
 }
 
 /* The jagged frame of a shout. w is a multiple of 3, h is even: that is how the edges repeat. */
-void text_box_draw_shout_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
+void text_box_draw_shout_frame(struct TextLayer *layer, uptr target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
@@ -156,7 +177,7 @@ void text_box_draw_shout_frame(struct TextLayer *layer, u32 target, s16 x, s16 y
 }
 
 /* The frame of a plaque, for messages nobody says. */
-void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
+void text_box_draw_plaque_frame(struct TextLayer *layer, uptr target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;

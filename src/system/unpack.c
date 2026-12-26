@@ -1,6 +1,9 @@
 /* The queue of packed data that is decompressed in the frame task. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "struct/unpack_job.h"
 #include "system/heap.h"
@@ -14,8 +17,10 @@
 #define UNPACK_QUEUE_SIZE 32
 
 extern u32 gUnpackSp; /* the stack pointer of gUnpackTask while it does not run */
+#ifndef PORT
 extern const u8 decompress[];
 extern const u8 decompress_end[];
+#endif
 
 /* the RAM copy of decompress */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -100,11 +105,16 @@ u32 read_packed_length(const u8 *src)
 /* Copies the decompression routine to RAM and starts the queue. */
 void unpack_init(void)
 {
+#ifdef PORT
+    gRamDecompressRoutine = decompress;
+#else
     s32 len = decompress_end - decompress;
     u8 *buf = heap_new_array(len, 0, HEAP_TAG_UNPACK, 0);
 
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
     CpuCopy32(decompress, buf, len);
+#endif
+
     gUnpackTask = unpack_queue_run;
     gUnpackQueueHead = 0;
     gUnpackQueueCount = 0;

@@ -100,6 +100,7 @@ void agb_main(void)
     gSys.keyPeriod = 1;
     gSys.keyTimer = 0;
 
+#ifndef PORT
     if (gSys.mathRoutines == NULL)
     {
         gSys.mathRoutines =
@@ -110,6 +111,7 @@ void agb_main(void)
     if (gSys.memRoutines == NULL)
         gSys.memRoutines = NEW(heap_new_array(iwram_sqrt - iwram_fill, 0, HEAP_TAG_MEMORY, 0));
     mem_routines_init(gSys.memRoutines);
+#endif
 
     if (gSys.mt == NULL)
         gSys.mt = NEW(heap_new_array(sizeof(struct Mt19937), 1, HEAP_TAG_RANDOM, 0));

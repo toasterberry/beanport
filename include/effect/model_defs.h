@@ -23,8 +23,9 @@ struct ChainLink
     u8 filler1C[0x28 - 0x1C];
 };
 
+#ifndef PORT
 extern u8 tile_rect_fill[];
-
+#endif
 /* The index of v in a model's list of distinct vertices (it is in it). */
 static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3 *v)
 {

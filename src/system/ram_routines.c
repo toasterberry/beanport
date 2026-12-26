@@ -8,6 +8,10 @@
  * the copy. Without buf they stay where they are. */
 u8 *mem_routines_init(u8 *buf)
 {
+#ifdef PORT
+    return buf;
+}
+#else
     u8 *copy;
     u32 routineSize;
     u32 routineStart;
@@ -26,6 +30,7 @@ u8 *mem_routines_init(u8 *buf)
     copy += routineSize;
     return copy;
 }
+#endif
 
 /* The line of the screen that is being drawn (0-227) */
 u8 vcount_store(u8 *scanline)
@@ -43,6 +48,10 @@ u32 atan2_angle(s32 dx, s32 dy)
 /* mem_routines_init for square root, division and remainder (math/math_routines.s) */
 u8 *math_routines_init(u8 *buf)
 {
+#ifdef PORT
+    return buf;
+}
+#else
     u8 *dst;
     u32 blockSize;
     u32 sqrtStart;
@@ -61,3 +70,4 @@ u8 *math_routines_init(u8 *buf)
     dst += blockSize;
     return dst;
 }
+#endif

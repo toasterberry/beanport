@@ -128,7 +128,7 @@ static void test_rope(void)
     }
 
     near = sRope.points[next_random() & 7];
-    put(rope_stop_points_near(&sRope, &near, 0x1000000));
+    put(rope_stop_points_near(&sRope, &near.x, 0x1000000));
     put_hash(&sRope, ROPE_POINTS * 9);
 }
 

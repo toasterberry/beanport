@@ -37,8 +37,8 @@ void span_fill_rows(u32 *tiles, const s32 *spans, u32 color);
 void dialog_frame_draw(struct DialogFrame *frame);
 
 void rope_move(struct Rope *rope);
-u32 rope_stop_points_near(struct Rope *rope, const struct Vec3 *point, s32 distanceSquared);
+u32 rope_stop_points_near(struct Rope *rope, const s32 *point, s32 distanceSquared);
 
-void decompress(const u8 *src, u8 *dst);
+void decompress(const void *packed, void *unpacked);
 
 #endif /* GUARD_PLATFORM_DRAW_ROUTINES_H */

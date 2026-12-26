@@ -1,6 +1,9 @@
 /* Tiles, palettes and fades of the battle's screen. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "battle/battle_map.h"
 #include "battle/battle_screen.h"
@@ -284,12 +287,27 @@ draw_run:
     if (len == 0)
         return;
 
+#ifdef PORT
+    tile_run_copy(line, (u8)pitch, x, len, pixels, drawn);
+#else
     ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
         gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
+#endif
     drawn += len;
     goto draw_run;
 }
 
+#ifdef PORT
+u8 *tile_rect_fill_load(u8 *buf)
+{
+    return buf;
+}
+
+u8 *tile_shape_routines_load(u8 *buf)
+{
+    return buf;
+}
+#else
 /* Copies tile_rect_fill, the last of the tile shape routines, into IWRAM; returns the first free byte.
  * Without buf the one in ROM is used. */
 u8 *tile_rect_fill_load(u8 *buf)
@@ -336,3 +354,4 @@ u8 *tile_shape_routines_load(u8 *buf)
 
     return dst + size;
 }
+#endif

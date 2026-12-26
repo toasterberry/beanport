@@ -3,6 +3,10 @@
 
 // The SDK's macros for copying and filling memory with the BIOS and with DMA. Sizes are in bytes.
 
+#ifdef PORT
+void dma_set(u32 channel, const void *src, void *dst, u32 control);
+#endif
+
 #define CPU_SET_SRC_FIXED 0x01000000
 #define CPU_SET_16BIT     0x00000000
 #define CPU_SET_32BIT     0x04000000
@@ -37,6 +41,10 @@
 
 #define CpuFastCopy(src, dst, size) cpu_fast_set(src, dst, (size) / 4 & 0x1FFFFF)
 
+#ifdef PORT
+#define DmaSet(channel, src, dst, control) \
+    dma_set(channel, (const void *)(uptr)(src), (void *)(uptr)(dst), (u32)(control))
+#else
 #define DmaSet(channel, src, dst, control)                  \
     {                                                       \
         vu32 *dmaRegs = (vu32 *)REG_ADDR_DMA##channel##SAD; \
@@ -45,6 +53,7 @@
         dmaRegs[2] = (vu32)(control);                       \
         dmaRegs[2];                                         \
     }
+#endif
 
 #define DmaCopy32(channel, src, dst, size) \
     DmaSet(channel, src, dst, ((DMA_ENABLE | DMA_32BIT) << 16) | ((size) / 4))
@@ -63,6 +72,10 @@
     }
 
 // DmaSet without reading the control register back
+#ifdef PORT
+#define DMA_START(channel, src, dst, control) \
+    dma_set(channel, (const void *)(uptr)(src), (void *)(uptr)(dst), (u32)(control))
+#else
 #define DMA_START(channel, src, dst, control)               \
     {                                                       \
         vu32 *dmaRegs = (vu32 *)REG_ADDR_DMA##channel##SAD; \
@@ -71,6 +84,7 @@
         dmaRegs[1] = (vu32)(dst);                           \
         dmaRegs[2] = (vu32)(control);                       \
     }
+#endif
 
 // Stops a repeating DMA
 #define DmaStop(channel)                                            \

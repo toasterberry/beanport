@@ -245,8 +245,12 @@ void item_throw_food_fly(struct Actor *self)
         {
             eater = food->target;
             FOOD_FLY_ON(self, food, eater);
+#ifdef PORT
+            food->motionStart = DIV(food->motionStart << 14, PATH_END - order++ * food->motionStart * 18);
+#else
             food->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
                 food->motionStart << 14, PATH_END - order++ * food->motionStart * 18, 1);
+#endif
             food->state = item_food_arrive;
         }
 

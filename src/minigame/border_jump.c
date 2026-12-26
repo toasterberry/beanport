@@ -1,6 +1,9 @@
 /* "Border Jump": the bros jump over the rope that the two turners swing. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -154,7 +157,11 @@ extern const u8 gHeapTagBorderFade[];
 extern const u8 gHeapTagRopeCode[];
 
 /* A routine in the rope's RAM copy of the code */
+#ifdef PORT
+#define ROPE_ROUTINE(type, rope, routine) routine
+#else
 #define ROPE_ROUTINE(type, rope, routine) ((type)((rope)->code + ((u8 *)(routine) - (u8 *)rope_routines)))
+#endif
 
 /* border_turner_init, inline */
 static inline struct MiniObj *turner_init(struct MiniObj *turner, const void *script)
@@ -187,16 +194,22 @@ static inline struct BorderBro *bro_init(struct BorderBro *bro, u32 sprite, cons
 /* rope_init, inline */
 static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
+#ifndef PORT
     u32 size = (uptr)rope_routines_end - (uptr)rope_routines;
     void *block;
     u8 *code;
+#endif
     s32 i;
 
+#ifdef PORT
+    rope->codeBlock = heap_alloc_block(0, 4, gHeapTagRopeCode);
+#else
     block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
     rope->codeBlock = block;
     code = (u8 *)ALIGN_UP(block, 4);
     CpuCopy32(rope_routines, code, size);
     rope->code = code;
+#endif
 
     for (i = 0; i < ROPE_POINTS; i++)
     {

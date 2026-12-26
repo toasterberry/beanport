@@ -83,7 +83,7 @@ void rope_move(struct Rope *rope)
     }
 }
 
-u32 rope_stop_points_near(struct Rope *rope, const struct Vec3 *point, s32 distanceSquared)
+u32 rope_stop_points_near(struct Rope *rope, const s32 *point, s32 distanceSquared)
 {
     u32 count = 0;
     s32 i;
@@ -91,7 +91,7 @@ u32 rope_stop_points_near(struct Rope *rope, const struct Vec3 *point, s32 dista
     for (i = 0; i < ROPE_POINTS; i++)
     {
         struct Vec3 *near = &rope->points[i];
-        s32 distance = length_squared(near->x - point->x, near->y - point->y, near->z - point->z);
+        s32 distance = length_squared(near->x - point[0], near->y - point[1], near->z - point[2]);
 
         if ((s32)((u32)distanceSquared - (u32)distance) >= 0)
         {
