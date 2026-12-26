@@ -38,13 +38,16 @@ typedef enum
 #define ARRAY_COUNT(a)          (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((uptr) & ((type *)0)->member)
 
-/* Two halfwords written as one word, the first one in its low half, and byte i of a table of halfwords */
+/* Two halfwords written as one word, the first one in its low half, and byte i of a table of halfwords or
+ * of words */
 #ifdef BIG_ENDIAN_PORT
 #define HALFWORDS(word) ((u32)(word) << 16 | (u32)(word) >> 16)
 #define BYTE_INDEX(i)   ((i) ^ 1)
+#define WORD_BYTE(i)    ((i) ^ 3)
 #else
 #define HALFWORDS(word) (word)
 #define BYTE_INDEX(i)   (i)
+#define WORD_BYTE(i)    (i)
 #endif
 
 /* The arguments of a script command are words. SCRIPT_ARG: a member of a struct for one that is read as a

@@ -525,7 +525,7 @@ static void ply_tune(struct MusicPlayer *player, struct MusicTrack *track)
 
 static void ply_port(struct MusicPlayer *player, struct MusicTrack *track)
 {
-    vu8 *reg = &REG_NR10 + next_byte(track);
+    vu8 *reg = &REG_BYTE(0x060 + next_byte(track));
 
     *reg = next_byte(track);
 }

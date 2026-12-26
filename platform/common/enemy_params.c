@@ -185,6 +185,24 @@ static void swap_sensor(u32 address, u32 kind)
     }
 }
 
+/* Some Sharpeas have only a box, and the ROM reads on into the sensor of the next enemy, where it finds no
+ * barriers. Such a one gets its own copy, since the next sensor is converted as something else. */
+static void *copy_sharpea_box(u32 address)
+{
+    static struct SharpeaSensor sCopies[16];
+    static u32 sNext;
+    struct SharpeaSensor *copy = &sCopies[sNext++ % ARRAY_COUNT(sCopies)];
+
+    copy->home.left = number_at(address);
+    copy->home.top = number_at(address + 2);
+    copy->home.right = number_at(address + 4);
+    copy->home.bottom = number_at(address + 6);
+    copy->hasBarriers = number_at(address + 8);
+    copy->sibling = number_at(address + 10);
+    copy->barrierCount = 0;
+    return copy;
+}
+
 void enemy_params_convert(struct FieldObjAi *ai)
 {
     /* The hidden Blooper has the parameters of the other one, but reads them as another type. */
@@ -199,7 +217,9 @@ void enemy_params_convert(struct FieldObjAi *ai)
         if (data->start != ai->state)
             continue;
 
-        if (data->sensor != 0)
+        if (data->sensor == SENSOR_SHARPEA && number_at((u32)ai->sensor + 10) >> 8 == 0)
+            ai->sensor = copy_sharpea_box((u32)ai->sensor);
+        else if (data->sensor != 0)
             swap_sensor((u32)ai->sensor, data->sensor);
 
         if (ai->state == hidden_blooper_start)

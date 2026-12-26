@@ -20,6 +20,7 @@
 #include "platform/sound.h"
 #include "platform/system.h"
 #include "../host/host.h"
+#include "sound_output.h"
 
 #define FOLDER    "sd:/apps/mlss"
 #define ROM_AREA  0x91000000 /* 16 MB of MEM2, which the game sees at ROM_ADDRESS */
@@ -286,6 +287,8 @@ void platform_frame(const u16 *pixels)
     if (sSaveChanged)
         write_save();
     sound_render(samples);
+    if (!sPlays)
+        sound_play(samples);
     *(u16 *)(gHwIo + 0x130) = ~show_frame(pixels) & 0x3FF;
 }
 
@@ -315,6 +318,11 @@ int main(void)
 
         SYS_CreateAlarm(&alarm);
         SYS_SetPeriodicAlarm(alarm, &period, &period, watch, NULL);
+    }
+    else
+    {
+        sound_open(sMode->viTVMode >> 2 == VI_PAL ? 50000 : 59940);
+        atexit(sound_close);
     }
     system_run();
     return 0;

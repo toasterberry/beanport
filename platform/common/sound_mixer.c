@@ -23,8 +23,7 @@ struct MixerVoice
     u16 tone; /* bit 15: key 60 without fine tuning */
     u32 position;
     u8 volumes[2]; /* of the lower and the upper halfword of a mixed word */
-    u8 fine;
-    u8 key;
+    u16 pitch; /* key, and in the low byte the fine tuning */
     u8 attack;
     u8 decay;
     u8 sustain;
@@ -120,7 +119,7 @@ static void mix_voice(struct MixerVoice *voice, u32 volumes, u32 *mix, u32 count
     const struct Sample *sample =
         (const struct Sample *)((const u8 *)gToneTable + gToneTable[voice->tone & 0x7FFF]);
     bool32 untuned = voice->tone >> 15;
-    u32 step = pitch_step(sample->rate, untuned ? 60 : voice->key, untuned ? 0 : voice->fine);
+    u32 step = pitch_step(sample->rate, untuned ? 60 : voice->pitch >> 8, untuned ? 0 : voice->pitch & 0xFF);
     u32 position = voice->position;
     u32 end = sample->length << POSITION_BITS;
 

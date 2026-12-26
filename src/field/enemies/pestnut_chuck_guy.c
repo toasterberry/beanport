@@ -468,6 +468,19 @@ void pestnut_enter_chase(struct Room *room, struct FieldObj *enemy)
 void pestnut_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
     enemy_load_wander(enemy, 0);
+#ifdef BIG_ENDIAN_PORT
+    {
+        /* The parameters are packed ones: the speeds are pairs of bytes, the lengths are lookInterval. */
+        struct FieldObjWander *wander = &enemy->ai.params.wander;
+        s16 length = wander->length[0];
+        u32 i;
+
+        wander->length[0] = wander->length[1];
+        wander->length[1] = length;
+        for (i = 0; i < 4; i++)
+            wander->speed[i] = wander->speed[i] << 8 | wander->speed[i] >> 8;
+    }
+#endif
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, PARAM_INDEX(struct HuntParams, lookInterval));
     enemy->ai.state = pestnut_wander;

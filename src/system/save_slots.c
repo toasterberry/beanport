@@ -13,7 +13,7 @@ void save_slot_load_vars(void)
 
     DmaCopy32(3, slot->data.flags, gGameVars->flags, sizeof(slot->data.flags));
 
-    CpuCopy16(slot->data.vars, gGameVars->vars16, sizeof(slot->data.vars));
+    CpuCopy16(&slot->data.vars, gGameVars->vars16, sizeof(slot->data.vars));
 }
 
 /* The other way round */
@@ -23,5 +23,5 @@ void save_slot_store_vars(void)
 
     DmaCopy32(3, gGameVars->flags, slot->data.flags, sizeof(slot->data.flags));
 
-    CpuCopy16(gGameVars->vars16, slot->data.vars, sizeof(slot->data.vars));
+    CpuCopy16(gGameVars->vars16, &slot->data.vars, sizeof(slot->data.vars));
 }

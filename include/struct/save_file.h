@@ -51,13 +51,20 @@ struct SaveRoom
     struct SaveBro bros[2];
 };
 
+/* GameVars.vars16 and vars8 */
+struct SaveVars
+{
+    u16 vars16[0x40];
+    u8 vars8[0x128];
+};
+
 /* What a save slot keeps of the game */
 struct SaveData
 {
     struct SaveRoom room;
     struct Party party; /* gParty */
     u32 flags[0xDB];    /* GameVars.flags */
-    u16 vars[0xD4];     /* GameVars.vars16 and vars8 */
+    struct SaveVars vars;
     u32 playTime;       /* Sys.playTime */
 };
 

@@ -52,6 +52,7 @@ extern const u8 gPaletteGrayPink[];
 extern const u8 gPaletteTestMap[];
 extern const u8 gPaletteTestPalette[];
 extern const u8 gRoom1C1TileMap[];
+extern const u8 gStatBarPictureId[];
 extern const u8 gStacheMap[];
 extern const u8 gStachePalettes[];
 extern const u8 gStachePalettesBright[];
@@ -65,6 +66,8 @@ extern const u8 gTitleSprites[];
 extern u8 *gCreditsEndMaps[];
 extern const u8 gCreditsScript[];
 extern const u16 gCreditsSprites[];
+extern vu8 *gCgbEnvelopeRegTable[4];
+extern vu8 *gCgbLengthRegTable[4];
 extern const u16 *const gMusicTable[];
 extern u32 gWindowTileGraphics[][8];
 extern const u16 *const gSoundTable[];
@@ -94,6 +97,7 @@ extern const u32 gMapChangeMetatileSets[];
 extern const u32 gMapMetatileSets[];
 extern const u32 gMapPalettes[];
 extern const u32 gMapPalettesGbp[];
+extern u32 gPitchTable[];
 extern const u32 gToneTable[];
 extern const u16 gToneProgramOffsets[];
 extern const struct CartLevel gCartLevels[];
@@ -122,6 +126,7 @@ static const u8 *const sNumbers[] = {
     gPaletteTestMap,
     gPaletteTestPalette,
     gRoom1C1TileMap,
+    gStatBarPictureId,
     gTextPalettes,
     gTitleCopyrightMap,
     gTitlePalette,
@@ -322,13 +327,17 @@ static void swap_pictures(void)
     }
 }
 
-/* The rate, the start of the loop and the length of each sample, and the number of the sample in each tone */
+/* The pitches, the rate, the start of the loop and the length of each sample, and the number of the sample in
+ * each tone */
 static void swap_tones(void)
 {
     u32 table = (u32)(uptr)gToneTable;
     u32 programs = (u32)(uptr)gToneProgramOffsets;
     u32 i;
     u32 k;
+
+    for (i = 0; i < rom_data_symbol_size((u32)gPitchTable) / 4; i++)
+        gPitchTable[i] = rom_data_read_word((u32)&gPitchTable[i]);
 
     for (i = 0; i < rom_data_symbol_size(table); i += 4)
     {
@@ -361,6 +370,16 @@ static void swap_credits_sprites(void)
 
     for (i = 0; i < rom_data_symbol_size((u32)gCreditsSprites) / sizeof(*defs); i++)
         defs[i].prio = rom_data_read_word((u32)&defs[i].prio);
+}
+
+/* These registers are halves of halfwords. */
+static void swap_byte_registers(vu8 **registers)
+{
+    u32 i;
+
+    for (i = 0; i < 4; i++)
+        if (registers[i] != NULL)
+            registers[i] = (vu8 *)((u32)registers[i] ^ 1);
 }
 
 /* A song begins with a mask of its tracks and the offset of each; the rest are bytes. */
@@ -424,6 +443,8 @@ void byte_order_convert(void)
 
     swap_credits_sprites();
     swap_tones();
+    swap_byte_registers(gCgbEnvelopeRegTable);
+    swap_byte_registers(gCgbLengthRegTable);
     swap_songs(gMusicTable);
     swap_songs(gSoundTable);
     swap_room_sprites();

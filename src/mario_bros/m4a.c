@@ -1065,7 +1065,7 @@ void cgb_sound(void)
                 *nrx3 = channel->frequency.value;
             else
                 *nrx3 = (*nrx3 & 0x08) | channel->frequency.value;
-            *nrx4 = channel->control = (channel->control & 0xC0) + channel->frequency.bytes[1];
+            *nrx4 = channel->control = (channel->control & 0xC0) + channel->frequency.bytes[WORD_BYTE(1)];
         }
 
         if (channel->changed & CGB_VOLUME_CHANGED)
