@@ -174,8 +174,8 @@ void room_update(struct Room *room)
         if (room->changingPlaces || room->resumesPairMove)
             break;
 
-        back_bro_check_button(room, (u32)room->keys);
-        front_bro_check_button(room, (u32)room->keys);
+        back_bro_check_button(room, (uptr)room->keys);
+        front_bro_check_button(room, (uptr)room->keys);
         break;
 
     case ROOM_BROS_JOIN:
@@ -636,7 +636,7 @@ void room_update(struct Room *room)
     {
         u8 *text = room->gfx->message;
 
-        field_script_show_window((u32)room->script, !room->messageAtBottom ? 4 : 116, text, 0);
+        field_script_show_window((uptr)room->script, !room->messageAtBottom ? 4 : 116, text, 0);
         room->messageDue = 0;
     }
 }

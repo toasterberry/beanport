@@ -99,13 +99,13 @@ enum MenuTextColor
     MEM_FILL(0, buffer, TEXT_SIZE(width, height));                                                     \
     MEM_FILL(0, TEXT_VRAM(menu, buffer), TEXT_SIZE(width, height));                                    \
     fill_tile_rect((menu)->textMap, x, y, width, height,                                               \
-                   vram_tile_index((u32)TEXT_VRAM(menu, buffer)) | TILEMAP_PALETTE(14), 1);
+                   vram_tile_index((uptr)TEXT_VRAM(menu, buffer)) | TILEMAP_PALETTE(14), 1);
 
 #define TEXT_FREE(menu, buffer, area) TEXT_FREE_(menu, buffer, area)
 
 #define TEXT_FREE_(menu, buffer, x, y, width, height) \
     MEM_FILL(0, buffer, TEXT_SIZE(width, height));    \
-    tile_heap_free((menu)->textHeap, (u32)TEXT_VRAM(menu, buffer));
+    tile_heap_free((menu)->textHeap, (uptr)TEXT_VRAM(menu, buffer));
 
 /* Takes the tiles of an area out of the tilemap. */
 #define TEXT_UNMAP(menu, area) fill_tile_rect((menu)->textMap, area, 0, 0)

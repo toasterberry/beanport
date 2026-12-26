@@ -5,7 +5,7 @@
  * them to where they are to appear. */
 
 /* Entry (x, y) of a BG map that is 32 tiles wide */
-#define BG_MAP_AT(map, x, y) ((u16 *)((y) * 64 + ((x) * 2 + (u32)(map))))
+#define BG_MAP_AT(map, x, y) ((u16 *)((y) * 64 + ((x) * 2 + (uptr)(map))))
 
 static inline void copy_map_tiles_4x2(u16 *map, s32 srcX, s32 srcY, s32 dstX, s32 dstY)
 {

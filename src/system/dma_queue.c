@@ -45,7 +45,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
         {
             if (entry->dst != 0)
             {
-                if (entry->dst != (u32)dst)
+                if (entry->dst != (uptr)dst)
                     continue;
             }
             else
@@ -53,8 +53,8 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
                 gSys.dmaCount++;
             }
 
-            entry->src = (u32)src;
-            entry->dst = (u32)dst;
+            entry->src = (uptr)src;
+            entry->dst = (uptr)dst;
             entry->len = len;
             entry->isFill = 0;
             is32 = bits == 32;
@@ -111,7 +111,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
         {
             if (entry->dst != 0)
             {
-                if (entry->dst != (u32)dst)
+                if (entry->dst != (uptr)dst)
                     continue;
             }
             else
@@ -120,7 +120,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             }
 
             entry->src = value;
-            entry->dst = (u32)dst;
+            entry->dst = (uptr)dst;
             entry->len = len;
             entry->isFill = 1;
             is32 = bits == 32;

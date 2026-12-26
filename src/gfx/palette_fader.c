@@ -163,7 +163,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr,
     fader->slots[slot].phase.extraStep = 0;
 
     {
-        struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)fader->slots);
+        struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (uptr)fader->slots);
 
         e->colours = NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnim, 0));
     }

@@ -88,8 +88,8 @@ extern u8 multi_link_serial_irq[];
 extern u8 multi_link_serial_irq_end[];
 
 /* The routines that go to IWRAM */
-#define TAKE_PACKETS_SIZE ((u32)multi_link_take_packets_end - (u32)multi_link_take_packets)
-#define SERIAL_IRQ_SIZE   ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)
+#define TAKE_PACKETS_SIZE ((uptr)multi_link_take_packets_end - (uptr)multi_link_take_packets)
+#define SERIAL_IRQ_SIZE   ((uptr)multi_link_serial_irq_end - (uptr)multi_link_serial_irq)
 
 void multi_link_open(void)
 {

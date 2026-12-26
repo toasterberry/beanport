@@ -223,7 +223,7 @@ void game_over_wait_panels(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (((u32)gWorld->hpPanels[0] | (u32)gWorld->hpPanels[1]) == 0)
+    else if (((uptr)gWorld->hpPanels[0] | (uptr)gWorld->hpPanels[1]) == 0)
     {
         battle_fade_hold();
         owner->timer = 32;

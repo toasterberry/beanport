@@ -295,7 +295,7 @@ void cart_game_destroy(struct CartGame *game, u32 flags)
     if (game->drawTask != NULL)
         task_remove(game->drawTask, 3);
 
-    dma_cancel_request((u32)gCartLines->win0h);
+    dma_cancel_request((uptr)gCartLines->win0h);
     if (game->light != NULL)
         cart_light_destroy(game->light, 3);
 
@@ -359,10 +359,10 @@ void cart_game_load_level(struct CartGame *game)
 
     game->waterLine = gCartLevels[game->level].waterLine;
     tile_ring_init_packed(&game->tileBufs[MARIO_GROUND], gCartLevels[game->level].marioMap,
-                          gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(23),
+                          gCartLevels[game->level].width * 32, 32, 0, 0, (uptr)BG_MAP(23),
                           gCartLevels[game->level].marioSurfaces);
     tile_ring_init_packed(&game->tileBufs[LUIGI_GROUND], gCartLevels[game->level].luigiMap,
-                          gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(29),
+                          gCartLevels[game->level].width * 32, 32, 0, 0, (uptr)BG_MAP(29),
                           gCartLevels[game->level].luigiSurfaces);
 
     game->title = NEW(cart_title_init(heap_new(sizeof(struct CartTitle), 1, gHeapTagCartTitle, 0)));
@@ -385,7 +385,7 @@ void cart_game_load_level(struct CartGame *game)
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         tile_ring_init_packed(&game->tileBufs[CART_BACK], gCartLevels[game->level].mapBack, 96, 32, 0, 0,
-                              (u32)BG_MAP(28), NULL);
+                              (uptr)BG_MAP(28), NULL);
     }
 
     if (gCartMode.bg2On)

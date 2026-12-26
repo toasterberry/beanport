@@ -53,7 +53,7 @@ static inline u32 glyph_advance(const u32 *font, u8 ch)
     }
 
 /* Where a routine lies in the copy at ramBuf */
-#define COPIED_ROUTINE(routine) ((u32)ramBuf - (romBase - (u32)routine))
+#define COPIED_ROUTINE(routine) ((uptr)ramBuf - (romBase - (uptr)routine))
 
 /* Sets the fonts and prepares the routines that draw glyphs. With a buffer they are copied there (it lies in
  * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
@@ -67,28 +67,28 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 
     if (ramBuf == NULL)
     {
-        gTextRoutines[0] = (u32)glyph_routines; /* glyph_draw_8 */
-        gTextRoutines[1] = (u32)glyph_draw_8_tall;
-        gTextRoutines[2] = (u32)glyph_draw_8_wide;
-        gTextRoutines[3] = (u32)glyph_draw_8_big;
+        gTextRoutines[0] = (uptr)glyph_routines; /* glyph_draw_8 */
+        gTextRoutines[1] = (uptr)glyph_draw_8_tall;
+        gTextRoutines[2] = (uptr)glyph_draw_8_wide;
+        gTextRoutines[3] = (uptr)glyph_draw_8_big;
 
-        gTextRoutines[4] = (u32)glyph_draw_12;
-        gTextRoutines[5] = (u32)glyph_draw_12_tall;
-        gTextRoutines[6] = (u32)glyph_draw_12_wide;
-        gTextRoutines[7] = (u32)glyph_draw_12_big;
+        gTextRoutines[4] = (uptr)glyph_draw_12;
+        gTextRoutines[5] = (uptr)glyph_draw_12_tall;
+        gTextRoutines[6] = (uptr)glyph_draw_12_wide;
+        gTextRoutines[7] = (uptr)glyph_draw_12_big;
 
-        gTextRoutines[8] = (u32)glyph_draw_16;
-        gTextRoutines[9] = (u32)glyph_draw_16_tall;
-        gTextRoutines[10] = (u32)glyph_draw_16_wide;
-        gTextRoutines[11] = (u32)glyph_draw_16_big;
+        gTextRoutines[8] = (uptr)glyph_draw_16;
+        gTextRoutines[9] = (uptr)glyph_draw_16_tall;
+        gTextRoutines[10] = (uptr)glyph_draw_16_wide;
+        gTextRoutines[11] = (uptr)glyph_draw_16_big;
         return NULL;
     }
 
-    romBase = (u32)glyph_routines;
-    size = (u32)glyph_routines_end - romBase;
+    romBase = (uptr)glyph_routines;
+    size = (uptr)glyph_routines_end - romBase;
     CpuCopy16((void *)romBase, ramBuf, size);
 
-    gTextRoutines[0] = (u32)ramBuf;
+    gTextRoutines[0] = (uptr)ramBuf;
     gTextRoutines[1] = COPIED_ROUTINE(glyph_draw_8_tall);
     gTextRoutines[2] = COPIED_ROUTINE(glyph_draw_8_wide);
     gTextRoutines[3] = COPIED_ROUTINE(glyph_draw_8_big);
@@ -466,7 +466,7 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
 {
     s32 ret;
 
-    if (((u32)buf & 0x1F) == 0)
+    if (((uptr)buf & 0x1F) == 0)
     {
         printer->tiles = buf;
 

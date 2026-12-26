@@ -316,7 +316,7 @@ void battle_update_sprites(void)
  * Game Boy Player. A poisoned bro gets a poisoned palette first. */
 void hammer_sprites_set_colour(void)
 {
-    u32 palBase = (u32)OBJ_PALETTE(0);
+    u32 palBase = (uptr)OBJ_PALETTE(0);
     u32 level;
     s32 i;
     struct Sprite *obj;
@@ -808,7 +808,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         return;
     }
 
-    key = (u32)task->data; /* which animation, as palette_anim_find returns it */
+    key = (uptr)task->data; /* which animation, as palette_anim_find returns it */
     palIndex = 0;
     while (BIT_IS_CLEAR(sprite->palMask, palIndex))
         palIndex++;
@@ -1232,7 +1232,7 @@ void actor_release(struct Actor *actor)
             }
         }
 
-        if ((u32)actor - (u32)gWorkBuf->objPool < sizeof(gWorkBuf->objPool))
+        if ((uptr)actor - (uptr)gWorkBuf->objPool < sizeof(gWorkBuf->objPool))
             actor->mode.side = 0;
         actor->onHit = NULL;
     }

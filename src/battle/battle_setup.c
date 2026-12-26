@@ -129,7 +129,7 @@ void battle_setup_load_map(struct TaskNode *task)
 
         gWorld->battleMap =
             NEW(battle_map_init(heap_new(sizeof(struct BattleMap), 0, gHeapTagBattleMap, 0), 9,
-                                gHeapTagBattleMap, gWorld->background, 16, 80, (u32)gWorld->fader));
+                                gHeapTagBattleMap, gWorld->background, 16, 80, (uptr)gWorld->fader));
         task->fn = battle_setup_pick_battle;
     }
 }
@@ -143,14 +143,14 @@ void battle_setup_load_map(struct TaskNode *task)
         {                                                                                                  \
             if (enemies[i].gfx == set)                                                                     \
             {                                                                                              \
-                partTiles[set] = (u32)sprite_load_tiles(0, gPartTemplates[enemies[i].id].setup->spriteId,  \
+                partTiles[set] = (uptr)sprite_load_tiles(0, gPartTemplates[enemies[i].id].setup->spriteId,  \
                                                         sizes->size##set, 1);                              \
                 break;                                                                                     \
             }                                                                                              \
                                                                                                            \
             if (i == 5)                                                                                    \
             {                                                                                              \
-                partTiles[set] = (u32)sprite_block_alloc(BLOCK_TILES, (sizes->size##set << 5) + 16, 0, 0); \
+                partTiles[set] = (uptr)sprite_block_alloc(BLOCK_TILES, (sizes->size##set << 5) + 16, 0, 0); \
                 break;                                                                                     \
             }                                                                                              \
                                                                                                            \
@@ -485,9 +485,9 @@ void battle_setup_start_script(struct TaskNode *task)
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         task_resume(&gWorld->cur->task);
         gWorld->tileWindow->tileHeaps[0] =
-            battle_script_create_text(gWorld->cur, 0, (u32)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
+            battle_script_create_text(gWorld->cur, 0, (uptr)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
         gWorld->tileWindow->tileHeaps[1] =
-            battle_script_create_text(gWorld->cur, 1, (u32)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
+            battle_script_create_text(gWorld->cur, 1, (uptr)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
         battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0,
                                       896 * TILE_SIZE_4BPP, 15);
 
@@ -1489,7 +1489,7 @@ static inline void load_listed_block(u32 id)
     }
 
     block = sprite_load_tiles(0, id, -1, 0);
-    if (block != NULL && (u32)block < ROM_START)
+    if (block != NULL && (uptr)block < ROM_START)
     {
         entry->id = id;
         entry->block = block;
@@ -1630,7 +1630,7 @@ void load_sprite_tiles(u32 key)
                 return;
         }
 
-        block = (u32)sprite_load_tiles(0, key, -1, 0);
+        block = (uptr)sprite_load_tiles(0, key, -1, 0);
 
         if (block != 0)
         {

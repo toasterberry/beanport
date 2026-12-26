@@ -406,7 +406,7 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
         if (gWorld->partGfx[args[0]] != 0)
             sprite_block_free((void *)gWorld->partGfx[args[0]]);
         gWorld->partGfx[args[0]] =
-            (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
+            (uptr)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         break;
 
     case PART_DO_NOTHING:

@@ -295,11 +295,11 @@ s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene)
 
         scene->tilesA =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesA, 0));
-        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, (u32)BG_MAP(23), 0);
+        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, (uptr)BG_MAP(23), 0);
 
         scene->tilesB =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesB, 0));
-        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, (u32)BG_MAP(29), 0);
+        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, (uptr)BG_MAP(29), 0);
         ring_test_load_bg(scene);
 
         scene->child =

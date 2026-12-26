@@ -194,10 +194,10 @@ void mb_place_coins(const u8 *coins)
 #define COPY_TO_RAM(pointer, routine, next, size) \
     if (pointer == NULL)                          \
     {                                             \
-        size = (u32)next - (u32)routine;          \
+        size = (uptr)next - (uptr)routine;          \
         pointer = mb_heap_alloc(&gMb.heap, size); \
         DmaCopy16(3, routine, pointer, size);     \
-        pointer = (void *)((u32)pointer + 1);     \
+        pointer = (void *)((uptr)pointer + 1);     \
     }
 
 /* Everything a stage of the kind scene needs before its cells are loaded; counts the stage as well. */

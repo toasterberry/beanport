@@ -186,7 +186,7 @@ void menu_map_load_layouts(struct MenuMap *map)
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
-        const u16 *number = (const u16 *)((2 - layer) * 2 + map->selector * 8 + (u32)gMapLayoutSets);
+        const u16 *number = (const u16 *)((2 - layer) * 2 + map->selector * 8 + (uptr)gMapLayoutSets);
 
         if (*number != NO_LAYOUT)
         {

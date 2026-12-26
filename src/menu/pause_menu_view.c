@@ -475,7 +475,7 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
     {
         for (j = x; j < w; j++)
         {
-            row = (u16 *)((i << 6) + (u32)map);
+            row = (u16 *)((i << 6) + (uptr)map);
             if (mode == 0)
                 row[j] = mode;
             else
@@ -521,7 +521,7 @@ void tween_set_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
         void *created = sprite_new(SPRITE_ID_BANK(spriteId), spriteId, 1, -1, -1, -1, -1);
 
         entry->sprite = created;
-        sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
+        sprite_set_anim(created, 0, -1, NULL, (uptr)sprite);
     }
     else
     {

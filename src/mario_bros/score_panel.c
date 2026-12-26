@@ -4,7 +4,7 @@
 #include "mario_bros/main.h"
 
 /* A cell of the tilemap, seen from the first digit of a score */
-#define PANEL_CELL(place, x, y) (*(u16 *)((u32)BG_MAP(16) + (y) * 0x40 + (x) * 2 + (place)))
+#define PANEL_CELL(place, x, y) (*(u16 *)((uptr)BG_MAP(16) + (y) * 0x40 + (x) * 2 + (place)))
 
 /* Sets a cell of the panel */
 #define PANEL_PUT(place, x, y, value)    \

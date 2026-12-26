@@ -332,8 +332,8 @@ struct MusicPlayerEntry
 extern char gNumMusicPlayers[];
 extern char gMaxLines[];
 
-#define NUM_MUSIC_PLAYERS ((u16)(u32)gNumMusicPlayers)
-#define MAX_LINES         ((u32)gMaxLines)
+#define NUM_MUSIC_PLAYERS ((u16)(uptr)gNumMusicPlayers)
+#define MAX_LINES         ((uptr)gMaxLines)
 
 /* gMPlayJumpTable: the commands of the songs from 0xB1 on and functions that the assembly part calls */
 enum MPlayFunction

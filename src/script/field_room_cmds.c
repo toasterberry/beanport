@@ -155,7 +155,7 @@ s8 cmd_set_var_map_cell(struct ScriptTask *script, struct ScriptThread *thread, 
     }
 
     tile = field_map_tile_at(SCRIPT_ROOM(script)->map, args[2], args[3]);
-    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], (u32)tile);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], (uptr)tile);
     return 1;
 }
 

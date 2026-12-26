@@ -73,7 +73,7 @@ void agb_main(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
 
-    CpuFillFrom(fill, (u32)irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
+    CpuFillFrom(fill, (uptr)irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
     CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
     gIrqHandlerTable[IRQ_SLOT_VBLANK] = vblank_irq_callback;
     gSys.irqCallback = irq_nop;
@@ -103,7 +103,7 @@ void agb_main(void)
     if (gSys.mathRoutines == NULL)
     {
         gSys.mathRoutines =
-            NEW(heap_new_array(((u32)gSineTable) - ((u32)iwram_math_start), 0, HEAP_TAG_MATH, 0));
+            NEW(heap_new_array(((uptr)gSineTable) - ((uptr)iwram_math_start), 0, HEAP_TAG_MATH, 0));
     }
 
     math_routines_init(gSys.mathRoutines);

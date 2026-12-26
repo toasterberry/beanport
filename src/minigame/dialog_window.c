@@ -140,7 +140,7 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
     canvas->scrollY = -16;
     SET_UP_LAYER(canvas, layer, screenBlock, charBlock, vu16);
 
-    size = (u32)tile_canvas_routines_end - (u32)tile_canvas_routines;
+    size = (uptr)tile_canvas_routines_end - (uptr)tile_canvas_routines;
     canvas->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTileCanvasCode);
     code = (u8 *)ALIGN_UP(canvas->codeBlock, 4);
     CpuCopy32(tile_canvas_routines, code, size);
@@ -238,7 +238,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     text_printer_init(win->printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
-    codeSize = (u32)dialog_frame_routine_end - (u32)dialog_frame_routine;
+    codeSize = (uptr)dialog_frame_routine_end - (uptr)dialog_frame_routine;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagDialogTiles);
     if (win->codeBlock == NULL)
         return win;
@@ -819,7 +819,7 @@ void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 frames)
 
 static inline void dialog_upload(struct DialogWindow *win)
 {
-    dma_cancel_request((u32)win->charBase);
+    dma_cancel_request((uptr)win->charBase);
     dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
@@ -856,7 +856,7 @@ void dialog_close(struct DialogWindow *win, u8 flush)
 /* The window's tiles go to VRAM, in place of a copy that is still pending. */
 void dialog_upload_tiles(struct DialogWindow *win)
 {
-    dma_cancel_request((u32)win->charBase);
+    dma_cancel_request((uptr)win->charBase);
     dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 

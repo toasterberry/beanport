@@ -221,7 +221,7 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
     {
         /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
         offset = id * sizeof(struct ItemEntry);
-        names = (u32)gItemTable;
+        names = (uptr)gItemTable;
         names += 12;
         name = *(*(u8 ****)(offset + names))[gSys.lang];
     }

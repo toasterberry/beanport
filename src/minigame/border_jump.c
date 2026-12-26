@@ -187,7 +187,7 @@ static inline struct BorderBro *bro_init(struct BorderBro *bro, u32 sprite, cons
 /* rope_init, inline */
 static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = (u32)rope_routines_end - (u32)rope_routines;
+    u32 size = (uptr)rope_routines_end - (uptr)rope_routines;
     void *block;
     u8 *code;
     s32 i;

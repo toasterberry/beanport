@@ -16,7 +16,7 @@ typedef enum
 #define true  ((bool)1)
 
 #define ALIGNED(n)           __attribute__((aligned(n)))
-#define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
+#define ALIGN_UP(address, n) (((uptr)(address) + (n) - 1) & ~((n) - 1))
 
 /* All bits of a u16 but these */
 #define ALL_BUT(bits)           (0xFFFF & ~(bits))
@@ -26,7 +26,7 @@ typedef enum
 #define S32_MIN                 (-0x80000000)
 #define U32_MAX                 0xFFFFFFFF
 #define ARRAY_COUNT(a)          (sizeof(a) / sizeof((a)[0]))
-#define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
+#define OFFSET_OF(type, member) ((uptr) & ((type *)0)->member)
 
 /* The tests of the lowest bit, and of bit n */
 static inline bool is_even(u32 number)

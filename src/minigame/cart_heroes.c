@@ -176,7 +176,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
     }
     }
 
-    cart_hero_move_by_speed(hero, (u32)ground, gravity);
+    cart_hero_move_by_speed(hero, (uptr)ground, gravity);
     if (cart_obj_get_sprite(hero) != NULL && (hero->u.hero.flags & HERO_FLAG_HURT))
     {
         if (hero->u.hero.child != NULL)

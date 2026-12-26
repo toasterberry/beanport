@@ -780,7 +780,7 @@ void sprite_free_blocks(struct Sprite *obj)
 
     if (obj->tileMap != NULL)
     {
-        if ((u32)obj->tileMap < ROM_START && obj->loadFlags.ownsTileMap)
+        if ((uptr)obj->tileMap < ROM_START && obj->loadFlags.ownsTileMap)
         {
             sharer = sprite_find_sharer(obj, SHARES_TILE_MAP);
             if (sharer == NULL)

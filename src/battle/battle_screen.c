@@ -304,7 +304,7 @@ u8 *tile_rect_fill_load(u8 *buf)
         return NULL;
     }
 
-    dst = (u8 *)(((u32)buf + 3) & -4);
+    dst = (u8 *)(((uptr)buf + 3) & -4);
     src = tile_rect_fill;
     size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
@@ -327,7 +327,7 @@ u8 *tile_shape_routines_load(u8 *buf)
         return NULL;
     }
 
-    dst = (u8 *)(((u32)buf + 3) & -4);
+    dst = (u8 *)(((uptr)buf + 3) & -4);
     src = tile_shape_routines;
     size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);

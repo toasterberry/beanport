@@ -720,7 +720,7 @@ u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u3
     switch ((s32)args[0])
     {
     case WAIT_TASKS:
-        busy = (u32)gWorld->blockingTasks;
+        busy = (uptr)gWorld->blockingTasks;
         break;
 
     case WAIT_DAMAGE_NUMBERS:

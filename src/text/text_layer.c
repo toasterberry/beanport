@@ -60,7 +60,7 @@ struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 r
     table = heap_new(sizeof(struct TileHeap), 1, gHeapTagTextTileHeap, 0);
     layer->heap = tile_heap_init(table, regionBase, regionSize, recordCount);
 
-    block = (u32)heap_alloc_block(1, regionSize + 32, gHeapTagTextTileBuffer);
+    block = (uptr)heap_alloc_block(1, regionSize + 32, gHeapTagTextTileBuffer);
     layer->state->tileBlock = (u8 *)block;
     aligned = (block + 31) & ~31;
     layer->state->bufferOffset = aligned - regionBase;
@@ -866,9 +866,9 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
                 u32 place = tileY * 32 + tileX; /* in the map, then in VRAM */
                 u16 *map = &layer->state->tileMap[place];
                 u16 *end = layer->state->tileMap + (box->height + tileY + 1) * 32 + (box->width + tileX + 2);
-                u32 size = (u32)end - (u32)map;
+                u32 size = (uptr)end - (uptr)map;
 
-                place = (u32)(vram + place);
+                place = (uptr)(vram + place);
                 dma_copy_or_queue(map, (void *)place, size, 32, DMA_NEXT_VBLANK);
             }
         }

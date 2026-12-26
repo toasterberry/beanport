@@ -505,7 +505,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->script = script;
         script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        menu->textHeap = menu_script_init_text(menu->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+        menu->textHeap = menu_script_init_text(menu->script, 0, 15, (uptr)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
                                                menu->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 0);
         menu->redraw = PAUSE_REDRAW_ALLOC;
 
@@ -636,7 +636,7 @@ void pause_menu_step(struct PauseMenu *menu)
 
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
-            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].before);
+            menu_script_start(menu->script, (uptr)gPauseMenuScripts[menu->mode].before);
             menu->task.state = PAUSE_RUN_SCRIPT;
         }
         break;
@@ -692,7 +692,7 @@ void pause_menu_step(struct PauseMenu *menu)
         if (menu_script_mode(menu->script) == 1)
         {
             menu->task.state = PAUSE_SHOW_TITLE;
-            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].script);
+            menu_script_start(menu->script, (uptr)gPauseMenuScripts[menu->mode].script);
         }
         break;
 

@@ -126,12 +126,12 @@ u32 mini_obj_get_x(struct MiniObj *obj)
 
 u32 mini_obj_get_next(struct MiniObj *obj)
 {
-    return (u32)obj->next;
+    return (uptr)obj->next;
 }
 
 u32 mini_obj_get_prev(struct MiniObj *obj)
 {
-    return (u32)obj->prev;
+    return (uptr)obj->prev;
 }
 
 u32 mini_obj_get_kind(struct MiniObj *obj)

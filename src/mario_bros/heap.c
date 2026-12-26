@@ -48,7 +48,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
         if (aligned)
         {
             usable = length;
-            if (!((u32)block & 3))
+            if (!((uptr)block & 3))
                 usable = length - 2;
         }
         else
@@ -76,7 +76,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
             if (needed <= usable)
             {
-                if (aligned && ((u32)(block + 1) & 3))
+                if (aligned && ((uptr)(block + 1) & 3))
                 {
                     rest = block + 1;
                     restLength = length - 2;

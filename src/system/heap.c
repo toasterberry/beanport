@@ -38,7 +38,7 @@ void init_heaps(void)
     fill = 0;
     heap = &end;
     top = &gUnpackStackTop;
-    start = (u32)heap + UNPACK_STACK_SIZE;
+    start = (uptr)heap + UNPACK_STACK_SIZE;
     cpu_set(&fill, heap, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((*top - start) / 4 & 0x1FFFFF));
     heap->prev = NULL;
     heap->next = NULL;

@@ -17,7 +17,7 @@ extern const u8 gHeapTagTiles[];
 
 /* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */
-#define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((u32)name - (u32)tile_draw)))
+#define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((uptr)name - (uptr)tile_draw)))
 #define DRAW_TILE(dst, tiles, x, y, stride) \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8), tile_draw)(dst, tiles, x, y, stride)
 

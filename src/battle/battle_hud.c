@@ -2878,7 +2878,7 @@ u32 command_block_put_back(void)
     {
     }
 
-    return (u32)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, RING_BLOCK_Z,
+    return (uptr)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, RING_BLOCK_Z,
                                   PIXELS(56));
 }
 
@@ -2893,7 +2893,7 @@ u32 command_block_take_out(void)
 
     gWorld->takenBlock[0] = block;
     gWorld->commandBlocks[index] = none;
-    return (u32)command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, PIXELS(56));
+    return (uptr)command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, PIXELS(56));
 }
 
 void command_block_hop(void)

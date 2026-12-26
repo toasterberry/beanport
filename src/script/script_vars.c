@@ -311,8 +311,8 @@ void script_reader_free(void)
 void script_reader_alloc(void)
 {
     gScriptReadBits =
-        NEW(heap_alloc_block(0, (u32)script_read_bits_end - (u32)script_read_bits, gHeapTagScriptReader));
-    CpuCopy16(script_read_bits, gScriptReadBits, (u32)script_read_bits_end - (u32)script_read_bits);
+        NEW(heap_alloc_block(0, (uptr)script_read_bits_end - (uptr)script_read_bits, gHeapTagScriptReader));
+    CpuCopy16(script_read_bits, gScriptReadBits, (uptr)script_read_bits_end - (uptr)script_read_bits);
 }
 
 /* Counts a 16-bit game variable down to 0 and returns it (not used). */

@@ -10,6 +10,12 @@ typedef signed short s16;
 typedef signed int s32;
 typedef signed long long s64;
 
+#ifdef __UINTPTR_TYPE__
+typedef __UINTPTR_TYPE__ uptr;
+#else
+typedef u32 uptr;
+#endif
+
 typedef volatile u8 vu8;
 typedef volatile u16 vu16;
 typedef volatile u32 vu32;

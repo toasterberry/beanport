@@ -16,8 +16,8 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
-#define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
-#define THUMB_ROUTINE(code)      ((DrawPartsFn *)((u32)(code) + THUMB_BIT))
+#define ROUTINE_SIZE(start, end) ((uptr)(end) - (uptr)(start))
+#define THUMB_ROUTINE(code)      ((DrawPartsFn *)((uptr)(code) + THUMB_BIT))
 
 #define NO_MATRIX -1
 

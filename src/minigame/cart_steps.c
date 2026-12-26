@@ -461,7 +461,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_QUIT_RESTORE_BG0:
         tile_ring_init_packed(&game->tileBufs[CART_BACK], gCartLevels[game->level].mapBack, 96, 32, 0, 0,
-                              (u32)BG_MAP(28), NULL);
+                              (uptr)BG_MAP(28), NULL);
         tile_ring_copy_to_vram(&game->tileBufs[CART_BACK]);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;

@@ -345,9 +345,9 @@ void sound_init(struct SoundInfo *info)
                      SOUND_FIFO_FULL_VOLUME | SOUND_CGB_FULL_VOLUME;
     REG_SOUNDBIAS_H = (REG_SOUNDBIAS_H & 0x3F) | 0x40;
 
-    REG_DMA1SAD = (u32)info->pcmBuffer[0];
+    REG_DMA1SAD = (uptr)info->pcmBuffer[0];
     REG_DMA1DAD = REG_ADDR_FIFO_A;
-    REG_DMA2SAD = (u32)info->pcmBuffer[1];
+    REG_DMA2SAD = (uptr)info->pcmBuffer[1];
     REG_DMA2DAD = REG_ADDR_FIFO_B;
 
     SOUND_INFO = info;
@@ -896,7 +896,7 @@ void cgb_sound(void)
                     *nrx0 = channel->sweep;
                     /* fall through */
                 case 2:
-                    *nrx1 = ((u32)channel->wave << 6) + channel->length;
+                    *nrx1 = ((uptr)channel->wave << 6) + channel->length;
                     goto set_attack;
                 case 3:
                     if (channel->wave != channel->curWave)
@@ -917,7 +917,7 @@ void cgb_sound(void)
                     break;
                 default:
                     *nrx1 = channel->length;
-                    *nrx3 = (u32)channel->wave << 3;
+                    *nrx3 = (uptr)channel->wave << 3;
                 set_attack:
                     envelope = channel->attack + CGB_ENVELOPE_UP;
                     if (channel->length)

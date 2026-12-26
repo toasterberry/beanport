@@ -619,7 +619,7 @@ void field_map_step_waves(struct FieldMap *map)
 void waves_vblank_bg3(void)
 {
     vu16 *bgOffsets = (vu16 *)REG_ADDR_BG1HOFS;
-    u32 bg3Offset = (u32)&bgOffsets[4];
+    u32 bg3Offset = (uptr)&bgOffsets[4];
 
     bgOffsets[4] = gWaveLinesShown[0];
     bgOffsets[5] = gWaveLinesShown[1];

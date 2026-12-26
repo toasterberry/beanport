@@ -334,7 +334,7 @@ void level_number_shrink(struct TaskNode *obj)
     obj->timer -= 19;
     if (obj->timer <= 0)
     {
-        obj->index = (u32)obj->obj;
+        obj->index = (uptr)obj->obj;
         if (obj->index == 16)
             obj->x += 4;
 
@@ -655,7 +655,7 @@ void level_up_count_stats(struct TaskNode *owner)
     i = 0;
     cell = &gStatBarPictureId;
     layer = 5;
-    row = (u32)gBattlePictures;
+    row = (uptr)gBattlePictures;
     for (; i < 6; i++)
     {
         if (gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)

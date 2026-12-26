@@ -376,7 +376,7 @@ void line_scroll_vblank(void)
     s32 size;
 
     DmaStop(0);
-    src = (u32)gLineScrollBuf + LINE_SCROLL_TABLE_SIZE * gLineScrollBank;
+    src = (uptr)gLineScrollBuf + LINE_SCROLL_TABLE_SIZE * gLineScrollBank;
     size = gLineScrollBgCount * 4;
     dst = gLineScrollFirstBg * 4 + REG_ADDR_BG0HOFS;
     DmaSet(0, src, dst, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, size / 4));

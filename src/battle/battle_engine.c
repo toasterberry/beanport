@@ -185,7 +185,7 @@ static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *nod
     node->vy += FIXED(0.24);
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
 }
 
@@ -210,7 +210,7 @@ static inline void number_popup_rest(struct TaskNode *task)
     s16 life;
     s32 lifeLeft;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
     lifeLeft = node->life - 1;
 
@@ -316,7 +316,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     node->y += node->vy;
     life = node->life - 1;
     node->life = life;
-    draw_number_scaled((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y),
+    draw_number_scaled((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y),
                        ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->displayFlags.popupBusy = 1;
 
@@ -1808,7 +1808,7 @@ void number_popup_wait_left(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
 
     if (--node->life == 0)
@@ -1823,7 +1823,7 @@ void number_popup_wait_right(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
 
     if (--node->life == 0)
@@ -2287,7 +2287,7 @@ void heal_popup_rise(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
 
     node->life -= 1;
@@ -2317,7 +2317,7 @@ void heal_popup_rest(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
+    draw_number((uptr)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
 
     if ((s16)node->life > 0)

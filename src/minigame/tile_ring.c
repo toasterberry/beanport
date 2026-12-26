@@ -450,7 +450,7 @@ void tile_ring_scan_surfaces(struct TileRing *ring)
     for (col = 0; col < ring->mapW; col++)
     {
         table = ring->surfaces;
-        entry = (struct Surface *)(col * 4 + (u32)table);
+        entry = (struct Surface *)(col * 4 + (uptr)table);
         *entry = tile_ring_scan_column(ring, col);
     }
 }

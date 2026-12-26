@@ -385,7 +385,7 @@ void voice_update(struct SndTrack *track)
     voice_set_volume(track);
 }
 
-#define PROGRAM_TONES(program) ((struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program]))
+#define PROGRAM_TONES(program) ((struct ToneEntry *)((uptr)gToneProgramOffsets + gToneProgramOffsets[program]))
 
 /* The tone of a program for a key, or NULL. */
 struct ToneEntry *find_tone(u32 program, s32 key)

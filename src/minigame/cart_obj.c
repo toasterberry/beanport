@@ -55,7 +55,7 @@ void cart_obj_create_sprite(struct CartObj *obj, u32 unused)
     SPRITE_SET_PRIORITIES(obj->sprite, obj->priority);
     obj->sprite->x = obj->pos.x >> 8;
     obj->sprite->y = obj->pos.y >> 8;
-    sprite_set_anim(obj->sprite, obj->anim, -1, NULL, (u32)sprite);
+    sprite_set_anim(obj->sprite, obj->anim, -1, NULL, (uptr)sprite);
 }
 
 struct Sprite *cart_obj_get_sprite(struct CartObj *obj)

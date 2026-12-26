@@ -708,35 +708,35 @@ void mb_title_free_memory(void)
     {
         if (gMb.game->drawPlayer != NULL)
         {
-            gMb.game->drawPlayer = (void *)((u32)gMb.game->drawPlayer - 1);
+            gMb.game->drawPlayer = (void *)((uptr)gMb.game->drawPlayer - 1);
             mb_heap_free(&gMb.heap, gMb.game->drawPlayer);
             gMb.game->drawPlayer = NULL;
         }
 
         if (gMb.game->drawSprite != NULL)
         {
-            gMb.game->drawSprite = (void *)((u32)gMb.game->drawSprite - 1);
+            gMb.game->drawSprite = (void *)((uptr)gMb.game->drawSprite - 1);
             mb_heap_free(&gMb.heap, gMb.game->drawSprite);
             gMb.game->drawSprite = NULL;
         }
 
         if (gMb.game->findHitActor != NULL)
         {
-            gMb.game->findHitActor = (void *)((u32)gMb.game->findHitActor - 1);
+            gMb.game->findHitActor = (void *)((uptr)gMb.game->findHitActor - 1);
             mb_heap_free(&gMb.heap, gMb.game->findHitActor);
             gMb.game->findHitActor = NULL;
         }
 
         if (gMb.game->tileKindAt != NULL)
         {
-            gMb.game->tileKindAt = (void *)((u32)gMb.game->tileKindAt - 1);
+            gMb.game->tileKindAt = (void *)((uptr)gMb.game->tileKindAt - 1);
             mb_heap_free(&gMb.heap, gMb.game->tileKindAt);
             gMb.game->tileKindAt = NULL;
         }
 
         if (gMb.game->findOverlap != NULL)
         {
-            gMb.game->findOverlap = (void *)((u32)gMb.game->findOverlap - 1);
+            gMb.game->findOverlap = (void *)((uptr)gMb.game->findOverlap - 1);
             mb_heap_free(&gMb.heap, gMb.game->findOverlap);
             gMb.game->findOverlap = NULL;
         }

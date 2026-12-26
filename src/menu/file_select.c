@@ -295,7 +295,7 @@ void file_select_update(struct FileSelect *obj)
                                  gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
-        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (uptr)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
                                               obj->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
@@ -531,7 +531,7 @@ void file_select_update(struct FileSelect *obj)
             break;
 
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
-        tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (uptr)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
@@ -1150,10 +1150,10 @@ void file_select_draw_text(struct FileSelect *obj)
     else if (mode == SAVE_FREE_TEXT)
     {
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
-        tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (uptr)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
 
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
-        tile_heap_free(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (uptr)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
     }
     else if (mode == SAVE_ALLOC_TEXT)
@@ -1161,12 +1161,12 @@ void file_select_draw_text(struct FileSelect *obj)
         obj->boxTiles = (u8 *)tile_heap_alloc(obj->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(obj->textMap, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
-                       vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
+                       vram_tile_index((uptr)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
 
         obj->areaTiles = (u8 *)tile_heap_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(obj->textMap, 32, 120, AREA_NAME_WIDTH, AREA_NAME_HEIGHT,
-                       vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
+                       vram_tile_index((uptr)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
     }
 
     obj->redraw = 0;

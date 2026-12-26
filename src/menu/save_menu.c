@@ -373,7 +373,7 @@ void save_menu_update(struct SaveMenu *obj)
                                        gHeapTagSaveMenuScript);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (uptr)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
                                               obj->map, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
@@ -1095,7 +1095,7 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
 /* The question about the chosen row. The address is added up by hand: texts[...] has the operands the
  * other way round. */
 #define QUESTION_TEXT(view, texts) \
-    *(u8 **)((u32)(texts) + ((((view)->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2))
+    *(u8 **)((uptr)(texts) + ((((view)->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2))
 
 /* prints a row of the menu and adds its line breaks to lines (p is not used) */
 #define BOX_PRINT_ROW(view, n, y, texts, lines)                                                          \
@@ -1231,10 +1231,10 @@ void save_menu_draw_text(struct SaveMenu *view)
     else if (mode == SAVE_MENU_FREE_TEXT)
     {
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
-        tile_heap_free(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
+        tile_heap_free(view->tileHeap, (uptr)(view->boxTiles - TEXT_VRAM_BASE(view)));
 
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
-        tile_heap_free(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
+        tile_heap_free(view->tileHeap, (uptr)(view->areaTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->map, BG_MAP_SIZE);
     }
     else if (mode == SAVE_MENU_ALLOC_TEXT)
@@ -1242,13 +1242,13 @@ void save_menu_draw_text(struct SaveMenu *view)
         view->boxTiles = (u8 *)tile_heap_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(view->map, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
-                       vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
+                       vram_tile_index((uptr)(view->boxTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
                        1);
 
         view->areaTiles = (u8 *)tile_heap_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(view->map, 32, 120, AREA_NAME_WIDTH, 3,
-                       vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
+                       vram_tile_index((uptr)(view->areaTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
                        1);
     }
 
