@@ -126,6 +126,16 @@ static void save_picture(const u16 *pixels)
     fclose(stream);
 }
 
+bool play_captures(void)
+{
+    u32 i;
+
+    for (i = 0; i < sEventCount; i++)
+        if (sEvents[i].frame == gFrame && sEvents[i].keys < 0)
+            return true;
+    return false;
+}
+
 u32 play_frame(const u16 *pixels)
 {
     static u32 keys;

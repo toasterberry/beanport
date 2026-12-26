@@ -19,6 +19,9 @@ u32 checksum(const u8 *data, u32 size);
 /* Takes the keys from a file for tools/emu/capture.py; pictures go to the folder. */
 bool play_load(const char *inputs, const char *outDir);
 
+/* Whether a picture of this frame is wanted */
+bool play_captures(void);
+
 /* The keys of this frame. Exits after the last one. */
 u32 play_frame(const u16 *pixels);
 

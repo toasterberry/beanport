@@ -1,0 +1,256 @@
+#include <ctype.h>
+#include <string.h>
+
+#include "../host/host.h"
+#include "controls.h"
+
+#define INPUTS_MAX      4 /* for one key */
+#define STICK_THRESHOLD 16000
+#define RUMBLE_STRENGTH 0x8000
+#define RUMBLE_MS       100 /* longer than a frame, so that it doesn't stop in between */
+
+enum InputKind
+{
+    INPUT_NONE,
+    INPUT_BUTTON,
+    INPUT_AXIS_UP, /* towards positive values */
+    INPUT_AXIS_DOWN
+};
+
+struct PadInput
+{
+    u8 kind; /* enum InputKind */
+    u8 number;
+};
+
+struct PadName
+{
+    const char *name;
+    struct PadInput input;
+};
+
+/* In the order of REG_KEYINPUT */
+static const char *const sKeyNames[KEY_COUNT] = {"a", "b", "select", "start", "right", "left", "up", "down", "r", "l"};
+
+static const char *const sStandardKeys[KEY_COUNT] = {
+    "X", "Z", "Backspace", "Return", "Right", "Left", "Up", "Down", "S", "A",
+};
+static const char *const sStandardPad[KEY_COUNT] = {
+    "east",
+    "south",
+    "back",
+    "start",
+    "dpad-right or stick-right",
+    "dpad-left or stick-left",
+    "dpad-up or stick-up",
+    "dpad-down or stick-down",
+    "right-shoulder or right-trigger",
+    "left-shoulder or left-trigger",
+};
+
+static const struct PadName sPadNames[] = {
+    {"south", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_SOUTH}},
+    {"east", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_EAST}},
+    {"west", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_WEST}},
+    {"north", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_NORTH}},
+    {"back", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_BACK}},
+    {"start", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_START}},
+    {"dpad-up", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_DPAD_UP}},
+    {"dpad-down", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_DPAD_DOWN}},
+    {"dpad-left", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_DPAD_LEFT}},
+    {"dpad-right", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}},
+    {"left-shoulder", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER}},
+    {"right-shoulder", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}},
+    {"left-stick", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_LEFT_STICK}},
+    {"right-stick", {INPUT_BUTTON, SDL_GAMEPAD_BUTTON_RIGHT_STICK}},
+    {"left-trigger", {INPUT_AXIS_UP, SDL_GAMEPAD_AXIS_LEFT_TRIGGER}},
+    {"right-trigger", {INPUT_AXIS_UP, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER}},
+    {"stick-right", {INPUT_AXIS_UP, SDL_GAMEPAD_AXIS_LEFTX}},
+    {"stick-left", {INPUT_AXIS_DOWN, SDL_GAMEPAD_AXIS_LEFTX}},
+    {"stick-down", {INPUT_AXIS_UP, SDL_GAMEPAD_AXIS_LEFTY}},
+    {"stick-up", {INPUT_AXIS_DOWN, SDL_GAMEPAD_AXIS_LEFTY}},
+};
+
+static SDL_Scancode sKeys[KEY_COUNT][INPUTS_MAX];
+static struct PadInput sPad[KEY_COUNT][INPUTS_MAX];
+static bool sReady;
+static SDL_Gamepad *sGamepad;
+
+static struct PadInput pad_input(const char *name)
+{
+    struct PadInput none = {INPUT_NONE};
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(sPadNames); i++)
+        if (SDL_strcasecmp(name, sPadNames[i].name) == 0)
+            return sPadNames[i].input;
+    return none;
+}
+
+/* Several names, with " or " in between. Unknown ones are left out. */
+static void set_inputs(int key, bool isPad, const char *names)
+{
+    char text[256];
+    char *name = text;
+    int count = 0;
+
+    SDL_strlcpy(text, names, sizeof(text));
+    if (isPad)
+        memset(sPad[key], 0, sizeof(sPad[key]));
+    else
+        memset(sKeys[key], 0, sizeof(sKeys[key]));
+
+    while (name != NULL && count < INPUTS_MAX)
+    {
+        char *next = strstr(name, " or ");
+
+        if (next != NULL)
+        {
+            *next = 0;
+            next += 4;
+        }
+        if (isPad)
+        {
+            sPad[key][count] = pad_input(name);
+            count += sPad[key][count].kind != INPUT_NONE;
+        }
+        else
+        {
+            sKeys[key][count] = SDL_GetScancodeFromName(name);
+            count += sKeys[key][count] != SDL_SCANCODE_UNKNOWN;
+        }
+        name = next;
+    }
+}
+
+static void set_standard(void)
+{
+    int i;
+
+    if (sReady)
+        return;
+
+    sReady = true;
+    for (i = 0; i < KEY_COUNT; i++)
+    {
+        set_inputs(i, false, sStandardKeys[i]);
+        set_inputs(i, true, sStandardPad[i]);
+    }
+}
+
+void controls_set(const char *text)
+{
+    char name[16];
+    char value[256] = "";
+    size_t length;
+    int i;
+
+    set_standard();
+    if (sscanf(text, " %15[^= \t] = %255[^\r\n]", name, value) < 1)
+        return;
+
+    for (length = strlen(value); length > 0 && isspace((unsigned char)value[length - 1]); length--)
+        value[length - 1] = 0;
+
+    for (i = 0; i < KEY_COUNT; i++)
+        if (strlen(name) > 4 && strcmp(name + 4, sKeyNames[i]) == 0)
+        {
+            if (strncmp(name, "key_", 4) == 0)
+                set_inputs(i, false, value);
+            else if (strncmp(name, "pad_", 4) == 0)
+                set_inputs(i, true, value);
+        }
+}
+
+static const char *pad_name(struct PadInput input)
+{
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(sPadNames); i++)
+        if (sPadNames[i].input.kind == input.kind && sPadNames[i].input.number == input.number)
+            return sPadNames[i].name;
+    return "";
+}
+
+void controls_write(FILE *file)
+{
+    size_t n;
+    int i;
+    int k;
+
+    set_standard();
+    fprintf(file, "\n# Several keys: \"X or Space\"\n");
+    for (i = 0; i < KEY_COUNT; i++)
+    {
+        fprintf(file, "key_%s = ", sKeyNames[i]);
+        for (k = 0; k < INPUTS_MAX && sKeys[i][k] != SDL_SCANCODE_UNKNOWN; k++)
+            fprintf(file, "%s%s", k > 0 ? " or " : "", SDL_GetScancodeName(sKeys[i][k]));
+        fprintf(file, "\n");
+    }
+
+    fprintf(file, "\n#");
+    for (n = 0; n < SDL_arraysize(sPadNames); n++)
+        fprintf(file, " %s", sPadNames[n].name);
+    fprintf(file, "\n");
+    for (i = 0; i < KEY_COUNT; i++)
+    {
+        fprintf(file, "pad_%s = ", sKeyNames[i]);
+        for (k = 0; k < INPUTS_MAX && sPad[i][k].kind != INPUT_NONE; k++)
+            fprintf(file, "%s%s", k > 0 ? " or " : "", pad_name(sPad[i][k]));
+        fprintf(file, "\n");
+    }
+}
+
+void controls_handle_event(const SDL_Event *event)
+{
+    if (event->type == SDL_EVENT_GAMEPAD_ADDED && sGamepad == NULL)
+        sGamepad = SDL_OpenGamepad(event->gdevice.which);
+    if (event->type == SDL_EVENT_GAMEPAD_REMOVED && sGamepad != NULL &&
+        SDL_GetGamepadID(sGamepad) == event->gdevice.which)
+    {
+        SDL_CloseGamepad(sGamepad);
+        sGamepad = NULL;
+    }
+}
+
+static bool pad_is_held(struct PadInput input)
+{
+    switch (input.kind)
+    {
+    case INPUT_BUTTON:
+        return SDL_GetGamepadButton(sGamepad, input.number);
+    case INPUT_AXIS_UP:
+        return SDL_GetGamepadAxis(sGamepad, input.number) > STICK_THRESHOLD;
+    case INPUT_AXIS_DOWN:
+        return SDL_GetGamepadAxis(sGamepad, input.number) < -STICK_THRESHOLD;
+    default:
+        return false;
+    }
+}
+
+u32 controls_read(void)
+{
+    const bool *keyboard = SDL_GetKeyboardState(NULL);
+    bool takesKeys = !(SDL_GetModState() & SDL_KMOD_ALT); /* Alt+Enter is not for the game */
+    u32 keys = 0;
+    int i;
+    int k;
+
+    set_standard();
+    for (i = 0; i < KEY_COUNT; i++)
+        for (k = 0; k < INPUTS_MAX; k++)
+            if ((takesKeys && sKeys[i][k] != SDL_SCANCODE_UNKNOWN && keyboard[sKeys[i][k]]) ||
+                (sGamepad != NULL && pad_is_held(sPad[i][k])))
+                keys |= 1 << i;
+
+    return keys;
+}
+
+void controls_rumble(bool on)
+{
+    static bool sWasOn;
+
+    if (sGamepad != NULL && (on || sWasOn))
+        SDL_RumbleGamepad(sGamepad, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_MS : 0);
+    sWasOn = on;
+}

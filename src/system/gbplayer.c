@@ -1,6 +1,9 @@
 /* The Game Boy Player: its logo, the protocol on the serial port and the rumble of the controller. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -213,12 +216,13 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
 /* Starts the link to the Game Boy Player: 32-bit transfers with its clock, timer 3 as timeout. */
 void gbplayer_link_open(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         rumble_reset();
         gGbPlayerLink.rumble = RUMBLE_OFF;
         gGbPlayerLink.port = 0;
         gGbPlayerLink.on = 1;
+#ifndef PORT
 
         /* both IRQs off and acknowledged while the link is set up */
         IRQ_OFF(IRQ_TIMER3);
@@ -242,16 +246,18 @@ void gbplayer_link_open(void)
 
         REG_TM3CNT_L = TIMER_RELOAD;
         REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
+#endif
     }
 }
 
 void gbplayer_link_close(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         gGbPlayerLink.on = 0;
         gGbPlayerLink.phase = GBPLAYER_IDLE;
         gGbPlayerLink.rumble = RUMBLE_OFF;
+#ifndef PORT
 
         IRQ_OFF(IRQ_TIMER3);
         IRQ_OFF(IRQ_SERIAL);
@@ -259,8 +265,16 @@ void gbplayer_link_close(void)
         REG_SIOCNT = SIO_MULTI_MODE;
         REG_TM3CNT = TIMER_RELOAD; /* TM3CNT_L (reload) = TIMER_RELOAD, TM3CNT_H = 0: timer off */
         REG_IME = 1;
+#endif
     }
 }
+
+#ifdef PORT
+bool32 rumble_is_on(void)
+{
+    return gGbPlayerLink.on && gGbPlayerLink.rumble == RUMBLE_ON;
+}
+#endif
 
 /* ==========================================================================
  * Packets
@@ -493,7 +507,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
 {
     u32 value = frames;
 
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         if (delay != 0)
         {
@@ -514,7 +528,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
 
 void rumble_tick(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         struct RumbleTimer *timer = &gRumbleTimer;
         struct RumbleBits state = timer->state;
@@ -553,7 +567,7 @@ void rumble_tick(void)
 /* Stops the rumble at once. */
 void rumble_brake(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         gGbPlayerLink.rumble = RUMBLE_BRAKE;
         gRumbleTimer.state.phase = RUMBLE_PHASE_NONE;
@@ -563,7 +577,7 @@ void rumble_brake(void)
 /* Ends the rumble, letting the motor run down. */
 void rumble_stop(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         gGbPlayerLink.rumble = RUMBLE_OFF;
         gRumbleTimer.state.phase = RUMBLE_PHASE_NONE;
@@ -573,7 +587,7 @@ void rumble_stop(void)
 /* Starts a rumble without an end (if the option Rumble is on). */
 void rumble_start_endless(void)
 {
-    if (gSys.gbPlayer == 1)
+    if (HAS_RUMBLE)
     {
         if (gSys.rumble != 0)
             gGbPlayerLink.rumble = RUMBLE_ON;

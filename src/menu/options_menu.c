@@ -477,7 +477,7 @@ void options_menu_update(struct OptionsMenu *menu)
             break;
 
         case OPTION_ITEM_RUMBLE:
-            if (gSys.gbPlayer != 1)
+            if (!HAS_RUMBLE)
                 break;
 
             if (!(menu->options & OPTION_RUMBLE))
@@ -486,6 +486,12 @@ void options_menu_update(struct OptionsMenu *menu)
                     break;
 
                 menu->options |= OPTION_RUMBLE;
+#ifdef PORT
+                gSys.rumble = 1; /* without the note about the sockets of the GameCube */
+                rumble_start(0, 16, 0);
+                play_sound(SE_MENU_MOVE, -1);
+                break;
+#endif
                 options_menu_open_page(menu, OPTION_PAGE_WIDTH(menu->lang, 1),
                                        OPTION_PAGE_HEIGHT(menu->lang, 1));
                 play_sound(SE_MENU_MOVE, -1);
@@ -749,7 +755,7 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
 
     for (item = 0; item < OPTION_ITEMS; item++)
     {
-        if (gSys.gbPlayer != 1 && item == OPTION_ITEM_RUMBLE)
+        if (!HAS_RUMBLE && item == OPTION_ITEM_RUMBLE)
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 7, 0);
         else
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 5, 0);
@@ -918,13 +924,13 @@ void options_menu_draw_sprites(struct Task *task)
 
         for (i = 0; i < 3; i++, y += 24)
         {
-            if (gSys.gbPlayer != 1 && i == 1)
+            if (!HAS_RUMBLE && i == 1)
                 palette = 1;
             else
                 palette = BIT_IS_CLEAR(menu->options, i);
 
             PUT_WIDE_SPRITE(oam, 152, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
-            if (gSys.gbPlayer == 1 || i != 1)
+            if (HAS_RUMBLE || i != 1)
                 palette ^= 1;
             PUT_WIDE_SPRITE(oam, 176, y, 2, gOptionsOnOffTiles[menu->lang] + 8, 3, palette);
         }

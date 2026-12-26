@@ -18,7 +18,11 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "enhanced"}, 1, 0},
     [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "4-tap", "8-tap"}, 0, 0},
     [SETTING_SOUND_RATE] = {"sound_rate", {"32000", "44100", "48000", "96000"}, 2, 2},
-    [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "560x240"}, 0, 0},
+    [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "480x270", "560x240", "auto"}, 0, 0},
+    [SETTING_SCALING] = {"scaling", {"integer", "sharp", "smooth"}, 1, 0},
+    [SETTING_COLOURS] = {"colours", {"tv", "handheld", "lcd"}, 0, 1},
+    [SETTING_FILTER] = {"filter", {"none", "crt"}, 0, 0},
+    [SETTING_WINDOW] = {"window", {"normal", "fullscreen"}, 0, 0},
 };
 
 static u8 sValues[SETTING_COUNT];
@@ -49,9 +53,10 @@ u32 settings_number(enum Setting setting)
 
 void settings_size(enum Setting setting, u32 *width, u32 *height)
 {
+    const char *value = sInfos[setting].values[settings_get(setting)];
     char *end;
 
-    *width = strtoul(sInfos[setting].values[settings_get(setting)], &end, 10);
+    *width = strtoul(strcmp(value, "auto") == 0 ? "427x240" : value, &end, 10);
     *height = strtoul(end + 1, NULL, 10);
 }
 
@@ -77,7 +82,7 @@ bool settings_set(const char *text)
     return false;
 }
 
-void settings_load(const char *path)
+void settings_load(const char *path, void (*setOther)(const char *text))
 {
     FILE *file = fopen(path, "r");
     char line[256];
@@ -89,12 +94,13 @@ void settings_load(const char *path)
     while (fgets(line, sizeof(line), file) != NULL)
     {
         line[strcspn(line, "#")] = 0;
-        settings_set(line);
+        if (!settings_set(line) && setOther != NULL)
+            setOther(line);
     }
     fclose(file);
 }
 
-bool settings_save(const char *path)
+bool settings_save(const char *path, void (*writeOthers)(FILE *file))
 {
     FILE *file = fopen(path, "w");
     int i;
@@ -111,6 +117,8 @@ bool settings_save(const char *path)
             fprintf(file, " %s", sInfos[i].values[k]);
         fprintf(file, "\n");
     }
+    if (writeOthers != NULL)
+        writeOthers(file);
     return fclose(file) == 0;
 }
 

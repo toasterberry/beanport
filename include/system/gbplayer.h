@@ -6,6 +6,12 @@
 struct GbPlayerLogoTask;
 struct Task;
 
+#ifdef PORT
+#define HAS_RUMBLE TRUE
+#else
+#define HAS_RUMBLE (gSys.gbPlayer == 1)
+#endif
+
 struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 prio, const u8 *tag,
                                               void (*onDone)(void));
 void gbplayer_logo_update(struct GbPlayerLogoTask *task);

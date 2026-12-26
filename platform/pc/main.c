@@ -1,10 +1,14 @@
 /* The PC version: a window, the keyboard or a gamepad, sound, and the save file next to the ROM.
  *
- *   mlss ROM [--save FILE] [--set NAME=VALUE]... [--play INPUTS OUT]
+ *   mlss ROM [--save FILE] [--export FILE] [--set NAME=VALUE]... [--play INPUTS OUT [--window WIDTHxHEIGHT]]
+ *
+ * Save files are .sav or .srm, as emulators have them. Without --save it is the .sav next to the ROM; if there is
+ * none, the game starts with the .srm there, which stays as it is. --export only copies the save into another file.
  *
  * --play runs without a window or a save file of its own: it takes the keys from a file for tools/emu/capture.py and
  * saves pictures at the chosen frames, the save file and the sound with them. The settings are then the original's,
- * but for those from --set; otherwise they come from mlss.ini next to the program. */
+ * but for those from --set; otherwise they come from mlss.ini next to the program. With --window there are also
+ * pictures of what a window of that size would show. */
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
@@ -20,38 +24,29 @@
 #include "platform/system.h"
 #include "platform/view.h"
 #include "../host/host.h"
+#include "../host/save_file.h"
 #include "../host/settings.h"
+#include "controls.h"
+#include "window.h"
 
 #define WAKE_KEYS    0x304 /* L, R and Select */
 #define FRAME_NS     16742706 /* 280896 cycles of 16.78 MHz */
 
-static const SDL_Scancode sKeyboard[KEY_COUNT] = {SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_RETURN,
-                                                  SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN,
-                                                  SDL_SCANCODE_S, SDL_SCANCODE_A};
-static const SDL_GamepadButton sButtons[KEY_COUNT] = {
-    SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
-    SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
-    SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER};
-
-static SDL_Window *sWindow;
-static SDL_Renderer *sRenderer;
-static SDL_Texture *sTexture;
 static SDL_AudioStream *sAudio;
-static SDL_Gamepad *sGamepad;
 static Uint64 sNextFrame;
 static char sSavePath[1024];
 
 static const char *sOutDir;
 static FILE *sSound; /* with --play: all sound, 16 bits in stereo */
 static u32 sSoundRate;
-
-#define WINDOW_LINES 720
+static int sTestWidth; /* of the window with --play */
+static int sTestHeight;
 
 static void fail(const char *text)
 {
     fprintf(stderr, "%s\n", text);
     if (sOutDir == NULL)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Superstar Saga", text, sWindow);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Superstar Saga", text, NULL);
     exit(1);
 }
 
@@ -76,16 +71,25 @@ static const u8 *load_rom(const char *path)
     return rom;
 }
 
-static void load_save(void)
-{
-    FILE *file = fopen(sSavePath, "rb");
+static bool sSaveIsForeign; /* the file there isn't one of this game: it is kept under another name */
 
-    memset(gHwEeprom, 0xFF, EEPROM_SIZE);
-    if (file != NULL)
-    {
-        fread(gHwEeprom, 1, EEPROM_SIZE, file);
-        fclose(file);
-    }
+static void load_save(const char *otherPath)
+{
+    if (save_file_read(sSavePath, gHwEeprom))
+        return;
+    sSaveIsForeign = GetFileAttributesA(sSavePath) != INVALID_FILE_ATTRIBUTES;
+    if (otherPath != NULL)
+        save_file_read(otherPath, gHwEeprom);
+}
+
+static void export_save(const char *path)
+{
+    FILE *file = fopen(path, "wbx");
+
+    if (file == NULL)
+        fail("The new file can't be made, or is there already.");
+    if (!save_file_write(file, path, gHwEeprom) || fclose(file) != 0)
+        fail("The new file can't be written.");
 }
 
 static bool sSaveChanged;
@@ -110,45 +114,45 @@ static void write_save(void)
     file = fopen(path, "wb");
     if (file == NULL)
         return;
-    written = fwrite(gHwEeprom, 1, EEPROM_SIZE, file) == EEPROM_SIZE && fflush(file) == 0 && _commit(_fileno(file)) == 0;
-    if (fclose(file) == 0 && written)
-        MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    written = save_file_write(file, sSavePath, gHwEeprom) && fflush(file) == 0 && _commit(_fileno(file)) == 0;
+    if (fclose(file) != 0 || !written)
+        return;
+
+    if (sSaveIsForeign)
+    {
+        char other[sizeof(sSavePath) + 4];
+
+        snprintf(other, sizeof(other), "%s.old", sSavePath);
+        if (!MoveFileExA(sSavePath, other, MOVEFILE_WRITE_THROUGH))
+            return;
+        sSaveIsForeign = false;
+    }
+    MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
 
 /* ==========================================================================
  * The window
  * ========================================================================== */
 
+static void open_test_window(void)
+{
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
+    if (!SDL_Init(SDL_INIT_VIDEO) || !window_open(sTestWidth, sTestHeight))
+        fail(SDL_GetError());
+}
+
 static void open_window(void)
 {
     SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
-    int scale = WINDOW_LINES / gViewHeight;
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) ||
-        !SDL_CreateWindowAndRenderer("Superstar Saga", gViewWidth * scale, gViewHeight * scale, SDL_WINDOW_RESIZABLE, &sWindow, &sRenderer))
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) || !window_open(0, 0))
         fail(SDL_GetError());
 
-    SDL_SetRenderLogicalPresentation(sRenderer, gViewWidth, gViewHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    sTexture = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_XBGR1555, SDL_TEXTUREACCESS_STREAMING,
-                                 gViewWidth, gViewHeight);
-    SDL_SetTextureScaleMode(sTexture, SDL_SCALEMODE_NEAREST);
     sAudio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (sAudio != NULL)
         SDL_ResumeAudioStreamDevice(sAudio);
     sNextFrame = SDL_GetTicksNS();
-}
-
-static u32 read_keys(void)
-{
-    const bool *keyboard = SDL_GetKeyboardState(NULL);
-    u32 keys = 0;
-    int i;
-
-    for (i = 0; i < KEY_COUNT; i++)
-        if (keyboard[sKeyboard[i]] || (sGamepad != NULL && SDL_GetGamepadButton(sGamepad, sButtons[i])))
-            keys |= 1 << i;
-
-    return keys;
 }
 
 static void handle_events(void)
@@ -164,14 +168,8 @@ static void handle_events(void)
             SDL_Quit();
             exit(0);
         }
-        if (event.type == SDL_EVENT_GAMEPAD_ADDED && sGamepad == NULL)
-            sGamepad = SDL_OpenGamepad(event.gdevice.which);
-        if (event.type == SDL_EVENT_GAMEPAD_REMOVED && sGamepad != NULL &&
-            SDL_GetGamepadID(sGamepad) == event.gdevice.which)
-        {
-            SDL_CloseGamepad(sGamepad);
-            sGamepad = NULL;
-        }
+        window_handle_event(&event);
+        controls_handle_event(&event);
     }
 }
 
@@ -192,12 +190,19 @@ static u32 show_frame(const u16 *pixels)
 
     gFrame++;
     if (sOutDir != NULL)
-        return play_frame(pixels);
+    {
+        if (sTestWidth != 0 && play_captures())
+        {
+            char path[1100];
 
-    SDL_UpdateTexture(sTexture, NULL, pixels, gViewWidth * sizeof(u16));
-    SDL_RenderClear(sRenderer);
-    SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
-    SDL_RenderPresent(sRenderer);
+            snprintf(path, sizeof(path), "%s/w%06u.bmp", sOutDir, gFrame);
+            window_show(pixels);
+            window_save(path);
+        }
+        return play_frame(pixels);
+    }
+
+    window_show(pixels);
 
     now = SDL_GetTicksNS();
     sNextFrame += FRAME_NS;
@@ -206,7 +211,9 @@ static u32 show_frame(const u16 *pixels)
     else if (now - sNextFrame > FRAME_NS * 4)
         sNextFrame = now;
     handle_events();
-    return read_keys();
+    window_choose_view();
+    controls_rumble(rumble_is_on());
+    return controls_read();
 }
 
 void platform_frame(const u16 *pixels)
@@ -259,6 +266,7 @@ static void use_settings(void)
 
     settings_size(SETTING_VIEW, &width, &height);
     view_set_size(width, height);
+    gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));
 }
@@ -268,8 +276,8 @@ static void load_settings(void)
     char path[1100];
 
     snprintf(path, sizeof(path), "%smlss.ini", SDL_GetBasePath());
-    settings_load(path);
-    settings_save(path);
+    settings_load(path, controls_set);
+    settings_save(path, controls_write);
 }
 
 int main(int argc, char **argv)
@@ -277,6 +285,8 @@ int main(int argc, char **argv)
     struct RomLoadStats stats = {0};
     const char *romPath = NULL;
     const char *savePath = NULL;
+    const char *exportPath = NULL;
+    char otherPath[sizeof(sSavePath)] = "";
     const u8 *rom;
     int i;
 
@@ -294,6 +304,10 @@ int main(int argc, char **argv)
         {
             savePath = argv[++i];
         }
+        else if (strcmp(argv[i], "--export") == 0 && i + 1 < argc)
+        {
+            exportPath = argv[++i];
+        }
         else if (strcmp(argv[i], "--set") == 0 && i + 1 < argc)
         {
             if (!settings_set(argv[++i]))
@@ -306,6 +320,10 @@ int main(int argc, char **argv)
             sOutDir = argv[++i];
             if (!play_load(inputs, sOutDir))
                 fail("The file with the inputs can't be opened.");
+        }
+        else if (strcmp(argv[i], "--window") == 0 && i + 1 < argc)
+        {
+            sscanf(argv[++i], "%dx%d", &sTestWidth, &sTestHeight);
         }
         else
         {
@@ -325,10 +343,17 @@ int main(int argc, char **argv)
     else if (sOutDir == NULL)
     {
         const char *dot = strrchr(romPath, '.');
+        int length = dot != NULL ? dot - romPath : (int)strlen(romPath);
 
-        snprintf(sSavePath, sizeof(sSavePath), "%.*s.sav", (int)(dot ? dot - romPath : (int)strlen(romPath)), romPath);
+        snprintf(sSavePath, sizeof(sSavePath), "%.*s.sav", length, romPath);
+        snprintf(otherPath, sizeof(otherPath), "%.*s.srm", length, romPath);
     }
-    load_save();
+    load_save(otherPath);
+    if (exportPath != NULL)
+    {
+        export_save(exportPath);
+        return 0;
+    }
     if (sOutDir != NULL)
     {
         char path[1100];
@@ -345,6 +370,8 @@ int main(int argc, char **argv)
                stats.missingFunctions, stats.oddPointers);
     else
         open_window();
+    if (sTestWidth > 0 && sTestHeight > 0)
+        open_test_window();
 
     system_run();
     return 0;

@@ -2,6 +2,7 @@
 #define GUARD_PLATFORM_SETTINGS_H
 
 #include <stdbool.h>
+#include <stdio.h>
 #include "gba/types.h"
 
 /* The settings of the ports: a text file with a line "name = value" for each */
@@ -11,8 +12,40 @@ enum Setting
     SETTING_SOUND_MIXING,        /* enum SoundMixing */
     SETTING_SOUND_INTERPOLATION, /* enum SoundInterpolation */
     SETTING_SOUND_RATE,          /* index, see settings_number */
-    SETTING_VIEW,                /* index, see settings_size */
+    SETTING_VIEW,                /* index, see settings_size, or VIEW_AUTO */
+    SETTING_SCALING,             /* enum Scaling */
+    SETTING_COLOURS,             /* enum Colours */
+    SETTING_FILTER,              /* enum Filter */
+    SETTING_WINDOW,              /* enum WindowKind */
     SETTING_COUNT
+};
+
+#define VIEW_AUTO 7 /* follows the shape of the window */
+
+enum Scaling
+{
+    SCALING_INTEGER, /* only whole multiples of the picture's size */
+    SCALING_SHARP,   /* fills the window; the edges of the pixels are blended where they don't fit */
+    SCALING_SMOOTH
+};
+
+enum Colours
+{
+    COLOURS_TV,       /* those the game has for the Game Boy Player */
+    COLOURS_HANDHELD, /* those for the GBA: brighter, as its screen was dark */
+    COLOURS_LCD       /* the same as they looked on that screen */
+};
+
+enum Filter
+{
+    FILTER_NONE,
+    FILTER_CRT
+};
+
+enum WindowKind
+{
+    WINDOW_NORMAL,
+    WINDOW_FULLSCREEN
 };
 
 /* The number of the value among those a setting can have */
@@ -21,15 +54,15 @@ u32 settings_get(enum Setting setting);
 /* The value itself, for settings that are numbers */
 u32 settings_number(enum Setting setting);
 
-/* The same for a size like 320x240 */
+/* The same for a size like 320x240; "auto" is 427x240 until there is a window. */
 void settings_size(enum Setting setting, u32 *width, u32 *height);
 
 /* text: "name=value"; false if there is no such setting or value */
 bool settings_set(const char *text);
 
-/* Values that aren't in the file keep their defaults. */
-void settings_load(const char *path);
-bool settings_save(const char *path);
+/* Values that aren't in the file keep their defaults. The functions take the lines with settings of the platform's own. */
+void settings_load(const char *path, void (*setOther)(const char *text));
+bool settings_save(const char *path, void (*writeOthers)(FILE *file));
 
 /* As the original, for tests */
 void settings_use_original(void);

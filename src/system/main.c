@@ -75,7 +75,11 @@ void agb_main(void)
                 EWRAM_END - EWRAM_START - sizeof(gResetInfo)); /* all but gResetInfo */
 #endif
 
+#ifdef PORT
+    gSys.gbPlayer = gUsesTvColours;
+#else
     gSys.gbPlayer = gResetInfo.gbPlayer;
+#endif
     gSys.maySleep = false;
     REG_IME = 0;
     REG_IE = IRQ_GAMEPAK;

@@ -20,6 +20,7 @@
 #include "platform/sound.h"
 #include "platform/system.h"
 #include "../host/host.h"
+#include "../host/save_file.h"
 #include "sound_output.h"
 
 #define FOLDER    "sd:/apps/mlss"
@@ -141,15 +142,10 @@ static void reverse_blocks(u8 *data)
 
 static void load_save(void)
 {
-    FILE *file = fopen(FOLDER "/mlss.sav", "rb");
     u8 saved[EEPROM_SIZE];
 
-    memset(saved, 0xFF, EEPROM_SIZE);
-    if (file != NULL)
-    {
-        fread(saved, 1, EEPROM_SIZE, file);
-        fclose(file);
-    }
+    if (!save_file_read(FOLDER "/mlss.sav", saved))
+        save_file_read(FOLDER "/mlss.srm", saved);
     reverse_blocks(saved);
     save_convert(gHwEeprom, saved, false);
     reverse_blocks(gHwEeprom);
