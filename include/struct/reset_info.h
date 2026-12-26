@@ -18,6 +18,15 @@ struct ResetInfo
     u8 phase;
     u8 filler5;
 
+#ifdef BIG_ENDIAN_PORT
+    u8 recordSaved : 1;
+    u8             : 7;
+    u8 gbPlayer    : 1;
+    u8 lang        : 3;
+    u8 autoSleep   : 1;
+    u8 easySleep   : 1;
+    u8 bootMode    : 2;
+#else
     u8             : 7;
     u8 recordSaved : 1; /* save_mario_bros_record could save the record */
     u8 bootMode    : 2; /* enum BootMode */
@@ -25,6 +34,7 @@ struct ResetInfo
     u8 autoSleep   : 1;
     u8 lang        : 3;
     u32 gbPlayer   : 1;
+#endif
 };
 
 extern struct ResetInfo gResetInfo;

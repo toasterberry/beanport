@@ -11,9 +11,10 @@
 #include "menu/file_select.h"
 #include "struct/area_entry.h"
 #include "struct/cart_obj.h"
+#include "struct/credits.h"
 #include "struct/save_file.h"
 
-#define PACKED_MAX 96
+#define PACKED_MAX 112
 
 extern const u8 gBarrelBoardMap[];
 extern const u8 gBarrelCellPalette[];
@@ -62,6 +63,25 @@ extern const u8 gTitlePromptSprites[];
 extern const u8 gTitleSkyMap[];
 extern const u8 gTitleSprites[];
 extern u8 *gCreditsEndMaps[];
+extern const u8 gCreditsScript[];
+extern const u16 gCreditsSprites[];
+extern const u16 *const gMusicTable[];
+extern u32 gWindowTileGraphics[][8];
+extern const u16 *const gSoundTable[];
+
+/* Mario Bros. */
+extern const u32 gFieldAnimTiles[];
+extern const u8 gBonusResultMap1[];
+extern const u8 gBonusResultMap2[];
+extern const u8 gBonusResultMap3[];
+extern const u8 gBonusResultMap4[];
+extern const u8 gFieldCastleMap[];
+extern const u8 gFieldLavaMap[];
+extern const u8 gFieldPipesMap[];
+extern const u8 gFieldSnowMap[];
+extern const u8 gTitleFrameMap[];
+extern const u8 gTitleWallMap[];
+extern const u8 mb_gTitleCopyrightMap[];
 
 /* All battle effects; several symbols start in it. */
 extern const s16 gEffectScriptTable[];
@@ -81,6 +101,7 @@ extern const struct CartLevel gOldCartLevels[];
 
 /* Numbers of 16 bits */
 static const u8 *const sNumbers[] = {
+    gCreditsScript,
     gCartDarknessMap,
     gCartPaletteBright,
     gDeveloperLogoMap,
@@ -136,6 +157,17 @@ static const u8 *sPacked[PACKED_MAX] = {
     gStacheMap,
     gStachePalettes,
     gStachePalettesBright,
+    gBonusResultMap1,
+    gBonusResultMap2,
+    gBonusResultMap3,
+    gBonusResultMap4,
+    gFieldCastleMap,
+    gFieldLavaMap,
+    gFieldPipesMap,
+    gFieldSnowMap,
+    gTitleFrameMap,
+    gTitleWallMap,
+    mb_gTitleCopyrightMap,
 };
 static u32 sPackedCount;
 
@@ -311,6 +343,41 @@ static void swap_tones(void)
         *(u16 *)(uptr)(programs + i + 2) = rom_data_read_word(programs + i) >> 16;
 }
 
+/* Undoes the conversion by type. */
+static void keep_bytes(const void *data)
+{
+    u32 address = (u32)data;
+    u32 i;
+
+    for (i = 0; i < rom_data_symbol_size(address); i++)
+        ((u8 *)data)[i] = rom_data_read_word(address + i);
+}
+
+/* The game reads these as numbers and as struct CreditsSpriteDef. */
+static void swap_credits_sprites(void)
+{
+    struct CreditsSpriteDef *defs = (struct CreditsSpriteDef *)gCreditsSprites;
+    u32 i;
+
+    for (i = 0; i < rom_data_symbol_size((u32)gCreditsSprites) / sizeof(*defs); i++)
+        defs[i].prio = rom_data_read_word((u32)&defs[i].prio);
+}
+
+/* A song begins with a mask of its tracks and the offset of each; the rest are bytes. */
+static void swap_songs(const u16 *const *songs)
+{
+    u32 count = rom_data_symbol_size((u32)songs) / 4;
+    u32 i;
+
+    for (i = 0; i < count; i++)
+        if (songs[i] != NULL)
+            keep_bytes(songs[i]);
+
+    for (i = 0; i < count; i++)
+        if (songs[i] != NULL)
+            rom_data_swap((u32)songs[i], 1 + __builtin_popcount(rom_data_read_word((u32)songs[i]) & 0xFFFF));
+}
+
 /* The sprites and palettes that each list of objects needs (room_objs_sprites, room_objs_palettes) */
 static void swap_room_sprites(void)
 {
@@ -351,7 +418,14 @@ void byte_order_convert(void)
 
     swap_menu_graphics();
     swap_pictures();
+    /* pixels that are declared as words */
+    keep_bytes(gFieldAnimTiles);
+    keep_bytes(gWindowTileGraphics);
+
+    swap_credits_sprites();
     swap_tones();
+    swap_songs(gMusicTable);
+    swap_songs(gSoundTable);
     swap_room_sprites();
     swap_numbers(gEffectScriptTable, EFFECT_SCRIPTS_SIZE);
     add_cart_levels(gCartLevels);

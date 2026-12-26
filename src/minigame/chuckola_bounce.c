@@ -436,7 +436,7 @@ void chuckola_pair_place(struct ChuckolaPair *pair, u32 moved)
 
 extern const struct MiniObjClass gClassChuckolaRock[];
 extern const struct MiniObjClass gClassChuckorok[];
-extern const u8 gChuckorokWaitScript[];
+extern const s16 gChuckorokWaitScript[];
 
 /* The step (x, z) of a frame for each combination of the d-pad's keys, DPAD_... >> 4 */
 extern const s16 gChuckolaDirectionSteps[][2];

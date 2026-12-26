@@ -371,8 +371,8 @@ static inline void bink_throws(struct BarrelBoard *board)
 }
 
 extern const u8 gHeapTagBarrelPiece[];
-extern const u8 gBarrelThreeLinesScript[];
-extern const u8 gBarrelFourLinesScript[];
+extern const s16 gBarrelThreeLinesScript[];
+extern const s16 gBarrelFourLinesScript[];
 
 /* One frame of the board: moves its pieces and goes on with what is under way (emptying, dealing, clearing
    lines, sliding). Then clears each row and column of six equal pieces and counts the score: 1, 4, 8 and
@@ -760,10 +760,10 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
 extern const u8 gHeapTagBarrelRowMark[];
 extern const u8 gHeapTagBarrelColumnMark[];
 
-extern const u8 gBarrelMarioPushUpScript[];
-extern const u8 gBarrelMarioPushDownScript[];
-extern const u8 gBarrelLuigiPushLeftScript[];
-extern const u8 gBarrelLuigiPushRightScript[];
+extern const s16 gBarrelMarioPushUpScript[];
+extern const s16 gBarrelMarioPushDownScript[];
+extern const s16 gBarrelLuigiPushLeftScript[];
+extern const s16 gBarrelLuigiPushRightScript[];
 
 /* Slides the pieces of a row left by one cell where there is room, with the sliding sound. */
 void barrel_board_slide_left(struct BarrelBoard *board, s32 row)

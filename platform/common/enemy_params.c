@@ -169,7 +169,7 @@ static void swap_sensor(u32 address, u32 kind)
         rom_data_swap(address, BOX_NUMBERS + 1 + (number_at(address + 8) != 0 ? BOX_NUMBERS : 0));
         break;
     case SENSOR_PARATROOPEA:
-        rom_data_swap(address, BOX_NUMBERS + 2 + (number_at(address + 8) != 0 ? BOX_NUMBERS : 0));
+        rom_data_swap(address, BOX_NUMBERS + 2 + (rom_data_read_word(address + 8) != 0 ? BOX_NUMBERS : 0));
         break;
     case SENSOR_SHARPEA:
         rom_data_swap(address, BOX_NUMBERS + 1);

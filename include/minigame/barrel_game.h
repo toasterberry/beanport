@@ -217,10 +217,10 @@ struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 pri
 
 extern const u8 gHeapTagBarrelFade[];
 extern const u8 gSpriteFrameBaseByMode[];
-extern const u8 gBarrelMarioToBoardScript[];
-extern const u8 gBarrelLuigiToBoardScript[];
-extern const u8 gBarrelMarioNoScript[];
-extern const u8 gBarrelLuigiNoScript[];
+extern const s16 gBarrelMarioToBoardScript[];
+extern const s16 gBarrelLuigiToBoardScript[];
+extern const s16 gBarrelMarioNoScript[];
+extern const s16 gBarrelLuigiNoScript[];
 extern const struct TaskClass gClassBarrelGame[];
 extern const struct TaskClass gClassBarrelDrawTask[];
 extern const struct MiniObjClass gClassBarrelLuigi[];

@@ -6,6 +6,22 @@
 /* An entry of OAM. The fourth halfword of every entry is a quarter of an affine matrix. */
 struct MbOam
 {
+#ifdef BIG_ENDIAN_PORT
+    u16 shape      : 2;
+    u16 bpp        : 1;
+    u16 mosaic     : 1;
+    u16 objMode    : 2;
+    u16 affineMode : 2;
+    u16 y          : 8;
+    u16 size       : 2;
+    u16 vFlip      : 1;
+    u16 hFlip      : 1;
+    u16 matrixNum  : 3;
+    u16 x          : 9;
+    u16 palette    : 4;
+    u16 priority   : 2;
+    u16 tile       : 10;
+#else
     u32 y          : 8;
     u32 affineMode : 2;
     u32 objMode    : 2;
@@ -20,6 +36,7 @@ struct MbOam
     u16 tile       : 10;
     u16 priority   : 2;
     u16 palette    : 4;
+#endif
     u16 affineParam;
 };
 

@@ -3,6 +3,7 @@
 #include "global.h"
 #include "mario_bros/m4a.h"
 #include "platform/mario_bros.h"
+#include "platform/rom_data.h"
 
 #define TYPE_CGB       0x07
 #define TYPE_KEY_SPLIT 0x40
@@ -421,9 +422,38 @@ static void ply_keysh(struct MusicPlayer *player, struct MusicTrack *track)
     track->flags |= TRACK_PITCH_CHANGED;
 }
 
+/* Which parts of an instrument are what depends on its kind, so the conversion of the ROM leaves them alone. */
+static struct RomTone read_tone(const struct RomTone *from)
+{
+#ifdef BIG_ENDIAN_PORT
+    u32 address = (u32)from;
+    u32 first = rom_data_read_word(address);
+    u32 last = rom_data_read_word(address + 8);
+    struct RomTone tone = {first, first >> 8, first >> 16, first >> 24, rom_data_read_word(address + 4),
+                           last,  last >> 8,  last >> 16,  last >> 24};
+
+    if (!(tone.type & (TYPE_CGB | TYPE_KEY_SPLIT | TYPE_DRUMS)))
+    {
+        u32 i;
+
+        for (i = 4; i < 16; i += 4)
+            *(u32 *)(tone.wave + i) = rom_data_read_word(tone.wave + i);
+    }
+    return tone;
+#else
+    return *from;
+#endif
+}
+
 static void ply_voice(struct MusicPlayer *player, struct MusicTrack *track)
 {
+#ifdef BIG_ENDIAN_PORT
+    struct RomTone tone = read_tone((const struct RomTone *)&player->tones[next_byte(track)]);
+
+    memcpy(&track->tone, &tone, sizeof(tone));
+#else
     track->tone = player->tones[next_byte(track)];
+#endif
 }
 
 static void ply_vol(struct MusicPlayer *player, struct MusicTrack *track)
@@ -599,29 +629,30 @@ void ply_note(u32 command, struct MusicPlayer *player, struct MusicTrack *track)
     key = track->key;
     if (tone.type & (TYPE_KEY_SPLIT | TYPE_DRUMS))
     {
-        const struct RomTone *part = (const struct RomTone *)tone.wave;
+        const struct RomTone *parts = (const struct RomTone *)tone.wave;
+        struct RomTone part;
         u32 keys = tone.attack | tone.decay << 8 | tone.sustain << 16 | (u32)tone.release << 24;
         bool32 drums = !(tone.type & TYPE_KEY_SPLIT);
 
-        part += drums ? key : ((const u8 *)(uptr)keys)[key];
-        if (part->type & (TYPE_KEY_SPLIT | TYPE_DRUMS))
+        part = read_tone(parts + (drums ? key : ((const u8 *)(uptr)keys)[key]));
+        if (part.type & (TYPE_KEY_SPLIT | TYPE_DRUMS))
             return;
 
         if (tone.type & TYPE_DRUMS)
         {
-            if (part->panSweep & 0x80)
-                pan = (part->panSweep - 0xC0) * 2;
-            key = part->key;
+            if (part.panSweep & 0x80)
+                pan = (part.panSweep - 0xC0) * 2;
+            key = part.key;
         }
 
-        tone.type = part->type;
-        tone.length = part->length;
-        tone.panSweep = part->panSweep;
-        tone.wave = (struct WaveData *)(uptr)part->wave;
-        tone.attack = part->attack;
-        tone.decay = part->decay;
-        tone.sustain = part->sustain;
-        tone.release = part->release;
+        tone.type = part.type;
+        tone.length = part.length;
+        tone.panSweep = part.panSweep;
+        tone.wave = (struct WaveData *)(uptr)part.wave;
+        tone.attack = part.attack;
+        tone.decay = part.decay;
+        tone.sustain = part.sustain;
+        tone.release = part.release;
     }
 
     priority = clamp_byte(player->priority + track->priority);

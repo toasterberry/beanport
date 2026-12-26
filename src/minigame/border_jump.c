@@ -48,10 +48,10 @@ extern const u8 gHeapTagBorderFlag[];
 extern const u8 gHeapTagBorderPole[];
 extern const u8 gHeapTagBorderFireworks[];
 extern const u8 gHeapTagBorderScore[];
-extern const u8 gBorderFlagPlaceScript[];
-extern const u8 gBorderPolePlaceScript[];
-extern const u8 gBorderFireworksHideScript[];
-extern const u8 gBorderScoreHideScript[];
+extern const s16 gBorderFlagPlaceScript[];
+extern const s16 gBorderPolePlaceScript[];
+extern const s16 gBorderFireworksHideScript[];
+extern const s16 gBorderScoreHideScript[];
 
 extern const u8 gBorderBroRecords[];
 extern const u8 gBorderDirectionAnims[]; /* the first animation of each way to face */
@@ -297,18 +297,18 @@ extern const u8 gHeapTagBorderMario[];
 extern const u8 gHeapTagBorderLuigi[];
 extern const u8 gHeapTagRope[];
 
-extern const u8 gBorderTurner0PlaceLeftScript[];
-extern const u8 gBorderTurner1PlaceLeftScript[];
-extern const u8 gBorderMarioPlaceRightScript[];
-extern const u8 gBorderLuigiPlaceRightScript[];
-extern const u8 gBorderMarioEnterRightScript[];
-extern const u8 gBorderLuigiEnterRightScript[];
-extern const u8 gBorderTurner0PlaceRightScript[];
-extern const u8 gBorderTurner1PlaceRightScript[];
-extern const u8 gBorderMarioPlaceLeftScript[];
-extern const u8 gBorderLuigiPlaceLeftScript[];
-extern const u8 gBorderMarioEnterLeftScript[];
-extern const u8 gBorderLuigiEnterLeftScript[];
+extern const s16 gBorderTurner0PlaceLeftScript[];
+extern const s16 gBorderTurner1PlaceLeftScript[];
+extern const s16 gBorderMarioPlaceRightScript[];
+extern const s16 gBorderLuigiPlaceRightScript[];
+extern const s16 gBorderMarioEnterRightScript[];
+extern const s16 gBorderLuigiEnterRightScript[];
+extern const s16 gBorderTurner0PlaceRightScript[];
+extern const s16 gBorderTurner1PlaceRightScript[];
+extern const s16 gBorderMarioPlaceLeftScript[];
+extern const s16 gBorderLuigiPlaceLeftScript[];
+extern const s16 gBorderMarioEnterLeftScript[];
+extern const s16 gBorderLuigiEnterLeftScript[];
 
 /* Makes the game. The first time the brothers stand at the right of the turners, once they have passed at the
  * left. */
@@ -551,7 +551,7 @@ void border_jump_step(struct BorderJump *game)
     scroller_apply(game->view);
 }
 
-extern const u8 gBorderJumpScript[];
+extern const s16 gBorderJumpScript[];
 
 extern const struct MiniObjClass gClassBorderEmote[];
 
@@ -719,25 +719,25 @@ void border_jump_step_objs(struct BorderJump *game)
 }
 
 extern const u8 gHeapTagBorderEmote[];
-extern const u8 gBorderTurnerTalkScript[];
-extern const u8 gBorderMarioYesScript[];
-extern const u8 gBorderLuigiYesScript[];
-extern const u8 gBorderMarioNoScript[];
-extern const u8 gBorderLuigiNoScript[];
-extern const u8 gBorderMarioPracticeScript[];
-extern const u8 gBorderLuigiPracticeScript[];
+extern const s16 gBorderTurnerTalkScript[];
+extern const s16 gBorderMarioYesScript[];
+extern const s16 gBorderLuigiYesScript[];
+extern const s16 gBorderMarioNoScript[];
+extern const s16 gBorderLuigiNoScript[];
+extern const s16 gBorderMarioPracticeScript[];
+extern const s16 gBorderLuigiPracticeScript[];
 
-extern const u8 gBorderMarioToRopeFromRightScript[];
-extern const u8 gBorderLuigiToRopeFromRightScript[];
-extern const u8 gBorderMarioToRopeFromLeftScript[];
-extern const u8 gBorderLuigiToRopeFromLeftScript[];
-extern const u8 gBorderTurner0ToRopeScript[];
-extern const u8 gBorderTurner1ToRopeScript[];
+extern const s16 gBorderMarioToRopeFromRightScript[];
+extern const s16 gBorderLuigiToRopeFromRightScript[];
+extern const s16 gBorderMarioToRopeFromLeftScript[];
+extern const s16 gBorderLuigiToRopeFromLeftScript[];
+extern const s16 gBorderTurner0ToRopeScript[];
+extern const s16 gBorderTurner1ToRopeScript[];
 
-extern const u8 gBorderMarioLeaveRightScript[];
-extern const u8 gBorderLuigiLeaveRightScript[];
-extern const u8 gBorderMarioLeaveLeftScript[];
-extern const u8 gBorderLuigiLeaveLeftScript[];
+extern const s16 gBorderMarioLeaveRightScript[];
+extern const s16 gBorderLuigiLeaveRightScript[];
+extern const s16 gBorderMarioLeaveLeftScript[];
+extern const s16 gBorderLuigiLeaveLeftScript[];
 
 /* One of the turners says a text. */
 #define TURNER_SAYS(game, turner, text, spot, flags)                        \
@@ -1019,7 +1019,7 @@ void border_jump_menu(struct BorderJump *game)
 
 extern const s8 gBorderSectorFrames[];
 extern const u8 gBorderScoreRecords[];
-extern const u8 gBorderScoreRiseScript[];
+extern const s16 gBorderScoreRiseScript[];
 extern const void *const gBorderFireworksScripts[];
 
 extern const void *const gBorderTurner0Patterns[];
@@ -1041,28 +1041,28 @@ static inline void flagpole_show_score(struct BorderFlagpole *flagpole, u32 scor
     mini_obj_start_script(flagpole->score, gBorderScoreRiseScript);
 }
 
-extern const u8 gBorderTurner0ReadyScript[];
-extern const u8 gBorderTurner1ReadyScript[];
-extern const u8 gBorderFlagLowerScript[];
+extern const s16 gBorderTurner0ReadyScript[];
+extern const s16 gBorderTurner1ReadyScript[];
+extern const s16 gBorderFlagLowerScript[];
 
-extern const u8 gBorderTurner0Pattern1[];
-extern const u8 gBorderTurner1Pattern1[];
-extern const u8 gBorderFlagRiseSlowScript[];
-extern const u8 gBorderFlagRiseScript[];
+extern const s16 gBorderTurner0Pattern1[];
+extern const s16 gBorderTurner1Pattern1[];
+extern const s16 gBorderFlagRiseSlowScript[];
+extern const s16 gBorderFlagRiseScript[];
 
-extern const u8 gBorderMarioBackRightScript[];
-extern const u8 gBorderLuigiBackRightScript[];
-extern const u8 gBorderTurner0BackLeftScript[];
-extern const u8 gBorderTurner1BackLeftScript[];
-extern const u8 gBorderMarioBackLeftScript[];
-extern const u8 gBorderLuigiBackLeftScript[];
-extern const u8 gBorderTurner0BackRightScript[];
-extern const u8 gBorderTurner1BackRightScript[];
+extern const s16 gBorderMarioBackRightScript[];
+extern const s16 gBorderLuigiBackRightScript[];
+extern const s16 gBorderTurner0BackLeftScript[];
+extern const s16 gBorderTurner1BackLeftScript[];
+extern const s16 gBorderMarioBackLeftScript[];
+extern const s16 gBorderLuigiBackLeftScript[];
+extern const s16 gBorderTurner0BackRightScript[];
+extern const s16 gBorderTurner1BackRightScript[];
 
-extern const u8 gBorderLookUpScript[];
-extern const u8 gBorderPracticeRightScript[];
-extern const u8 gBorderPracticeLeftScript[];
-extern const u8 gBorderPracticeBothScript[];
+extern const s16 gBorderLookUpScript[];
+extern const s16 gBorderPracticeRightScript[];
+extern const s16 gBorderPracticeLeftScript[];
+extern const s16 gBorderPracticeBothScript[];
 
 /* The practice: Mario jumps, Luigi jumps, then each over the rope and both together, again and again until
  * they make it. */

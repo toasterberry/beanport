@@ -103,8 +103,8 @@ static inline struct MiniDrawTask *draw_task_init(struct MiniDrawTask *drawTask,
     return drawTask;
 }
 
-extern const u8 gBarrelLuigiTurnScript[];
-extern const u8 gBarrelMarioTurnScript[];
+extern const s16 gBarrelLuigiTurnScript[];
+extern const s16 gBarrelMarioTurnScript[];
 
 /* Walks back to the first line and turns to the board there. */
 #define BRO_GO_HOME(bro, homeX, homeY, direction, turnScript)                             \
@@ -327,8 +327,8 @@ void barrel_game_step(struct BarrelGame *game)
     scroller_apply(game->view);
 }
 
-extern const u8 gBarrelMarioPracticeScript[];
-extern const u8 gBarrelLuigiPracticeScript[];
+extern const s16 gBarrelMarioPracticeScript[];
+extern const s16 gBarrelLuigiPracticeScript[];
 
 /* The menu before a game: a timed game, leave, practice or the tutorial. */
 void barrel_game_menu(struct BarrelGame *game)
@@ -676,7 +676,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
 }
 
 extern const u8 gBarrelDeal[];
-extern const u8 gBarrelBinkRestScript[];
+extern const s16 gBarrelBinkRestScript[];
 
 /* A game: deals the board, then plays until the clock runs out, or without a clock until START or 32
    cleared lines. Afterwards the result, the best score, and back to the menu; the first win ends the

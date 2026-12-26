@@ -3,6 +3,7 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "platform/hardware.h"
+#include "platform/rom_data.h"
 
 /* The first quarter of a sine wave, 0x4000 = 1 */
 static const s16 sSineQuarter[65] = {
@@ -195,6 +196,9 @@ void lz77_uncomp_vram(const void *src, void *dst)
             *to++ = *from++;
         }
     }
+#ifdef BIG_ENDIAN_PORT
+    byte_order_unpacked(src, dst, end - (u8 *)dst);
+#endif
 }
 
 void huff_uncomp(const void *src, void *dst)
@@ -232,4 +236,7 @@ void huff_uncomp(const void *src, void *dst)
             }
         }
     }
+#ifdef BIG_ENDIAN_PORT
+    byte_order_unpacked(src, dst, end - (u8 *)dst);
+#endif
 }

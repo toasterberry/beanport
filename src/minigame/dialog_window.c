@@ -296,9 +296,9 @@ void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 
         for (j = 0; j < 8; j++)
         {
-            dst[2][i] |= ((gfx[1][j] >> (i * 4)) & 0xF) << (j * 4);
-            dst[3][i] |= ((gfx[1][j] >> (i * 4)) & 0xF) << ((7 - j) * 4);
-            dst[6][i] |= ((gfx[2][i] >> (j * 4)) & 0xF) << ((7 - j) * 4);
+            dst[2][i] |= PIXEL_WORD(((PIXEL_WORD(gfx[1][j]) >> (i * 4)) & 0xF) << (j * 4));
+            dst[3][i] |= PIXEL_WORD(((PIXEL_WORD(gfx[1][j]) >> (i * 4)) & 0xF) << ((7 - j) * 4));
+            dst[6][i] |= PIXEL_WORD(((PIXEL_WORD(gfx[2][i]) >> (j * 4)) & 0xF) << ((7 - j) * 4));
         }
     }
 

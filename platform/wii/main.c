@@ -69,11 +69,12 @@ static void watch(syswd_t alarm, void *unused)
  * Files
  * ========================================================================== */
 
-/* The upper block address translation register 6 of the data, which libogc leaves free: 16 MB */
-static void map_rom(bool writable)
+/* The upper block address translation register 6 of the data, which libogc leaves free: 16 MB, writable
+ * because some data is converted when it is used */
+static void map_rom(void)
 {
     u32 upper = ROM_ADDRESS | 0x7F << 2 | 3;
-    u32 lower = (ROM_AREA & 0x3FFFFFFF) | (writable ? 2 : 1);
+    u32 lower = (ROM_AREA & 0x3FFFFFFF) | 2;
 
     asm volatile("sync; isync; mtspr 572,%2; mtspr 573,%1; mtspr 572,%0; sync; isync" : : "r"(upper), "r"(lower), "r"(0));
 }
@@ -116,10 +117,9 @@ static void load_rom(void)
         fail("No ROM of Mario & Luigi - Superstar Saga (Europe) in " FOLDER);
 
     memcpy((void *)ROM_AREA, original, ROM_SIZE);
-    map_rom(true);
+    map_rom();
     if (!rom_data_convert((u8 *)ROM_ADDRESS, original, ROM_SIZE, work, (u8 *)ROM_AREA - work, &stats))
         fail("There is not enough memory.");
-    map_rom(false);
     SYS_Report("%u tables of %u bytes\n", stats.copies, stats.copiedBytes);
 }
 
