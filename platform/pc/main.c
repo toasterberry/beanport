@@ -18,6 +18,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
 #include "platform/sound.h"
@@ -173,11 +174,13 @@ static void handle_events(void)
     }
 }
 
-static void play_sound(void)
+static void play_sound(bool isHeard)
 {
     static s16 samples[SOUND_SAMPLES_MAX][2];
     int size = sound_render(samples) * sizeof(samples[0]);
 
+    if (!isHeard)
+        return;
     if (sSound != NULL)
         fwrite(samples, 1, size, sSound);
     if (sAudio != NULL && SDL_GetAudioStreamQueued(sAudio) <= size * 6)
@@ -191,7 +194,7 @@ static u32 show_frame(const u16 *pixels)
     gFrame++;
     if (sOutDir != NULL)
     {
-        if (sTestWidth != 0 && play_captures())
+        if (sTestWidth != 0 && pixels != NULL && play_captures())
         {
             char path[1100];
 
@@ -201,6 +204,8 @@ static u32 show_frame(const u16 *pixels)
         }
         return play_frame(pixels);
     }
+    if (pixels == NULL)
+        return controls_read();
 
     window_show(pixels);
 
@@ -218,10 +223,14 @@ static u32 show_frame(const u16 *pixels)
 
 void platform_frame(const u16 *pixels)
 {
+    u32 keys;
+
     if (sSaveChanged)
         write_save();
-    play_sound();
-    *(u16 *)(gHwIo + 0x130) = ~show_frame(pixels) & 0x3FF;
+    play_sound(pixels != NULL);
+    keys = show_frame(pixels);
+    gSkipHeld = (keys & KEY_SKIP) != 0;
+    *(u16 *)(gHwIo + 0x130) = ~keys & KEYS_GAME;
 }
 
 /* The console sleeps until L, R and Select are held. */
@@ -266,6 +275,7 @@ static void use_settings(void)
 
     settings_size(SETTING_VIEW, &width, &height);
     view_set_size(width, height);
+    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));

@@ -7,7 +7,7 @@
 #include "host.h"
 #include "platform/view.h"
 
-static const char *const sKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L"};
+static const char *const sKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "SKIP"};
 
 struct Event
 {
@@ -147,10 +147,10 @@ u32 play_frame(const u16 *pixels)
         more |= sEvents[i].frame > gFrame;
         if (sEvents[i].frame != gFrame)
             continue;
-        if (sEvents[i].keys < 0)
-            save_picture(pixels);
-        else
+        if (sEvents[i].keys >= 0)
             keys = sEvents[i].keys;
+        else if (pixels != NULL)
+            save_picture(pixels);
     }
 
     if (!more)

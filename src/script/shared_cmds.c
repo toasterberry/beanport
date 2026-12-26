@@ -23,6 +23,9 @@
 #include "system/session.h"
 #include "system/sound.h"
 #include "text/text_box_tiles.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 #include "text/text_layer.h"
 #include "text/text_system.h"
 
@@ -740,6 +743,9 @@ static inline void branch_if_keys(struct ScriptThread *thread, struct BranchIfKe
 /* The keys that are pressed or repeat. */
 u32 cmd_branch_if_keys_fired(void *ctx, struct ScriptThread *thread, struct BranchIfKeysCmd *cmd)
 {
+#ifdef PORT
+    cutscene_asks_keys();
+#endif
     branch_if_keys(thread, cmd, gSys.keys[0].fired);
     return 1;
 }
@@ -750,12 +756,18 @@ u32 cmd_branch_if_keys(void *ctx, struct ScriptThread *thread, struct BranchIfKe
 
     if ((s32)cmd->flags >> 1 == 0)
         held = gSys.keys[0].pressed;
+#ifdef PORT
+    cutscene_asks_keys();
+#endif
     branch_if_keys(thread, cmd, held);
     return 1;
 }
 
 u32 cmd_set_var_keys_fired(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
+#ifdef PORT
+    cutscene_asks_keys();
+#endif
     set_var(vars, thread->vars, NULL, NULL, cmd->var, gSys.keys[0].fired);
     return 1;
 }
@@ -771,6 +783,9 @@ u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCm
     else
         keys = 0;
 
+#ifdef PORT
+    cutscene_asks_keys();
+#endif
     set_var(vars, thread->vars, NULL, NULL, cmd->var, keys);
     return 1;
 }

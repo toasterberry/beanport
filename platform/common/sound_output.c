@@ -2,6 +2,7 @@
  * registers at most once per frame. */
 
 #include "global.h"
+#include "platform/cutscene.h"
 #include "platform/mario_bros.h"
 #include "platform/sound.h"
 #include "platform/system.h"
@@ -13,6 +14,7 @@
 #define FRAME_CYCLES 280896
 #define CYCLE_BITS   24 /* cycles in a second */
 #define NOISE_NARROW 8 /* 7 bits instead of 15 */
+#define FULL_VOLUME  512
 
 enum
 {
@@ -195,6 +197,27 @@ static u32 count_samples(void)
     return cycles >> CYCLE_BITS;
 }
 
+/* Silent while a cutscene is skipped */
+static void fade(s16 (*out)[2], u32 count)
+{
+    static u32 volume = FULL_VOLUME;
+    bool32 silent = cutscene_is_skipped();
+    u32 i;
+
+    if (!silent && volume == FULL_VOLUME)
+        return;
+
+    for (i = 0; i < count; i++)
+    {
+        if (silent && volume > 0)
+            volume--;
+        else if (!silent && volume < FULL_VOLUME)
+            volume++;
+        out[i][0] = out[i][0] * (s32)volume / FULL_VOLUME;
+        out[i][1] = out[i][1] * (s32)volume / FULL_VOLUME;
+    }
+}
+
 u32 sound_render(s16 (*out)[2])
 {
     static s32 mix[SOUND_SAMPLES_MAX][2];
@@ -293,5 +316,6 @@ u32 sound_render(s16 (*out)[2])
             out[i][side] = clamp_sample(sample + cgb);
         }
     }
+    fade(out, count);
     return count;
 }

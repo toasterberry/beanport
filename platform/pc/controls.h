@@ -13,7 +13,7 @@ void controls_write(FILE *file);
 
 void controls_handle_event(const SDL_Event *event);
 
-/* The keys of the GBA that are held, as in REG_KEYINPUT but 1 for pressed */
+/* The keys of the GBA that are held, as in REG_KEYINPUT but 1 for pressed, and KEY_SKIP */
 u32 controls_read(void);
 
 /* In every frame */

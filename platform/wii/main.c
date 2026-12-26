@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <wiiuse/wpad.h>
 
+#include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
 #include "platform/sound.h"
@@ -241,14 +242,15 @@ static void show(const u16 *pixels)
 static u32 read_keys(void)
 {
     static const u16 gamecube[KEY_COUNT] = {PAD_BUTTON_A,    PAD_BUTTON_B,  PAD_TRIGGER_Z,   PAD_BUTTON_START, PAD_BUTTON_RIGHT,
-                                            PAD_BUTTON_LEFT, PAD_BUTTON_UP, PAD_BUTTON_DOWN, PAD_TRIGGER_R,    PAD_TRIGGER_L};
-    /* held sideways */
+                                            PAD_BUTTON_LEFT, PAD_BUTTON_UP, PAD_BUTTON_DOWN, PAD_TRIGGER_R,    PAD_TRIGGER_L,
+                                            PAD_BUTTON_X};
+    /* held sideways; it has no button left for skipping */
     static const u32 remote[KEY_COUNT] = {WPAD_BUTTON_2,  WPAD_BUTTON_1,     WPAD_BUTTON_MINUS, WPAD_BUTTON_PLUS, WPAD_BUTTON_DOWN,
                                           WPAD_BUTTON_UP, WPAD_BUTTON_RIGHT, WPAD_BUTTON_LEFT,  WPAD_BUTTON_A,    WPAD_BUTTON_B};
     static const u32 classic[KEY_COUNT] = {
         WPAD_CLASSIC_BUTTON_A,    WPAD_CLASSIC_BUTTON_B,    WPAD_CLASSIC_BUTTON_MINUS, WPAD_CLASSIC_BUTTON_PLUS,
         WPAD_CLASSIC_BUTTON_RIGHT, WPAD_CLASSIC_BUTTON_LEFT, WPAD_CLASSIC_BUTTON_UP,    WPAD_CLASSIC_BUTTON_DOWN,
-        WPAD_CLASSIC_BUTTON_FULL_R, WPAD_CLASSIC_BUTTON_FULL_L};
+        WPAD_CLASSIC_BUTTON_FULL_R, WPAD_CLASSIC_BUTTON_FULL_L, WPAD_CLASSIC_BUTTON_X};
     u32 keys = 0;
     u32 held;
     int i;
@@ -272,20 +274,24 @@ static u32 show_frame(const u16 *pixels)
     if (sPlays)
         return play_frame(pixels);
 
-    show(pixels);
+    if (pixels != NULL)
+        show(pixels);
     return read_keys();
 }
 
 void platform_frame(const u16 *pixels)
 {
     static s16 samples[SOUND_OUTPUT_SAMPLES][2];
+    u32 keys;
 
     if (sSaveChanged)
         write_save();
     sound_render(samples);
-    if (!sPlays)
+    if (!sPlays && pixels != NULL)
         sound_play(samples);
-    *(u16 *)(gHwIo + 0x130) = ~show_frame(pixels) & 0x3FF;
+    keys = show_frame(pixels);
+    gSkipHeld = (keys & KEY_SKIP) != 0;
+    *(u16 *)(gHwIo + 0x130) = ~keys & KEYS_GAME;
 }
 
 void platform_stop(void)

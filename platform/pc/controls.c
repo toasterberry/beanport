@@ -29,11 +29,11 @@ struct PadName
     struct PadInput input;
 };
 
-/* In the order of REG_KEYINPUT */
-static const char *const sKeyNames[KEY_COUNT] = {"a", "b", "select", "start", "right", "left", "up", "down", "r", "l"};
+/* In the order of REG_KEYINPUT, then the one that skips cutscenes */
+static const char *const sKeyNames[KEY_COUNT] = {"a", "b", "select", "start", "right", "left", "up", "down", "r", "l", "skip"};
 
 static const char *const sStandardKeys[KEY_COUNT] = {
-    "X", "Z", "Backspace", "Return", "Right", "Left", "Up", "Down", "S", "A",
+    "X", "Z", "Backspace", "Return", "Right", "Left", "Up", "Down", "S", "A", "Tab",
 };
 static const char *const sStandardPad[KEY_COUNT] = {
     "east",
@@ -46,6 +46,7 @@ static const char *const sStandardPad[KEY_COUNT] = {
     "dpad-down or stick-down",
     "right-shoulder or right-trigger",
     "left-shoulder or left-trigger",
+    "west",
 };
 
 static const struct PadName sPadNames[] = {

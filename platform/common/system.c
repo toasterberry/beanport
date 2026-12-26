@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "platform/cutscene.h"
 #include "platform/draw_routines.h"
 #include "platform/mario_bros.h"
 #include "platform/rom_data.h"
@@ -65,6 +66,7 @@ static void end_line(void)
 /* Shows the picture up to the next VBlank. The rest of the program then runs as if at the end of it. */
 static void run_frame(void)
 {
+    bool32 shows = cutscene_next_frame();
     u32 line;
 
     REG_DISPSTAT &= ~DISPSTAT_VBLANK_FLAG;
@@ -72,12 +74,14 @@ static void run_frame(void)
     for (line = 0; line < SCREEN_HEIGHT; line++)
     {
         start_line(line);
-        video_draw_line(line, sPixels);
+        if (shows)
+            video_draw_line(line, sPixels);
         end_line();
     }
 
-    video_end_picture(sPixels);
-    platform_frame(sPixels);
+    if (shows)
+        video_end_picture(sPixels);
+    platform_frame(shows ? sPixels : NULL);
 
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
     start_line(SCREEN_HEIGHT);

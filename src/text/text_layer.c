@@ -21,6 +21,9 @@
 #include "text/text_layer.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 
 /* What the text cursor looks like (TextCursor.kind) */
 #define TEXT_CURSOR_ARROW 0 /* there is more text */
@@ -355,6 +358,9 @@ u16 text_layer_update(struct TextLayer *layer)
     u8 soundMode;
     u32 textHeight;
     u32 sound;
+#ifdef PORT
+    bool8 isExtra;
+#endif
 
     if (layer->state->openBoxes == 0)
         return 0;
@@ -441,7 +447,11 @@ u16 text_layer_update(struct TextLayer *layer)
                 gTextCursor->count = 0;
             }
         }
+#ifdef PORT
+        else if ((gTextCursor->nextKeys & gSys.keys[0].pressed) || cutscene_is_skipped())
+#else
         else if (gTextCursor->nextKeys & gSys.keys[0].pressed)
+#endif
         {
             layer->state->waitsForKey = 0;
             layer->state->cursorOff = 1;
@@ -462,6 +472,13 @@ u16 text_layer_update(struct TextLayer *layer)
 
     if (!layer->state->skip)
         idle = layer->state->frame != 1;
+#ifdef PORT
+    isExtra = idle && gTextSpeed != TEXT_SPEED_ORIGINAL; /* pauses in the text keep their length */
+    if (isExtra)
+        idle = 0;
+    if (gTextSpeed == TEXT_SPEED_INSTANT)
+        layer->state->skip = 1;
+#endif
     for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
         if (TEXT_BOX_IS_CLOSED(layer->state->openBoxes, i))
@@ -506,7 +523,10 @@ u16 text_layer_update(struct TextLayer *layer)
         {
             text_box_draw_pointer(layer, box, i);
             box->soundMode = TEXT_SOUND_STOP;
-            box->waitFrames--;
+#ifdef PORT
+            if (!isExtra)
+#endif
+                box->waitFrames--;
             drawn |= 1 << i;
             continue;
         }

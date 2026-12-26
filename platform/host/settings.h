@@ -17,6 +17,7 @@ enum Setting
     SETTING_COLOURS,             /* enum Colours */
     SETTING_FILTER,              /* enum Filter */
     SETTING_WINDOW,              /* enum WindowKind */
+    SETTING_TEXT_SPEED,          /* enum TextSpeed */
     SETTING_COUNT
 };
 

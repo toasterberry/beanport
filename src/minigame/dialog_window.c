@@ -5,6 +5,7 @@
 
 #include "global.h"
 #ifdef PORT
+#include "platform/cutscene.h"
 #include "platform/draw_routines.h"
 #endif
 #include "agb/libagbsyscall.h"
@@ -602,6 +603,13 @@ u32 dialog_step(struct DialogWindow *win)
 
                 if (input->pressed & A_BUTTON)
                     win->state = DIALOG_FAST;
+#ifdef PORT
+                if (gTextSpeed == TEXT_SPEED_INSTANT)
+                {
+                    win->state = DIALOG_FAST;
+                    continue;
+                }
+#endif
 
                 if (win->soundOn == 0)
                 {
@@ -610,6 +618,10 @@ u32 dialog_step(struct DialogWindow *win)
                 }
 
                 win->wait = 1;
+#ifdef PORT
+                if (gTextSpeed == TEXT_SPEED_FAST)
+                    win->wait = 0;
+#endif
                 return DIALOG_BUSY;
 
             case DLG_PAGE:

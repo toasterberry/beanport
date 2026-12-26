@@ -27,6 +27,9 @@
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
 #include "text/text_system.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 
 extern const u8 gHeapTagFieldEmotes[];
 extern const struct TaskDesc gFieldScriptClass;
@@ -171,6 +174,9 @@ void field_script_update(struct FieldScript *script)
         gFieldText->state->openBoxes = text_layer_update(gFieldText);
         text_layer_scroll_step(gFieldText);
     }
+#ifdef PORT
+    cutscene_field_ran();
+#endif
 }
 
 /* Shows text in a window that is centred on the screen at height y and as wide as the text, or as `width`

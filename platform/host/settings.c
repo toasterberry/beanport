@@ -23,6 +23,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_COLOURS] = {"colours", {"tv", "handheld", "lcd"}, 0, 1},
     [SETTING_FILTER] = {"filter", {"none", "crt"}, 0, 0},
     [SETTING_WINDOW] = {"window", {"normal", "fullscreen"}, 0, 0},
+    [SETTING_TEXT_SPEED] = {"text_speed", {"original", "fast", "instant"}, 0, 0},
 };
 
 static u8 sValues[SETTING_COUNT];
