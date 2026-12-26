@@ -543,9 +543,13 @@ static void find_pointers(struct RomTable *table)
     }
 }
 
+/* From an address to where the converted data goes */
+static uptr sShift;
+static bool32 sToGba;
+
 static void convert_bitfield(u32 address, const struct RomField *field)
 {
-    u8 *memory = (u8 *)(uptr)address;
+    u8 *memory = (u8 *)(address + sShift);
     const u8 *original = sOriginal + (address - ROM_ADDRESS);
     u32 i;
 
@@ -554,16 +558,25 @@ static void convert_bitfield(u32 address, const struct RomField *field)
         u32 from = field->offset + i;
         u32 to = field->portOffset + field->bits - 1 - i;
         u32 mask = 0x80 >> (to % 8);
+        bool32 set;
 
-        if (original[from / 8] >> (from % 8) & 1)
+        if (sToGba)
+        {
+            set = original[to / 8] & mask;
+            to = from;
+            mask = 1 << (to % 8);
+        }
+        else
+        {
+            set = original[from / 8] >> (from % 8) & 1;
+        }
+
+        if (set)
             memory[to / 8] |= mask;
         else
             memory[to / 8] &= ~mask;
     }
 }
-
-/* From an address to where the converted data goes */
-static uptr sShift;
 
 static void convert_in_place(u32 address, u32 number)
 {
@@ -614,6 +627,17 @@ void rom_data_convert_as(void *to, u32 address, u32 type)
             ((u8 *)to)[i] = sOriginal[address - ROM_ADDRESS + i];
     convert_in_place(address, type);
     sShift = 0;
+}
+
+void rom_data_convert_image(void *to, const void *from, u32 type, bool32 toGba)
+{
+    const u8 *original = sOriginal;
+
+    sOriginal = from;
+    sToGba = toGba;
+    rom_data_convert_as(to, ROM_ADDRESS, type);
+    sToGba = FALSE;
+    sOriginal = original;
 }
 
 void rom_data_swap(u32 address, u32 count)

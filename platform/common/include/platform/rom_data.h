@@ -95,6 +95,12 @@ u32 rom_data_symbol_size(u32 address);
 void rom_data_convert_as(void *to, u32 address, u32 type);
 void rom_data_swap(u32 address, u32 count);
 
+/* The same for data that is not in the ROM and has no pointers, in both directions */
+void rom_data_convert_image(void *to, const void *from, u32 type, bool32 toGba);
+
+/* The contents of the EEPROM: a save file is the same on every machine. */
+void save_convert(u8 *to, const u8 *from, bool32 toGba);
+
 /* When a script has set the behaviour of an enemy */
 struct FieldObjAi;
 void enemy_params_convert(struct FieldObjAi *ai);

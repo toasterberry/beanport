@@ -68,8 +68,8 @@ u16 eeprom_read_block(u16 idx, u16 *dst)
     if (idx >= gEepromType->blocks)
         return 0x80FF;
 
-    for (i = 0; i < 4; i++)
-        dst[3 - i] = block[i * 2] << 8 | block[i * 2 + 1];
+    for (i = 0; i < 8; i++)
+        ((u8 *)dst)[7 - i] = block[i];
     return 0;
 }
 
@@ -81,11 +81,8 @@ u16 eeprom_write_block(u16 idx, u16 *src, u8 wait)
     if (idx >= gEepromType->blocks)
         return 0x80FF;
 
-    for (i = 0; i < 4; i++)
-    {
-        block[i * 2] = src[3 - i] >> 8;
-        block[i * 2 + 1] = src[3 - i];
-    }
+    for (i = 0; i < 8; i++)
+        block[i] = ((u8 *)src)[7 - i];
     platform_save(gHwEeprom, EEPROM_SIZE);
     return 0;
 }

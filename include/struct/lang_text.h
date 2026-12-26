@@ -13,7 +13,10 @@ struct LangText
 extern const u8 gText[];
 
 /* The text of a language from a list that lies in the ROM, such as those of the scripts */
-#ifdef PORT
+#ifdef BIG_ENDIAN_PORT
+extern u32 rom_data_read_word(u32 address);
+#define ROM_TEXT(list, lang) ((u8 *)rom_data_read_word((u32)(list) + (lang) * 4))
+#elif defined(PORT)
 #define ROM_TEXT(list, lang) ((u8 *)(uptr)((const u32 *)(list))[lang])
 #else
 #define ROM_TEXT(list, lang) (list)[lang]

@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <tuxedo/ppc/exception.h>
+#include <tuxedo/thread.h>
 #include <unistd.h>
 #include <wiiuse/wpad.h>
 
@@ -52,6 +53,16 @@ static void report_crash(unsigned exception, PPCContext *context)
         SYS_Report(" %08x", (u32)frame[1]);
     SYS_Report("\n");
     sPanic(exception, context);
+}
+
+/* When a frame takes seconds while it plays from a file, it hangs. */
+static void watch(syswd_t alarm, void *unused)
+{
+    static u32 last;
+
+    if (last == gFrame)
+        report_crash(0, &KThreadGetSelf()->ctx);
+    last = gFrame;
 }
 
 /* ==========================================================================
@@ -112,16 +123,35 @@ static void load_rom(void)
     SYS_Report("%u tables of %u bytes\n", stats.copies, stats.copiedBytes);
 }
 
+/* The bytes of each block of the EEPROM are the other way round (src/agb/eeprom.c). */
+static void reverse_blocks(u8 *data)
+{
+    u32 i;
+
+    for (i = 0; i < EEPROM_SIZE; i++)
+        if (i % 8 < 4)
+        {
+            u8 other = data[i ^ 7];
+
+            data[i ^ 7] = data[i];
+            data[i] = other;
+        }
+}
+
 static void load_save(void)
 {
     FILE *file = fopen(FOLDER "/mlss.sav", "rb");
+    u8 saved[EEPROM_SIZE];
 
-    memset(gHwEeprom, 0xFF, EEPROM_SIZE);
+    memset(saved, 0xFF, EEPROM_SIZE);
     if (file != NULL)
     {
-        fread(gHwEeprom, 1, EEPROM_SIZE, file);
+        fread(saved, 1, EEPROM_SIZE, file);
         fclose(file);
     }
+    reverse_blocks(saved);
+    save_convert(gHwEeprom, saved, false);
+    reverse_blocks(gHwEeprom);
 }
 
 void platform_save(const u8 *data, u32 size)
@@ -132,13 +162,19 @@ void platform_save(const u8 *data, u32 size)
 static void write_save(void)
 {
     FILE *file = fopen(FOLDER "/mlss.new", "wb");
+    static u8 game[EEPROM_SIZE];
+    static u8 saved[EEPROM_SIZE];
     bool written;
 
     sSaveChanged = false;
     if (file == NULL)
         return;
 
-    written = fwrite(gHwEeprom, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
+    memcpy(game, gHwEeprom, EEPROM_SIZE);
+    reverse_blocks(game);
+    save_convert(saved, game, true);
+    reverse_blocks(saved);
+    written = fwrite(saved, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
     if (fclose(file) == 0 && written)
     {
         remove(FOLDER "/mlss.sav");
@@ -272,6 +308,14 @@ int main(void)
     sPlays = play_load(FOLDER "/play.txt", FOLDER "/out");
     load_rom();
     load_save();
+    if (sPlays)
+    {
+        const struct timespec period = {4, 0};
+        syswd_t alarm;
+
+        SYS_CreateAlarm(&alarm);
+        SYS_SetPeriodicAlarm(alarm, &period, &period, watch, NULL);
+    }
     system_run();
     return 0;
 }

@@ -11,6 +11,7 @@
 #include "menu/file_select.h"
 #include "struct/area_entry.h"
 #include "struct/cart_obj.h"
+#include "struct/save_file.h"
 
 #define PACKED_MAX 96
 
@@ -61,6 +62,10 @@ extern const u8 gTitlePromptSprites[];
 extern const u8 gTitleSkyMap[];
 extern const u8 gTitleSprites[];
 extern u8 *gCreditsEndMaps[];
+
+/* All battle effects; several symbols start in it. */
+extern const s16 gEffectScriptTable[];
+#define EFFECT_SCRIPTS_SIZE 0x602A
 
 extern const u32 gBattleBgMetatileSets[];
 extern const u32 gBattleBgPalettes[];
@@ -137,6 +142,38 @@ static u32 sPackedCount;
 static void swap_numbers(const void *data, u32 size)
 {
     rom_data_swap((u32)(uptr)data, size / 2);
+}
+
+/* The places of bitfields differ, so a checksum has to be made again. A wrong one stays wrong. */
+static void convert_sum(u8 *to, const u8 *from, u32 sumAt, u32 start, u32 end)
+{
+    u8 before = 0;
+    u8 after = 0;
+    u32 i;
+
+    for (i = start; i < end; i++)
+    {
+        before += from[i];
+        after += to[i];
+    }
+    to[sumAt] = from[sumAt] - before + after;
+}
+
+void save_convert(u8 *to, const u8 *from, bool32 toGba)
+{
+    extern const u32 gRomTypeOf_SaveFile;
+    u32 opts = OFFSET_OF(struct SaveFile, opts);
+    u32 i;
+
+    rom_data_convert_image(to, from, gRomTypeOf_SaveFile, toGba);
+    convert_sum(to, from, opts + OFFSET_OF(struct SaveOpts, sum), opts, opts + OFFSET_OF(struct SaveOpts, sum));
+    for (i = 0; i < 3; i++)
+    {
+        u32 slot = OFFSET_OF(struct SaveFile, slots) + i * sizeof(struct SaveSlot);
+
+        convert_sum(to, from, slot + OFFSET_OF(struct SaveSlot, sum), slot + OFFSET_OF(struct SaveSlot, data),
+                    slot + OFFSET_OF(struct SaveSlot, tail));
+    }
 }
 
 static u32 entry_count(const void *archive)
@@ -316,6 +353,7 @@ void byte_order_convert(void)
     swap_pictures();
     swap_tones();
     swap_room_sprites();
+    swap_numbers(gEffectScriptTable, EFFECT_SCRIPTS_SIZE);
     add_cart_levels(gCartLevels);
     add_cart_levels(gOldCartLevels);
 }
