@@ -30,6 +30,16 @@ struct OamNode
 #define PLACE_OAM_NODE(node, left, top)
 #endif
 
+/* Whether something at (x, y) is too far away to be seen, if it reaches `margin` pixels at most */
+#ifdef PORT
+#define TOO_FAR_OUT(x, y, margin)                                                                              \
+    (OFF_GBA_SCREEN(x, y, margin) && !view_contains((x) - (margin), (y) - (margin), (margin) * 2, (margin) * 2))
+#else
+#define TOO_FAR_OUT(x, y, margin) OFF_GBA_SCREEN(x, y, margin)
+#endif
+#define OFF_GBA_SCREEN(x, y, margin) \
+    ((x) < -(margin) || (y) < -(margin) || (x) > SCREEN_WIDTH + (margin) || (y) > SCREEN_HEIGHT + (margin))
+
 /* The OAM priority within OamNode.key */
 #define OAM_KEY_PRIORITY(n) ((u32)(n) << 30)
 

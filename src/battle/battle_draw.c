@@ -21,6 +21,9 @@
 #include "system/ram_routines.h"
 #include "text/get_font.h"
 #include "text/text_printer.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 static inline void sprite_update_part(struct Sprite *sprite, s32 action, u32 frame, s32 flip, s32 hold,
                                       s32 animSpeed)
@@ -483,7 +486,11 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 
     w = gObjWidths[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
     h = gObjHeights[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
+#ifdef PORT
+    if (!view_contains(x, y, w, h))
+#else
     if (x < -w || x >= SCREEN_WIDTH || y < -h || y >= SCREEN_HEIGHT)
+#endif
     {
         node->attr3 = 1;
         return;
@@ -493,6 +500,7 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
     node->attr1 = (x & xMask) | OAM_WITHOUT_X(node->attr1);
     yMask = OAM_Y(-1);
     node->attr0 = (y & yMask) | OAM_WITHOUT_Y(node->attr0);
+    PLACE_OAM_NODE(node, x, y);
 }
 
 /* The last column of a character, its width - 1: a font begins with four bits for each */

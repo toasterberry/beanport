@@ -36,6 +36,9 @@
 #include "system/heap.h"
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* How an enemy that is down shakes: x, y and the last frame for this offset; -1 as the frame ends the
  * table */
@@ -1328,7 +1331,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     u16 *row;
     u16 coord;
 
-    if (!EXISTS(cursor->node) || x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
+    if (!EXISTS(cursor->node) || TOO_FAR_OUT(x, y, 64))
         return;
 
     row = gWorkBuf->oamRows[0];
@@ -1339,6 +1342,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
         {
             union OamCursor oam = *cursor;
 
+            PLACE_OAM_NODE(oam.node, (s16)row[2] + x, (s16)row[0] + y);
             coord = OAM_Y(*row++ + y);
             oam.attrs[0] = coord | *row++ | attr0;
             coord = OAM_X(*row++ + x);
@@ -1361,6 +1365,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
             coord = OAM_Y(*row++ + y);
             affine = *row & OAM_AFFINE_ON;
             oam.attrs = attrs;
+            PLACE_OAM_NODE(oam.node, x - (s16)row[1], y + (s16)row[-1]);
 
             if (affine)
             {
@@ -1384,11 +1389,18 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     }
 }
 
+#ifdef PORT
+#define PLACE_ENTRY(entry, x, y) view_place_entry(entry, x, y)
+#else
+#define PLACE_ENTRY(entry, x, y)
+#endif
+
 /* Puts one piece of a shadow at (x, y) into the list `out` and goes on to the next one: a piece is five
  * numbers, y, the rest of attribute 0, x, the rest of attribute 1, attribute 2. */
 #define SHADOW_PIECE_PUT(out, piece, x, y)   \
     {                                        \
         u16 place = OAM_Y((piece)[0] + (y)); \
+        PLACE_ENTRY(out, (s16)(piece)[2] + (x), (s16)(piece)[0] + (y)); \
                                              \
         (out)[0] = place | (piece)[1];       \
         place = OAM_X((piece)[2] + (x));     \
@@ -1452,11 +1464,8 @@ u16 *shadows_draw(u16 *oam)
                 screenZ = 0;
 
                 battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
-                if (screenX < -64 || screenY < -64 || screenX > SCREEN_WIDTH + 64 ||
-                    screenY > SCREEN_HEIGHT + 64)
-                {
+                if (TOO_FAR_OUT(screenX, screenY, 64))
                     continue;
-                }
 
                 src = gWorld->shadows[obj->showFlags.shadow];
                 left = *src++;
@@ -1475,7 +1484,7 @@ u16 *shadows_draw(u16 *oam)
         entryY = TO_PIXELS(obj->baseY);
         entryZ = 0;
         battle_map_world_to_screen(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
-        if (entryX < -64 || entryY < -64 || entryX > SCREEN_WIDTH + 64 || entryY > SCREEN_HEIGHT + 64)
+        if (TOO_FAR_OUT(entryX, entryY, 64))
             continue;
 
         frame = gWorld->shadows[obj->showFlags.shadow];
@@ -1502,6 +1511,7 @@ u16 *shadows_draw(u16 *oam)
 
         if (quadCount == 1)
         {
+            PLACE_ENTRY(out, (s16)frame[2] + entryX, (s16)frame[0] + entryY);
             out[0] = OAM_Y(frame[0] + entryY) | frame[1] | OAM_AFFINE_ON;
             out[1] = OAM_X(frame[2] + entryX) | frame[3] | (level << 9);
             out[2] = frame[4];
@@ -1518,6 +1528,7 @@ u16 *shadows_draw(u16 *oam)
                 if (offX != 0)
                     offX = DIV(offX << 8, scale);
 
+                PLACE_ENTRY(out, entryX + offX, entryY + offY);
                 out[0] = ((entryY + offY) & 0xFF) | frame[1] | OAM_AFFINE_ON;
                 out[1] = OAM_X(entryX + offX) | frame[3] | (level << 9);
                 out[2] = frame[4];

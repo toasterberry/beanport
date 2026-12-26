@@ -12,6 +12,9 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* The task that uncovers the screen: squares cover it and turn away, one diagonal after the other
  * (cell_grid_step). */
@@ -278,7 +281,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         pos[1] += TO_PIXELS(model->y);
         pos[2] = TO_PIXELS(model->z);
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
-        if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
+        if (TOO_FAR_OUT(pos[0], pos[1], 32))
             continue;
 
         AFFINE_PARAM(pa, acY << 13, area);
@@ -324,6 +327,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         attr2 += 16;
         oam->key = MODEL_DRAW_KEY(pos[2]);
         oam->attr3 = 0;
+        PLACE_OAM_NODE(oam, pos[0], pos[1]);
         oam = oam->next;
     }
 
@@ -465,7 +469,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         pos[1] += TO_PIXELS(model->y + FIXED(0.5));
         pos[2] = TO_PIXELS(model->z + FIXED(0.5));
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
-        if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
+        if (TOO_FAR_OUT(pos[0], pos[1], 16))
             continue;
 
         AFFINE_PARAM(pa, acY << 12, area);
@@ -480,6 +484,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         oam->attr2 = attr2 | face->tile;
         oam->key = MODEL_DRAW_KEY(pos[2]);
         oam->attr3 = 0;
+        PLACE_OAM_NODE(oam, pos[0], pos[1]);
         oam = oam->next;
     }
 

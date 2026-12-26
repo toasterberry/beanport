@@ -11,6 +11,9 @@
 #include "struct/vec.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
  * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
@@ -364,7 +367,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             y = (by + cy) / 2 - PIXELS(face->half);
             x = DIV((x + pos.x - PIXELS(120)) * 256, pos.z) + 120;
             y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 80;
-            if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
+            if (TOO_FAR_OUT(x, y, 32))
                 continue;
 
             sizeInDepth = face->half * pos.z / 16;
@@ -385,6 +388,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             oam->attr2 = OAM_PALETTE(pal) | face->tile;
             oam->key = (pos.z + (a->z + b->z + c->z) / 2) >> 8;
             oam->attr3 = 0;
+            PLACE_OAM_NODE(oam, x, y);
             oam = oam->next;
         }
     }

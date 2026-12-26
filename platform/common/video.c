@@ -66,6 +66,15 @@ static struct AffineBg sAffine[2];
 static u16 sBgLine[4][VIEW_WIDTH_MAX];
 static struct ObjPixel sObjLine[VIEW_WIDTH_MAX];
 
+#define CORNER_SIZE 3
+
+/* What hangs on the edges of the GBA's screen in a line: up to left, from right on */
+struct WindowEnds
+{
+    u8 left;
+    u8 right;
+};
+
 static s32 sign_extend(u32 value, u32 bits)
 {
     return (s32)(value << (32 - bits)) >> (32 - bits);
@@ -143,7 +152,7 @@ static s32 place_on_layer(s32 at, const struct ViewRange *range, bool32 isMask)
 /* A layer of the room, from its map instead of the part that is in VRAM */
 static void draw_map_layer(u32 bg, u32 row, u16 *out)
 {
-    const struct ViewLayer *layer = &gViewShown.layers[bg - 1];
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
     u32 cnt = IO(IO_BGCNT + bg * 2);
     s32 startX = layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->scrollX, 9);
     s32 y = row + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
@@ -515,27 +524,82 @@ static void clear_pixels(u16 *pixels, s32 from, s32 to, u16 value)
         pixels[from] = value;
 }
 
-/* The part of a row that shows anything: the room or, without one, the GBA's screen */
+/* Moves the ends of a row of the GBA's screen, up to leftEnd and from rightStart on, to the edges of the view */
+static void move_ends_out(u16 *pixels, s32 left, s32 leftEnd, s32 rightStart)
+{
+    s32 end = left + SCREEN_WIDTH;
+    s32 i;
+
+    if (leftEnd == end)
+    {
+        clear_pixels(pixels, 0, left, pixels[left]);
+        clear_pixels(pixels, end, gViewWidth, pixels[end - 1]);
+        return;
+    }
+
+    for (i = left; i < leftEnd; i++)
+        pixels[i - left] = pixels[i];
+    clear_pixels(pixels, leftEnd - left > left ? leftEnd - left : left, leftEnd, CLEAR);
+
+    for (i = end - 1; i >= rightStart; i--)
+        pixels[i + gViewWidth - end] = pixels[i];
+    i = gViewWidth - end + rightStart;
+    clear_pixels(pixels, rightStart, i < end ? i : end, CLEAR);
+}
+
+/* The windows in a battle, BG2 with the text on BG3, hang on the edge of the screen: they go to the edge of the
+ * view. The rows of a round corner don't reach the edge; they follow the rows next to them in the last frame. */
+static void move_windows_out(u32 shown, s32 line, s32 left)
+{
+    static struct WindowEnds lastEnds[SCREEN_HEIGHT];
+    static struct WindowEnds ends[SCREEN_HEIGHT];
+    s32 leftEnd = 0;
+    s32 rightStart = SCREEN_WIDTH;
+    s32 near;
+    s32 x;
+    u32 bg;
+
+#define HAS_WINDOW(x)                                         \
+    ((shown >> 2 & 1 && sBgLine[2][left + (x)] != CLEAR) ||   \
+     (shown >> 3 & 1 && sBgLine[3][left + (x)] != CLEAR))
+
+    while (leftEnd < SCREEN_WIDTH && HAS_WINDOW(leftEnd))
+        leftEnd++;
+    while (rightStart > leftEnd && HAS_WINDOW(rightStart - 1))
+        rightStart--;
+
+    if (line == 0)
+        for (x = 0; x < SCREEN_HEIGHT; x++)
+            lastEnds[x] = ends[x];
+    ends[line].left = leftEnd;
+    ends[line].right = rightStart;
+
+    if (leftEnd < SCREEN_WIDTH)
+    {
+        for (near = line - CORNER_SIZE; near <= line + CORNER_SIZE; near++)
+        {
+            if (near < 0 || near >= SCREEN_HEIGHT || lastEnds[near].left == SCREEN_WIDTH)
+                continue;
+            if (ends[line].left == 0 && lastEnds[near].left > leftEnd)
+                leftEnd = lastEnds[near].left;
+            if (ends[line].right == SCREEN_WIDTH && lastEnds[near].right != 0 && lastEnds[near].right < rightStart)
+                rightStart = lastEnds[near].right;
+        }
+    }
+
+    for (bg = 2; bg < 4; bg++)
+        if (shown >> bg & 1)
+            move_ends_out(sBgLine[bg], left, left + leftEnd, left + rightStart);
+}
+
+/* The part of a row that shows anything */
 static void find_content(u32 row, s32 *from, s32 *to)
 {
     const struct View *view = &gViewShown;
     s32 y = row;
 
-    if (view->showsMap)
-    {
-        const struct ViewLayer *layer = &view->layers[2];
-
-        *from = layer->originX < 0 ? -layer->originX : 0;
-        *to = layer->x.size - layer->originX < (s32)gViewWidth ? layer->x.size - layer->originX : gViewWidth;
-        y += layer->originY;
-        if (y < 0 || y >= layer->y.size)
-            *to = *from;
-    }
-    else
-    {
-        *from = view->left;
-        *to = y >= view->top && y < view->top + SCREEN_HEIGHT ? view->left + SCREEN_WIDTH : view->left;
-    }
+    *from = view->contentLeft;
+    *to = y >= view->contentTop && y < view->contentBottom ? view->contentRight : view->contentLeft;
 }
 
 static void draw_sprites(u32 row, u32 dispcnt)
@@ -552,19 +616,15 @@ static void draw_sprites(u32 row, u32 dispcnt)
     {
         const u16 *attrs = (const u16 *)gHwOam + i * 4;
         const struct ViewSprite *place = i >= first && i < first + count ? &places[i - first] : NULL;
-        struct ViewSprite corner;
+        struct ViewSprite other;
 
         if (i >= OAM_ENTRIES)
             attrs = place->attrs;
         else if (place != NULL && (attrs[0] != place->attrs[0] || attrs[1] != place->attrs[1]))
             place = NULL;
 
-        if (gViewShown.showsMap && i < OAM_ENTRIES && view_shown_is_anchored(i))
-        {
-            corner.x = sign_extend(attrs[1], 9) + gViewShown.cornerX - SCREEN_WIDTH;
-            corner.y = sign_extend(attrs[0], 8) + gViewShown.cornerY;
-            place = &corner;
-        }
+        if (gViewShown.showsMap && place == NULL && view_shown_place(i, &other))
+            place = &other;
         draw_obj(attrs, place, row, dispcnt);
     }
 }
@@ -572,7 +632,9 @@ static void draw_sprites(u32 row, u32 dispcnt)
 /* Whether the registers still show the layers of the room where the game puts them */
 static bool32 is_map_layer(u32 bg)
 {
-    return gViewShown.showsMap && bg != 0 && (IO(IO_BGCNT + bg * 2) >> 8 & 31) == (bg - 1) * 2;
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
+
+    return gViewShown.showsMap && layer->isMap && (IO(IO_BGCNT + bg * 2) >> 8 & 31) == layer->screenBase;
 }
 
 static void draw_row(u32 row, u16 *pixels)
@@ -621,6 +683,9 @@ static void draw_row(u32 row, u16 *pixels)
             else
                 draw_affine_bg(bg, mode, line, sBgLine[bg] + view->left);
         }
+
+        if (view->isBattle && mode == 0 && line >= 0 && line < SCREEN_HEIGHT)
+            move_windows_out(shown, line, view->left);
 
         for (i = 0; i < gViewWidth; i++)
         {

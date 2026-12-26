@@ -9,8 +9,9 @@
 #define VIEW_WIDTH_MAX  640
 #define VIEW_HEIGHT_MAX 360
 
-#define VIEW_LAYERS 3 /* enum MapLayer */
+#define VIEW_LAYERS 4 /* BG0 to BG3 */
 
+struct BattleMap;
 struct FieldMap;
 struct OamNode;
 struct OamSlot;
@@ -25,10 +26,12 @@ struct ViewRange
     bool8 mirrors;
 };
 
-/* A layer of the room; origins are what the upper left corner of the view shows, in pixels. */
+/* A layer of the room or of a battle's background; origins are what the upper left corner of the view shows, in pixels. */
 struct ViewLayer
 {
     const u16 *metatileNumbers; /* NULL: the layer is empty */
+    bool8 isMap;                /* or the background shows something else */
+    u8 screenBase;              /* the map in VRAM that the game uses for it */
     s32 stride;
     struct ViewRange x;
     struct ViewRange y;
@@ -42,10 +45,13 @@ struct ViewLayer
 struct View
 {
     bool8 showsMap;
+    bool8 isBattle;
     s32 left; /* the place of the GBA's screen in the view */
     s32 top;
-    s32 cornerX; /* the upper right corner of what shows anything, on the GBA's screen */
-    s32 cornerY;
+    s32 contentLeft; /* the part of the view that shows anything */
+    s32 contentTop;
+    s32 contentRight;
+    s32 contentBottom;
     const u16 (*metatiles)[4];
     struct ViewLayer layers[VIEW_LAYERS];
 };
@@ -65,8 +71,9 @@ extern struct View gViewShown; /* for the picture on the screen */
 
 void view_set_size(u32 width, u32 height);
 
-/* Called in every frame in which the room's map is shown */
+/* Called in every frame in which the room's map or the battle's background is shown */
 void view_show_map(const struct FieldMap *map);
+void view_show_battle(const struct BattleMap *map);
 
 /* Whether a rectangle on the GBA's screen is in the view */
 bool32 view_contains(s32 x, s32 y, s32 width, s32 height);
@@ -74,12 +81,17 @@ bool32 view_contains(s32 x, s32 y, s32 width, s32 height);
 void view_clear_sprites(void);
 void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node);
 
+/* An OAM entry at its place on the screen in full */
+void view_place_entry(const u16 *entry, s32 x, s32 y);
+
 /* OAM entries that belong to the upper right corner of the picture */
 void view_anchor_top_right(const u16 *start, const u16 *end);
 
 /* The sprites of the picture on the screen: OAM entry `first` and those behind it */
 const struct ViewSprite *view_shown_sprites(u32 *first, u32 *count);
-bool32 view_shown_is_anchored(u32 entry);
+
+/* The place of any other entry, if known */
+bool32 view_shown_place(u32 entry, struct ViewSprite *place);
 
 /* At VBlank */
 void view_flip(void);

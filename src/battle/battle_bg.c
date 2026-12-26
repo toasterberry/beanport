@@ -12,6 +12,9 @@
 #include "system/dma_queue.h"
 #include "system/heap.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 #define BATTLE_BG_MAP_SIZE       0x2000
 #define BATTLE_BG_TILEMAP_SIZE   (2 * 32 * 16 * sizeof(u16)) /* two layers of 32 x 16 metatiles */
@@ -362,6 +365,9 @@ void battle_bg_write_scroll(struct BattleMap *map)
     REG_BUF_BG1HOFS = map->groundX & 0x1FF;
     REG_BUF_BG0VOFS = map->backY & 0xFF;
     REG_BUF_BG1VOFS = map->groundY & 0xFF;
+#ifdef PORT
+    view_show_battle(map);
+#endif
 }
 
 /* Destructor of a battle's background. */

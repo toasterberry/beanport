@@ -1,6 +1,8 @@
 #include "global.h"
+#include "platform/hardware.h"
 #include "field/map_data.h"
 #include "platform/view.h"
+#include "struct/battle_params.h"
 #include "struct/field_map.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
@@ -9,9 +11,23 @@
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
 
+enum EntryPlace
+{
+    ENTRY_ON_SCREEN,
+    ENTRY_PLACED,
+    ENTRY_TOP_RIGHT
+};
+
+struct EntryInfo
+{
+    u8 place;
+    s16 x;
+    s16 y;
+};
+
 struct SpriteList
 {
-    u8 anchored[128];
+    struct EntryInfo entries[128];
     u32 first;
     u32 count;
     struct ViewSprite sprites[SPRITES_MAX];
@@ -22,6 +38,10 @@ u32 gViewHeight = SCREEN_HEIGHT;
 struct View gView;
 struct View gViewShown;
 
+#define BATTLE_LAYER_WIDTH  512
+#define BATTLE_LAYER_HEIGHT 256
+#define BATTLE_LAYER_METATILES 0x200
+
 static bool8 sMapShown; /* since the last VBlank */
 static struct SpriteList sSprites[2]; /* for the two OAM buffers */
 static struct SpriteList sSpritesShown;
@@ -29,8 +49,13 @@ static struct SpriteList sSpritesShown;
 static void show_screen_only(struct View *view)
 {
     view->showsMap = FALSE;
+    view->isBattle = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
     view->top = ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
+    view->contentLeft = view->left;
+    view->contentTop = view->top;
+    view->contentRight = view->left + SCREEN_WIDTH;
+    view->contentBottom = view->top + SCREEN_HEIGHT;
 }
 
 void view_set_size(u32 width, u32 height)
@@ -39,6 +64,11 @@ void view_set_size(u32 width, u32 height)
     gViewHeight = height;
     show_screen_only(&gView);
     show_screen_only(&gViewShown);
+}
+
+static s32 lower(s32 a, s32 b)
+{
+    return a < b ? a : b;
 }
 
 static s32 clamp(s32 value, s32 highest)
@@ -91,22 +121,22 @@ void view_show_map(const struct FieldMap *map)
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
+    view->isBattle = FALSE;
     view->left = map->screenX[MAP_MAIN] - startX;
     view->top = map->screenY[MAP_MAIN] - startY;
     view->metatiles = (const u16(*)[4])map->metatiles;
-    view->cornerX = gViewWidth - view->left;
-    if (view->cornerX > map->pixelW[MAP_MAIN] - map->screenX[MAP_MAIN])
-        view->cornerX = map->pixelW[MAP_MAIN] - map->screenX[MAP_MAIN];
-    if (view->cornerX < SCREEN_WIDTH)
-        view->cornerX = SCREEN_WIDTH;
-    view->cornerY = -view->top;
-    if (view->cornerY < -map->screenY[MAP_MAIN])
-        view->cornerY = -map->screenY[MAP_MAIN];
+    view->contentLeft = startX < 0 ? -startX : 0;
+    view->contentTop = startY < 0 ? -startY : 0;
+    view->contentRight = lower(map->pixelW[MAP_MAIN] - startX, gViewWidth);
+    view->contentBottom = lower(map->pixelH[MAP_MAIN] - startY, gViewHeight);
+    view->layers[0].isMap = FALSE;
 
-    for (i = 0; i < VIEW_LAYERS; i++)
+    for (i = MAP_BG1; i <= MAP_MAIN; i++)
     {
-        struct ViewLayer *layer = &view->layers[i];
+        struct ViewLayer *layer = &view->layers[1 + i];
 
+        layer->isMap = TRUE;
+        layer->screenBase = i * 2;
         layer->metatileNumbers = LAYER_LAYOUT(map, i) != NO_LAYOUT ? map->tilemap + i * LAYER_METATILES : NULL;
         layer->stride = map->stride[i];
         layer->x.size = layer->x.to = map->pixelW[i];
@@ -143,6 +173,51 @@ void view_show_map(const struct FieldMap *map)
     }
 }
 
+/* The background of a battle is painted for a camera that moves: it is larger than the view, mostly above the
+ * screen, and repeats. */
+void view_show_battle(const struct BattleMap *map)
+{
+    struct View *view = &gView;
+    s32 marginY = gViewHeight - SCREEN_HEIGHT;
+    u32 i;
+
+    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+        return;
+
+    sMapShown = TRUE;
+    view->showsMap = TRUE;
+    view->isBattle = TRUE;
+    view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
+    view->top = clamp(map->groundY - clamp(map->groundY - marginY / 2, BATTLE_LAYER_HEIGHT - (s32)gViewHeight), marginY);
+    view->metatiles = (const u16(*)[4])map->metatiles;
+    view->contentLeft = 0;
+    view->contentTop = 0;
+    view->contentRight = gViewWidth;
+    view->contentBottom = gViewHeight;
+
+    for (i = 0; i < VIEW_LAYERS; i++)
+    {
+        struct ViewLayer *layer = &view->layers[i];
+
+        layer->isMap = i < 2;
+        if (!layer->isMap)
+            continue;
+
+        layer->screenBase = 26 + i * 2;
+        layer->metatileNumbers = map->tilemap + i * BATTLE_LAYER_METATILES;
+        layer->stride = BATTLE_LAYER_WIDTH / 16;
+        layer->x.size = BATTLE_LAYER_WIDTH;
+        layer->y.size = BATTLE_LAYER_HEIGHT;
+        layer->x.wraps = layer->y.wraps = TRUE;
+        layer->x.mirrors = layer->y.mirrors = FALSE;
+        layer->isMask = FALSE;
+        layer->scrollX = i == 0 ? map->backX : map->groundX;
+        layer->scrollY = i == 0 ? map->backY : map->groundY;
+        layer->originX = layer->scrollX - view->left;
+        layer->originY = layer->scrollY - view->top;
+    }
+}
+
 bool32 view_contains(s32 x, s32 y, s32 width, s32 height)
 {
     s32 left = 0;
@@ -166,8 +241,8 @@ void view_clear_sprites(void)
     u32 i;
 
     list->count = 0;
-    for (i = 0; i < ARRAY_COUNT(list->anchored); i++)
-        list->anchored[i] = FALSE;
+    for (i = 0; i < ARRAY_COUNT(list->entries); i++)
+        list->entries[i].place = ENTRY_ON_SCREEN;
 }
 
 void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
@@ -184,21 +259,61 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
     sprite->attrs[0] = node->attr0;
     sprite->attrs[1] = node->attr1;
     sprite->attrs[2] = node->attr2;
-    sprite->x = node->placed ? node->x : (s16)(node->attr1 << 7) >> 7;
-    sprite->y = node->placed ? node->y : (node->attr0 & 0xFF) < SCREEN_HEIGHT ? node->attr0 & 0xFF : (s8)node->attr0;
+    if (node->placed)
+    {
+        sprite->x = node->x;
+        sprite->y = node->y;
+    }
+    else
+    {
+        sprite->x = node->attr1 & 0x1FF;
+        if (sprite->x >= (s32)gViewWidth - gView.left)
+            sprite->x -= 0x200;
+        sprite->y = node->attr0 & 0xFF;
+        if (sprite->y >= (s32)gViewHeight - gView.top)
+            sprite->y -= 0x100;
+    }
+}
+
+static struct EntryInfo *entry_info(const u16 *entry)
+{
+    return &sSprites[gSys.oamBank].entries[(entry - (const u16 *)gSys.oam[gSys.oamBank]) / 4 & 127];
+}
+
+void view_place_entry(const u16 *entry, s32 x, s32 y)
+{
+    struct EntryInfo *info = entry_info(entry);
+
+    info->place = ENTRY_PLACED;
+    info->x = x;
+    info->y = y;
 }
 
 void view_anchor_top_right(const u16 *start, const u16 *end)
 {
-    const u16 *bank = (const u16 *)gSys.oam[gSys.oamBank];
-
     for (; start < end; start += 4)
-        sSprites[gSys.oamBank].anchored[(start - bank) / 4] = TRUE;
+        entry_info(start)->place = ENTRY_TOP_RIGHT;
 }
 
-bool32 view_shown_is_anchored(u32 entry)
+bool32 view_shown_place(u32 entry, struct ViewSprite *place)
 {
-    return sSpritesShown.anchored[entry];
+    const struct EntryInfo *info = &sSpritesShown.entries[entry];
+    const u16 *attrs = (const u16 *)gHwOam + entry * 4;
+
+    if (info->place == ENTRY_PLACED)
+    {
+        place->x = info->x;
+        place->y = info->y;
+    }
+    else if (info->place == ENTRY_TOP_RIGHT)
+    {
+        s32 right = gViewShown.contentRight - gViewShown.left;
+        s32 top = gViewShown.contentTop - gViewShown.top;
+
+        place->x = (attrs[1] & 0x1FF) + (right > SCREEN_WIDTH ? right - SCREEN_WIDTH : 0);
+        place->y = (s8)attrs[0] + top;
+    }
+    return info->place != ENTRY_ON_SCREEN;
 }
 
 const struct ViewSprite *view_shown_sprites(u32 *first, u32 *count)
