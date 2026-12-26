@@ -572,7 +572,7 @@ void save_menu_update(struct SaveMenu *obj)
             gSys.resetCombo = 1;
 
             /* BUG: there are only four, cover[4] is never made */
-            for (i = 0; i < 5; i++)
+            for (i = 0; i < 5 && EXISTS(obj->cover[i]); i++)
             {
                 obj->cover[i]->flags.hold = 0;
                 obj->cover[i]->flags.mode = ANIM_HOLD_LAST;

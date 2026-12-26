@@ -3,7 +3,7 @@
  *   mlss ROM [--save FILE] [--play INPUTS OUT]
  *
  * --play runs without a window or a save file of its own: it takes the keys from a file for tools/emu/capture.py and
- * saves pictures at the chosen frames. */
+ * saves pictures at the chosen frames, and the save file with them. */
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
@@ -289,14 +289,15 @@ void platform_frame(const u16 *pixels)
     Uint64 now;
 
     sFrame++;
+    if (sSaveChanged)
+        write_save();
+
     if (sOutDir != NULL)
     {
         keys = play_frame(pixels);
     }
     else
     {
-        if (sSaveChanged)
-            write_save();
         SDL_UpdateTexture(sTexture, NULL, pixels, WIDTH * sizeof(u16));
         SDL_RenderClear(sRenderer);
         SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
@@ -397,7 +398,7 @@ int main(int argc, char **argv)
     }
     load_save();
     if (sOutDir != NULL)
-        sSavePath[0] = 0;
+        snprintf(sSavePath, sizeof(sSavePath), "%s/play.sav", sOutDir);
 
     if (!rom_data_load(rom, ROM_SIZE, &stats))
         fail("There is not enough memory.");
