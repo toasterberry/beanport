@@ -4,6 +4,23 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
+#ifdef PORT
+void iwram_fill(u32 value, void *dst, u32 size);
+void iwram_copy(const void *src, void *dst, u32 size);
+s32 iwram_sqrt(s32 x);
+s32 iwram_div(s32 num, s32 den);
+s32 iwram_modulo(s32 num, s32 den);
+
+#define MEM_FILL(value, dst, size) iwram_fill(value, dst, size)
+#define MEM_COPY(src, dst, size)   iwram_copy(src, dst, size)
+
+#define DIV(num, den)  iwram_div(num, den)
+#define MOD(num, den)  iwram_modulo(num, den)
+#define SQRT(x)        iwram_sqrt(x)
+#define UDIV(num, den) ((u32)iwram_div(num, den))
+#define UMOD(num, den) ((u32)iwram_modulo(num, den))
+#define USQRT(x)       ((u32)iwram_sqrt(x))
+#else
 /* The copy of system/mem_routines.s, a block that starts with iwram_fill */
 extern u8 *gMemRoutines;
 extern u8 iwram_fill[];
@@ -30,6 +47,7 @@ extern u8 iwram_modulo[];
 #define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
 #define USQRT(x)       MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
+#endif
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000
