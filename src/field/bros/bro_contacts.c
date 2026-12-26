@@ -475,7 +475,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
         for (; remaining != 0; remaining--, list++)
         {
             other = *list;
-            if (bro->index != other->index && (buried == 0 || other->stopsBuried))
+            if (EXISTS(other) && bro->index != other->index && (buried == 0 || other->stopsBuried))
             {
                 s32 bodies = 0;
 
