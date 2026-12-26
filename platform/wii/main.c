@@ -147,7 +147,8 @@ static void load_save(void)
 {
     u8 saved[EEPROM_SIZE];
 
-    if (!save_file_read(FOLDER "/mlss.sav", saved))
+    /* mlss.new is alone when the power went out in write_save. */
+    if (!save_file_read(FOLDER "/mlss.sav", saved) && !save_file_read(FOLDER "/mlss.new", saved))
         save_file_read(FOLDER "/mlss.srm", saved);
     reverse_blocks(saved);
     save_convert(gHwEeprom, saved, false);
