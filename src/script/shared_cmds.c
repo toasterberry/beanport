@@ -1251,7 +1251,7 @@ u32 cmd_text_box_at(void *ctx, struct TextLayer *text, void *unused, struct Text
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    text_box_open(text, cmd->slot, cmd->x, cmd->y, width, height, cmd->a6, flags, cmd->sound, cmd->langTable);
+    text_box_open(text, cmd->slot, cmd->x, cmd->y, width, height, cmd->a6, flags, cmd->sound, (u8 **)cmd->langTable);
     return 1;
 }
 
@@ -1259,7 +1259,7 @@ u32 cmd_text_box_at(void *ctx, struct TextLayer *text, void *unused, struct Text
 u32 cmd_text_box_raw(void *ctx, struct TextLayer *text, void *unused, struct TextBoxCmd *cmd)
 {
     text_box_open(text, cmd->slot, cmd->x, cmd->y, (u8)(cmd->size >> 8), (u8)cmd->size, cmd->a6,
-                  (u16)cmd->style, cmd->sound, cmd->langTable);
+                  (u16)cmd->style, cmd->sound, (u8 **)cmd->langTable);
     return 1;
 }
 

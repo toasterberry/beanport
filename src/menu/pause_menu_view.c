@@ -487,6 +487,9 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
 /* The tile number of a VRAM address, counted from the tiles of BG0 (as vram_tile_index) */
 u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 {
+#ifdef PORT
+    addr -= VRAM;
+#endif
     return ((addr - ((REG_BUF_BG0CNT & 0xC) << 12)) << 17) >> 22;
 }
 

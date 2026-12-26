@@ -13,11 +13,17 @@
 #include "system/ram_routines.h"
 
 /* FieldObj.moveMode as an unsigned field */
+#ifdef PORT
+#define MOVE_MODE(obj) ((u32)(obj)->moveMode)
+#else
 struct FieldObjMoveMode
 {
     u8 filler0[0x2B5];
     u32 moveMode : 3;
 };
+
+#define MOVE_MODE(obj) ((u32)((struct FieldObjMoveMode *)(obj))->moveMode)
+#endif
 
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
@@ -255,7 +261,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
         {
             obj->moveTime++;
 
-            switch ((u32)((struct FieldObjMoveMode *)obj)->moveMode)
+            switch (MOVE_MODE(obj))
             {
             case MOVE_BY_SPEED:
                 if (moves_in_x(obj) && obj->moveDestX != obj->moveStartX)

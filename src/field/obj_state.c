@@ -116,6 +116,10 @@ void obj_save_anim(struct FieldObj *obj, s32 slot)
     }
 }
 
+#ifdef PORT
+#define FieldObjDepthWord FieldObj
+#define layer             depthLayer
+#else
 /* FieldObj.depthLayer as a field of a whole word */
 struct FieldObjDepthWord
 {
@@ -124,6 +128,7 @@ struct FieldObjDepthWord
     u32 layer : 4;
     u32 rest  : 15;
 };
+#endif
 
 /* Puts the object one step in front of `src` in the draw order, or one behind it. Without `src` it goes to
  * the very front or back. */
@@ -154,6 +159,7 @@ void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance
         depth->layer = 0;
     }
 }
+#undef layer
 
 /* Changes what the sprite shows; the old state is kept for obj_undo_override_0 and _1. */
 void obj_set_state(struct FieldObj *obj, u8 state)

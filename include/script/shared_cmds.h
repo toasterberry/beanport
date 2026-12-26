@@ -56,7 +56,7 @@ struct TextBoxCmd
     u32 style;
     u8 sound;
     u8 filler19[3];
-    u8 **langTable;
+    u32 langTable; /* u8 *[], the text in each language */
 };
 
 struct BranchIfKeysCmd

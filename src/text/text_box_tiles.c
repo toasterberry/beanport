@@ -16,6 +16,9 @@
 /* The number of a tile at a VRAM offset within the tile block of the text's background layer. */
 u32 text_tile_number(struct TextLayer *layer, u32 addr)
 {
+#ifdef PORT
+    addr -= VRAM;
+#endif
     return ((addr - ((0xC & *layer->state->bgCnt) << 12)) << 16) >> 21;
 }
 
