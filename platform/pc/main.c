@@ -21,6 +21,7 @@
 #define HEIGHT       160
 #define ROM_SIZE     0x1000000
 #define ROM_CHECKSUM 0x170CC574u
+#define WAKE_KEYS    0x304 /* L, R and Select */
 #define FRAME_NS     16742706 /* 280896 cycles of 16.78 MHz */
 #define KEY_COUNT    10
 
@@ -277,51 +278,44 @@ static void play_sound(void)
         SDL_PutAudioStreamData(sAudio, samples, sizeof(samples));
 }
 
-void platform_frame(const u16 *pixels)
+static u32 show_frame(const u16 *pixels)
 {
-    u32 keys;
     Uint64 now;
 
     sFrame++;
+    if (sOutDir != NULL)
+        return play_frame(pixels);
+
+    SDL_UpdateTexture(sTexture, NULL, pixels, WIDTH * sizeof(u16));
+    SDL_RenderClear(sRenderer);
+    SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
+    SDL_RenderPresent(sRenderer);
+
+    now = SDL_GetTicksNS();
+    sNextFrame += FRAME_NS;
+    if (sNextFrame > now)
+        SDL_DelayPrecise(sNextFrame - now);
+    else if (now - sNextFrame > FRAME_NS * 4)
+        sNextFrame = now;
+    handle_events();
+    return read_keys();
+}
+
+void platform_frame(const u16 *pixels)
+{
     if (sSaveChanged)
         write_save();
-
     play_sound();
-    if (sOutDir != NULL)
-    {
-        keys = play_frame(pixels);
-    }
-    else
-    {
-        SDL_UpdateTexture(sTexture, NULL, pixels, WIDTH * sizeof(u16));
-        SDL_RenderClear(sRenderer);
-        SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
-        SDL_RenderPresent(sRenderer);
-
-        now = SDL_GetTicksNS();
-        sNextFrame += FRAME_NS;
-        if (sNextFrame > now)
-            SDL_DelayPrecise(sNextFrame - now);
-        else if (now - sNextFrame > FRAME_NS * 4)
-            sNextFrame = now;
-        handle_events();
-        keys = read_keys();
-    }
-
-    *(u16 *)(gHwIo + 0x130) = ~keys & 0x3FF;
+    *(u16 *)(gHwIo + 0x130) = ~show_frame(pixels) & 0x3FF;
 }
 
 /* The console sleeps until L, R and Select are held. */
 void platform_stop(void)
 {
-    if (sOutDir != NULL)
-        return;
+    static const u16 black[WIDTH * HEIGHT];
 
-    do
-    {
-        SDL_Delay(16);
-        handle_events();
-    } while ((read_keys() & 0x304) != 0x304);
+    while ((show_frame(black) & WAKE_KEYS) != WAKE_KEYS)
+        ;
 }
 
 /* ==========================================================================
