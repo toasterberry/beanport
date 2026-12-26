@@ -101,7 +101,7 @@ def main():
     for src in [p.replace("\\", "/") for p in sorted(glob.glob("platform/common/**/*.c", recursive=True))]:
         is_mb = src.startswith("platform/common/mario_bros/")
         obj = f"{out}/{src[:-2]}.o"
-        lines.append(f"build {obj}: cc {src}\n" + (f"  flags = {renames}\n" if is_mb else ""))
+        lines.append(f"build {obj}: cc {src}\n" + (f"  flags = {renames}\n" if is_mb else "  flags = -O3\n" if src.endswith("/video.c") else ""))
         objects.append(obj)
         rows.append((mario_bros.name if is_mb else game.name, "-", obj))
     with open(f"{out}/objects.txt", "w", newline="\n") as f:

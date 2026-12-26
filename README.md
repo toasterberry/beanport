@@ -32,6 +32,7 @@ game carries on from that and leaves the file alone.
 
 - **Widescreen:** rooms, battles and the mine cart fill the whole window. The game itself doesn't notice, so
   enemies, cameras and jumps behave as they always did.
+- **Smooth motion** on screens faster than 60 Hz, if you turn it on. The game still runs at its own 60.
 - **Text at your speed**, and cutscenes you have seen before can be skipped.
 - **Better sound**, mixed at full quality from the game's own samples. Or the original's, crunch included.
 - **Less delay** between button and picture than on the Game Boy, so a missed jump is now officially your fault.

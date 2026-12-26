@@ -9,6 +9,8 @@
 #define VIEW_WIDTH_MAX  640
 #define VIEW_HEIGHT_MAX 360
 
+#define VIEW_SPRITES_MAX 512
+
 #define VIEW_LAYERS 4 /* BG0 to BG3 */
 
 #define VIEW_FACES_MAX        26

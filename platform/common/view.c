@@ -9,7 +9,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
 
-#define SPRITES_MAX      512
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
 #define BACK_FRAMES_MAX  60 /* a room that comes back without a fade has the view to itself then */
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
@@ -35,7 +34,7 @@ struct SpriteList
     struct EntryInfo entries[128];
     u32 first;
     u32 count;
-    struct ViewSprite sprites[SPRITES_MAX];
+    struct ViewSprite sprites[VIEW_SPRITES_MAX];
 };
 
 u32 gViewWidth = SCREEN_WIDTH;
@@ -470,7 +469,7 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
 
     if (list->count == 0)
         list->first = slot - (const struct OamSlot *)gSys.oam[gSys.oamBank];
-    if (list->count == SPRITES_MAX)
+    if (list->count == VIEW_SPRITES_MAX)
         return;
 
     sprite = &list->sprites[list->count++];

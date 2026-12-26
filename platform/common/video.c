@@ -65,6 +65,9 @@ struct AffineBg
 static struct AffineBg sAffine[2];
 static u16 sBgLine[4][VIEW_WIDTH_MAX];
 static struct ObjPixel sObjLine[VIEW_WIDTH_MAX];
+static bool8 sHidesIcons;
+static bool8 sHasObjs; /* in sObjLine */
+static bool8 sHasEffectObjs; /* those that blend, or are a window */
 
 #define CORNER_SIZE 3
 
@@ -135,6 +138,69 @@ static u16 tile_pixel(u32 cnt, u32 entry, u32 tileX, u32 tileY)
     return colour ? PLTT16((entry >> 12) * 16 + colour) & 0x7FFF : CLEAR;
 }
 
+/* A row of a tile from tileX on: count pixels, at most to its end */
+static void draw_tile(u32 cnt, u32 entry, u32 tileX, u32 tileY, s32 count, u16 *out)
+{
+    u32 tiles = (cnt >> 2 & 3) * 0x4000;
+    bool32 isFlipped = (entry & 0x400) != 0;
+    const u16 *colours = (const u16 *)gHwPltt;
+    const u8 *pixels;
+    s32 i;
+
+    if (entry & 0x800)
+        tileY = 7 - tileY;
+
+    if (cnt & 0x80)
+    {
+        u32 at = tiles + (entry & 0x3FF) * 64 + tileY * 8;
+
+        pixels = gHwVram + at;
+        if (isFlipped)
+            tileX = 7 - tileX;
+        for (i = 0; i < count; i++)
+        {
+            u32 colour = at < BG_TILE_AREA ? pixels[isFlipped ? tileX - i : tileX + i] : 0;
+
+            out[i] = colour ? colours[colour] & 0x7FFF : CLEAR;
+        }
+    }
+    else
+    {
+        u32 at = tiles + (entry & 0x3FF) * 32 + tileY * 4;
+        u32 bits;
+
+        pixels = gHwVram + at;
+        bits = at < BG_TILE_AREA ? pixels[0] | pixels[1] << 8 | pixels[2] << 16 | (u32)pixels[3] << 24 : 0;
+        colours += (entry >> 12) * 16;
+        if (bits == 0)
+        {
+            for (i = 0; i < count; i++)
+                out[i] = CLEAR;
+        }
+        else if (count == 8 && !isFlipped)
+        {
+            for (i = 0; i < 8; i++)
+            {
+                u32 colour = bits >> i * 4 & 15;
+
+                out[i] = colour ? colours[colour] & 0x7FFF : CLEAR;
+            }
+        }
+        else if (isFlipped)
+        {
+            bits <<= tileX * 4;
+            for (i = 0; i < count; i++, bits <<= 4)
+                out[i] = bits >> 28 ? colours[bits >> 28] & 0x7FFF : CLEAR;
+        }
+        else
+        {
+            bits >>= tileX * 4;
+            for (i = 0; i < count; i++, bits >>= 4)
+                out[i] = bits & 15 ? colours[bits & 15] & 0x7FFF : CLEAR;
+        }
+    }
+}
+
 /* Where a place on a layer is on its map; may still be outside */
 static s32 place_on_layer(s32 at, const struct ViewRange *range, bool32 isMask)
 {
@@ -168,14 +234,44 @@ static void draw_map_layer(u32 bg, u32 row, u16 *out)
     }
 
     numbers = layer->metatileNumbers + (y >> 4) * layer->stride;
-    for (i = 0; i < gViewWidth; i++)
+    for (i = 0; i < gViewWidth;)
     {
-        s32 x = place_on_layer(startX + i, &layer->x, layer->isMask);
+        s32 at = startX + i;
+        s32 x = place_on_layer(at, &layer->x, layer->isMask);
+        s32 count = 1;
+        bool32 isMirrored = FALSE;
+        u32 entry;
 
         if (x < 0 || x >= layer->x.size)
-            out[i] = CLEAR;
+        {
+            out[i++] = CLEAR;
+            continue;
+        }
+
+        if (!layer->isMask && (x == at || layer->x.wraps))
+        {
+            s32 end = !layer->x.wraps && layer->x.mirrors && layer->x.to < layer->x.size ? layer->x.to : layer->x.size;
+
+            count = 8 - (x & 7);
+            if (count > end - x)
+                count = end - x;
+        }
+        else if (!layer->isMask)
+        {
+            isMirrored = TRUE;
+            count = (x & 7) + 1;
+            if (at < layer->x.from && count > layer->x.from - at)
+                count = layer->x.from - at;
+        }
+        if (count > (s32)(gViewWidth - i))
+            count = gViewWidth - i;
+
+        entry = gViewShown.metatiles[numbers[x >> 4]][(y >> 3 & 1) * 2 + (x >> 3 & 1)];
+        if (isMirrored)
+            draw_tile(cnt, entry ^ 0x400, 7 - (x & 7), y & 7, count, out + i);
         else
-            out[i] = tile_pixel(cnt, gViewShown.metatiles[numbers[x >> 4]][(y >> 3 & 1) * 2 + (x >> 3 & 1)], x & 7, y & 7);
+            draw_tile(cnt, entry, x & 7, y & 7, count, out + i);
+        i += count;
     }
 }
 
@@ -264,6 +360,23 @@ static void draw_text_bg(u32 bg, u32 line, s32 from, s32 to, u16 *out)
         map += cnt & 0x4000 ? 0x1000 : 0x800;
     map += (y >> 3 & 31) * 64;
 
+    if (mosaicX == 1)
+    {
+        s32 count;
+
+        for (x = from; x < to; x += count)
+        {
+            u32 px = (x + scrollX) & width;
+            u32 entry = VRAM16((map + (px & 0x100 ? 0x800 : 0) + (px >> 3 & 31) * 2) & 0xFFFF);
+
+            count = 8 - (px & 7);
+            if (count > to - x)
+                count = to - x;
+            draw_tile(cnt, entry, px & 7, y & 7, count, out + x - from);
+        }
+        return;
+    }
+
     for (x = from; x < to; x++)
     {
         u32 px = (x - (u32)(x + MOSAIC_PERIOD) % mosaicX + scrollX) & width;
@@ -332,17 +445,32 @@ static void draw_affine_bg(u32 bg, u32 mode, u32 line, s32 beyond, s32 from, s32
     }
 }
 
-/* place: NULL for a sprite that is only known by its attributes, which is on the GBA's screen or not at all */
-static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewRow, u32 dispcnt)
+/* A sprite of the picture that is drawn */
+struct ShownObj
 {
-    static const u8 sizes[3][4][2] = {
-        {{8, 8}, {16, 16}, {32, 32}, {64, 64}},
-        {{16, 8}, {32, 8}, {32, 16}, {64, 32}},
-        {{8, 16}, {8, 32}, {16, 32}, {32, 64}},
-    };
-    u32 attr0 = attrs[0];
-    u32 attr1 = attrs[1];
-    u32 attr2 = attrs[2];
+    const u16 *attrs;
+    bool32 hasPlace; /* or it is only known by its attributes: on the GBA's screen or not at all */
+    s32 x;
+    s32 y;
+    s32 boxHeight;
+};
+
+static struct ShownObj sShownObjs[OAM_ENTRIES + VIEW_SPRITES_MAX];
+static u32 sShownObjCount;
+
+static const u8 sObjSizes[3][4][2] = {
+    {{8, 8}, {16, 16}, {32, 32}, {64, 64}},
+    {{16, 8}, {32, 8}, {32, 16}, {64, 32}},
+    {{8, 16}, {8, 32}, {16, 32}, {32, 64}},
+};
+
+static void draw_obj(const struct ShownObj *obj, u32 viewRow, u32 dispcnt)
+{
+    s32 line = viewRow - gViewShown.top;
+    s32 row = obj->hasPlace ? line - obj->y : (line - obj->attrs[0]) & 0xFF;
+    u32 attr0 = obj->attrs[0];
+    u32 attr1 = obj->attrs[1];
+    u32 attr2 = obj->attrs[2];
     bool32 affine = attr0 >> 8 & 1;
     u32 mode = attr0 >> 10 & 3;
     u32 shape = attr0 >> 14;
@@ -354,36 +482,23 @@ static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewR
     s32 height;
     s32 boxWidth;
     s32 boxHeight;
-    s32 line = viewRow - gViewShown.top;
-    s32 left = (place != NULL ? place->x : sign_extend(attr1, 9)) + gViewShown.left;
-    s32 from0 = place != NULL ? 0 : gViewShown.left;
-    s32 to = place != NULL ? gViewWidth : gViewShown.left + SCREEN_WIDTH;
-    s32 row;
+    s32 left = obj->x + gViewShown.left;
+    s32 from0 = obj->hasPlace ? 0 : gViewShown.left;
+    s32 to = obj->hasPlace ? gViewWidth : gViewShown.left + SCREEN_WIDTH;
     s32 column;
     s32 pa = 0x100;
     s32 pb = 0;
     s32 pc = 0;
     s32 pd = 0x100;
 
-    if ((!affine && attr0 & 0x200) || shape == 3 || mode == 3)
-        return;
-
-    width = boxWidth = sizes[shape][attr1 >> 14][0];
-    height = boxHeight = sizes[shape][attr1 >> 14][1];
+    width = boxWidth = sObjSizes[shape][attr1 >> 14][0];
+    height = boxHeight = sObjSizes[shape][attr1 >> 14][1];
     if (affine && attr0 & 0x200)
     {
         boxWidth *= 2;
         boxHeight *= 2;
     }
 
-    if (place != NULL)
-        row = line - place->y;
-    else if (line >= 0 && line < SCREEN_HEIGHT)
-        row = (line - attr0) & 0xFF;
-    else
-        return;
-    if (row < 0 || row >= boxHeight)
-        return;
     row -= (u32)(line + MOSAIC_PERIOD) % mosaicY;
     if (row < 0)
         row = 0;
@@ -398,7 +513,9 @@ static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewR
         pd = (s16)matrix[15];
     }
 
-    for (column = 0; column < boxWidth; column++)
+    if (to > left + boxWidth)
+        to = left + boxWidth;
+    for (column = from0 > left ? from0 - left : 0; column < to - left; column++)
     {
         struct ObjPixel *pixel;
         s32 screenX = left + column;
@@ -410,12 +527,12 @@ static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewR
         u32 at;
         u32 colour;
 
-        if (screenX < from0 || screenX >= to)
-            continue;
-
-        from -= (u32)(screenX - gViewShown.left + MOSAIC_PERIOD) % mosaicX;
-        if (from < 0)
-            from = 0;
+        if (mosaicX != 1)
+        {
+            from -= (u32)(screenX - gViewShown.left + MOSAIC_PERIOD) % mosaicX;
+            if (from < 0)
+                from = 0;
+        }
 
         if (affine)
         {
@@ -459,7 +576,7 @@ static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewR
         if (mode == 2)
         {
             if (colour != 0)
-                pixel->window = 1;
+                pixel->window = sHasEffectObjs = 1;
         }
         else if (priority < pixel->priority || pixel->colour == CLEAR)
         {
@@ -467,25 +584,26 @@ static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewR
             {
                 pixel->colour = PLTT16(0x100 + colour) & 0x7FFF;
                 pixel->blends = mode == 1;
+                sHasObjs = TRUE;
+                if (mode == 1)
+                    sHasEffectObjs = TRUE;
             }
             pixel->priority = priority;
         }
     }
 }
 
+#define SPREAD(colour) (((colour) | (colour) << 16) & 0x03E07C1F) /* green above, so that each channel has 10 bits */
+#define SPREAD_OVER    0x04008020 /* the bit above each channel */
+
+/* The weights are at most 16. */
 static u32 blend(u32 a, u32 b, u32 weightA, u32 weightB)
 {
-    u32 result = 0;
-    u32 shift;
+    u32 sum = (SPREAD(a) * weightA + SPREAD(b) * weightB) >> 4;
+    u32 over = sum & SPREAD_OVER;
 
-    for (shift = 0; shift < 15; shift += 5)
-    {
-        u32 channel = ((a >> shift & 31) * weightA + (b >> shift & 31) * weightB) >> 4;
-
-        result |= (channel > 31 ? 31 : channel) << shift;
-    }
-
-    return result;
+    sum = (sum | (over - (over >> 5))) & 0x03E07C1F;
+    return (sum | sum >> 16) & 0x7FFF;
 }
 
 static u32 at_most_16(u32 weight)
@@ -513,6 +631,60 @@ static bool32 in_light(s32 x, s32 line)
     return IO(IO_WINH) != 0 && dx * dx + dy * dy < gViewShown.lightRadius * gViewShown.lightRadius;
 }
 
+/* Without windows and effects: from the back to the front */
+static void compose_plain(const u8 *order, u32 bgs, u16 *out, u8 *isClear)
+{
+    u16 backdrop = PLTT16(0) & 0x7FFF;
+    s32 width = gViewWidth;
+    s32 priority;
+    s32 x;
+
+    for (x = 0; x < width; x++)
+        out[x] = CLEAR;
+
+    for (priority = 3; priority >= 0; priority--)
+    {
+        while (bgs > 0 && (IO(IO_BGCNT + order[bgs - 1] * 2) & 3) == priority)
+        {
+            const u16 *line = sBgLine[order[--bgs]];
+
+            for (x = 0; x < width; x++)
+                out[x] = line[x] != CLEAR ? line[x] : out[x];
+        }
+        for (x = 0; x < width && sHasObjs; x++)
+            if (sObjLine[x].priority == priority && sObjLine[x].colour != CLEAR)
+                out[x] = sObjLine[x].colour;
+    }
+
+    for (x = 0; x < width; x++)
+        isClear[x] = out[x] == CLEAR;
+    for (x = 0; x < width; x++)
+        out[x] = out[x] == CLEAR ? backdrop : out[x];
+}
+
+/* What a window lets through at each place of a row, as the bits of WININ */
+static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, u32 line, u16 *masks)
+{
+    u32 x;
+
+    for (x = 0; x < gViewWidth; x++)
+    {
+        u32 screenX = keep_within(x - gViewShown.left, SCREEN_WIDTH);
+        bool32 isLit = within(screenX, IO(IO_WINH), SCREEN_WIDTH);
+
+        if (gViewShown.lightRadius != 0 && (screenX == 0 || screenX == SCREEN_WIDTH - 1) && gViewWidth != SCREEN_WIDTH)
+            isLit = in_light(x - gViewShown.left, line);
+        if (inWindow0 && isLit)
+            masks[x] = IO(IO_WININ);
+        else if (inWindow1 && within(screenX, IO(IO_WINH + 2), SCREEN_WIDTH))
+            masks[x] = IO(IO_WININ) >> 8;
+        else if (windows & 4 && sObjLine[x].window)
+            masks[x] = IO(IO_WINOUT) >> 8;
+        else
+            masks[x] = IO(IO_WINOUT);
+    }
+}
+
 /* What a window or an effect does at the edge of the GBA's screen goes on to the edge of the view. */
 static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
 {
@@ -527,9 +699,13 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
     bool32 inWindow0 = windows & 1 && within(line, IO(IO_WINV), SCREEN_HEIGHT);
     bool32 inWindow1 = windows & 2 && within(line, IO(IO_WINV + 2), SCREEN_HEIGHT);
     u16 backdrop = PLTT16(0) & 0x7FFF;
+    static u16 masks[VIEW_WIDTH_MAX];
+    static u16 under[VIEW_WIDTH_MAX]; /* the colour below the one in out */
+    static u16 layers[2][VIEW_WIDTH_MAX];
+    s32 width = gViewWidth;
     u8 order[4];
     u32 bgs = 0;
-    u32 priority;
+    s32 priority;
     u32 bg;
     u32 x;
 
@@ -538,69 +714,73 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
             if (shown >> bg & 1 && (IO(IO_BGCNT + bg * 2) & 3) == priority)
                 order[bgs++] = bg;
 
-    for (x = 0; x < gViewWidth; x++)
+    if (windows == 0 && !sHasEffectObjs && (effect == 0 || !(bldcnt & 0x3F)))
     {
-        const struct ObjPixel *obj = &sObjLine[x];
-        u32 screenX = keep_within(x - gViewShown.left, SCREEN_WIDTH);
-        u32 mask = 0x3F;
-        u32 layers[2] = {LAYER_BACKDROP, LAYER_BACKDROP};
-        u32 colours[2];
-        u32 found = 0;
-        bool32 objLeft;
-        bool32 second;
-        u32 i;
+        compose_plain(order, bgs, out, isClear);
+        return;
+    }
 
-        colours[0] = colours[1] = backdrop;
+    if (windows != 0)
+        find_masks(windows, inWindow0, inWindow1, line, masks);
+    else
+        for (x = 0; x < width; x++)
+            masks[x] = 0x3F;
 
-        if (windows != 0)
+    for (x = 0; x < width; x++)
+    {
+        out[x] = under[x] = backdrop;
+        layers[0][x] = layers[1][x] = LAYER_BACKDROP;
+    }
+
+    /* From the back to the front */
+    for (priority = 3; priority >= 0; priority--)
+    {
+        while (bgs > 0 && (IO(IO_BGCNT + order[bgs - 1] * 2) & 3) == priority)
         {
-            bool32 isLit = within(screenX, IO(IO_WINH), SCREEN_WIDTH);
+            const u16 *line;
 
-            if (gViewShown.lightRadius != 0 && (screenX == 0 || screenX == SCREEN_WIDTH - 1) && gViewWidth != SCREEN_WIDTH)
-                isLit = in_light(x - gViewShown.left, line);
-            if (inWindow0 && isLit)
-                mask = IO(IO_WININ);
-            else if (inWindow1 && within(screenX, IO(IO_WINH + 2), SCREEN_WIDTH))
-                mask = IO(IO_WININ) >> 8;
-            else if (windows & 4 && obj->window)
-                mask = IO(IO_WINOUT) >> 8;
-            else
-                mask = IO(IO_WINOUT);
-        }
+            bg = order[--bgs];
+            line = sBgLine[bg];
+            for (x = 0; x < width; x++)
+            {
+                u16 shows = -(u16)(line[x] != CLEAR) & -(u16)(masks[x] >> bg & 1);
 
-        objLeft = obj->colour != CLEAR && mask >> LAYER_OBJ & 1;
-        for (i = 0; i <= bgs && found < 2; i++)
-        {
-            if (objLeft && (i == bgs || obj->priority <= (IO(IO_BGCNT + order[i] * 2) & 3)))
-            {
-                layers[found] = LAYER_OBJ;
-                colours[found++] = obj->colour;
-                objLeft = FALSE;
-            }
-            if (i < bgs && found < 2 && mask >> order[i] & 1 && sBgLine[order[i]][x] != CLEAR)
-            {
-                layers[found] = order[i];
-                colours[found++] = sBgLine[order[i]][x];
+                under[x] = (out[x] & shows) | (under[x] & ~shows);
+                out[x] = (line[x] & shows) | (out[x] & ~shows);
+                layers[1][x] = (layers[0][x] & shows) | (layers[1][x] & ~shows);
+                layers[0][x] = (bg & shows) | (layers[0][x] & ~shows);
             }
         }
+        for (x = 0; x < width && sHasObjs; x++)
+            if (sObjLine[x].priority == priority && sObjLine[x].colour != CLEAR && masks[x] >> LAYER_OBJ & 1)
+            {
+                under[x] = out[x];
+                out[x] = sObjLine[x].colour;
+                layers[1][x] = layers[0][x];
+                layers[0][x] = LAYER_OBJ;
+            }
+    }
 
-        isClear[x] = layers[0] == LAYER_BACKDROP;
-        second = bldcnt >> (8 + layers[1]) & 1;
-        if (layers[0] == LAYER_BACKDROP)
-            second = FALSE;
+    for (x = 0; x < width; x++)
+        isClear[x] = layers[0][x] == LAYER_BACKDROP;
+    if (!sHasEffectObjs && (effect == 0 || !(bldcnt & 0x3F)))
+        return;
 
-        if (layers[0] == LAYER_OBJ && obj->blends && second)
-            out[x] = blend(colours[0], colours[1], weightA, weightB);
-        else if (!(mask >> LAYER_EFFECTS & 1) || !(bldcnt >> layers[0] & 1))
-            out[x] = colours[0];
+    for (x = 0; x < width; x++)
+    {
+        u32 layer = layers[0][x];
+        bool32 second = bldcnt >> (8 + layers[1][x]) & 1 && layer != LAYER_BACKDROP;
+
+        if (layer == LAYER_OBJ && sObjLine[x].blends && second)
+            out[x] = blend(out[x], under[x], weightA, weightB);
+        else if (!(masks[x] >> LAYER_EFFECTS & 1) || !(bldcnt >> layer & 1))
+            continue;
         else if (effect == 1 && second)
-            out[x] = blend(colours[0], colours[1], weightA, weightB);
+            out[x] = blend(out[x], under[x], weightA, weightB);
         else if (effect == 2)
-            out[x] = blend(colours[0], RGB_WHITE, 16 - brightness, brightness);
+            out[x] = blend(out[x], RGB_WHITE, 16 - brightness, brightness);
         else if (effect == 3)
-            out[x] = blend(colours[0], RGB_BLACK, 16 - brightness, 0);
-        else
-            out[x] = colours[0];
+            out[x] = blend(out[x], RGB_BLACK, 16 - brightness, 0);
     }
 }
 
@@ -608,7 +788,6 @@ static u16 sKeptRoom[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
 static s32 sKeptWidth = SCREEN_WIDTH; /* of the view at that time */
 static s32 sKeptHeight = SCREEN_HEIGHT;
 static u8 sCovered[SCREEN_HEIGHT][SCREEN_WIDTH]; /* what a menu in front of the room draws on */
-static bool8 sHidesIcons;
 
 /* a + b * weight / VIEW_LIGHT_FULL */
 static u32 add_light(u32 a, u32 b, u32 weight)
@@ -871,6 +1050,9 @@ static void draw_ends(s32 row, u16 *pixels)
     s32 beyondY = above > below ? above : below;
     s32 x;
 
+    if (beyondY <= 0 && view->contentLeft <= 0 && view->contentRight >= (s32)gViewWidth)
+        return;
+
     for (x = 0; x < (s32)gViewWidth; x++)
     {
         s32 left = view->contentLeft - x;
@@ -882,7 +1064,11 @@ static void draw_ends(s32 row, u16 *pixels)
             end = endY;
         if (beyond < beyondY)
             beyond = beyondY;
-        if (beyond > 0)
+        if (beyond > 0 && end->mirrored == 16)
+            pixels[x] = scale_light(pixels[x], light_from(END_LIGHT, beyond));
+        else if (beyond > 0 && end->mirrored == 0)
+            pixels[x] = scale_light(end->colour, light_from(256, beyond));
+        else if (beyond > 0)
             pixels[x] = blend(scale_light(pixels[x], light_from(END_LIGHT, beyond)),
                               scale_light(end->colour, light_from(256, beyond)), end->mirrored, 16 - end->mirrored);
     }
@@ -957,20 +1143,22 @@ static void find_content(u32 row, s32 *from, s32 *to)
     *to = y >= view->contentTop && y < view->contentBottom ? view->contentRight : view->contentLeft;
 }
 
-static void draw_sprites(u32 row, u32 dispcnt)
+/* Collects the sprites for a picture. */
+static void find_sprites(void)
 {
     u32 first = 0;
     u32 count = 0;
     const struct ViewSprite *places = NULL;
-    u32 i;
-
     bool32 hasPlaces = gViewShown.showsMap || gViewShown.showsSky || gViewShown.wideLayers != 0;
+    u32 i;
 
     if (hasPlaces)
         places = view_shown_sprites(&first, &count);
 
+    sShownObjCount = 0;
     for (i = 0; i < OAM_ENTRIES || i < first + count; i++)
     {
+        struct ShownObj *obj = &sShownObjs[sShownObjCount];
         const u16 *attrs = (const u16 *)gHwOam + i * 4;
         const struct ViewSprite *place = i >= first && i < first + count ? &places[i - first] : NULL;
         struct ViewSprite other;
@@ -986,7 +1174,31 @@ static void draw_sprites(u32 row, u32 dispcnt)
                 continue;
             place = &other;
         }
-        draw_obj(attrs, place, row, dispcnt);
+
+        if ((attrs[0] & 0x300) == 0x200 || attrs[0] >> 14 == 3 || (attrs[0] >> 10 & 3) == 3)
+            continue;
+        obj->attrs = attrs;
+        obj->hasPlace = place != NULL;
+        obj->x = place != NULL ? place->x : sign_extend(attrs[1], 9);
+        obj->y = place != NULL ? place->y : 0;
+        obj->boxHeight = sObjSizes[attrs[0] >> 14][attrs[1] >> 14][1] << ((attrs[0] & 0x300) == 0x300);
+        sShownObjCount++;
+    }
+}
+
+static void draw_sprites(u32 row, u32 dispcnt)
+{
+    s32 line = row - gViewShown.top;
+    bool32 isInside = line >= 0 && line < SCREEN_HEIGHT;
+    u32 i;
+
+    for (i = 0; i < sShownObjCount; i++)
+    {
+        const struct ShownObj *obj = &sShownObjs[i];
+
+        if (obj->hasPlace ? line >= obj->y && line < obj->y + obj->boxHeight
+                          : isInside && ((line - obj->attrs[0]) & 0xFF) < obj->boxHeight)
+            draw_obj(obj, row, dispcnt);
     }
 }
 
@@ -1013,6 +1225,8 @@ static void clear_sprites(void)
 {
     u32 i;
 
+    sHasObjs = FALSE;
+    sHasEffectObjs = FALSE;
     for (i = 0; i < gViewWidth; i++)
     {
         sObjLine[i].colour = CLEAR;
@@ -1134,6 +1348,8 @@ static void draw_row(u32 row, u16 *pixels)
     u32 bg;
     u32 i;
 
+    if (row == 0)
+        find_sprites();
     if (line >= 0 && line < SCREEN_HEIGHT)
         sBarRows[line].hangs = FALSE;
     if (view->showsSky && sHidesIcons)
