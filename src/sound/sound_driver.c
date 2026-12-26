@@ -2,6 +2,9 @@
    and volume LFOs, and the command queue the game posts song requests to. */
 
 #include "global.h"
+#ifdef BIG_ENDIAN_PORT
+#include "platform/rom_data.h"
+#endif
 #include "sound/sound_driver.h"
 
 /* A track's status bits */
@@ -463,6 +466,10 @@ void psg_wave_load(u32 waveIndex)
     const u16 *src = (const u16 *)(gPsgWaveTable + (waveIndex << 4));
     vu16 *dst;
 
+#ifdef BIG_ENDIAN_PORT
+    /* Some songs have a number behind the last wave. */
+    src = rom_data_original(src);
+#endif
     REG_NR30 = 0xC0;
     dst = (vu16 *)REG_ADDR_WAVE_RAM;
     *dst++ = *src++;

@@ -55,6 +55,11 @@ u32 rom_data_read_word(u32 address)
     return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24;
 }
 
+const void *rom_data_original(const void *data)
+{
+    return sOriginal + ((uptr)data - ROM_ADDRESS);
+}
+
 /* The last entry whose address is not above `address`; every table begins with its address. */
 static const void *find_entry(const void *table, u32 count, u32 entrySize, u32 address)
 {

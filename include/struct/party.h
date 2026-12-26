@@ -11,8 +11,8 @@
 struct BroStats
 {
     u32 brosLevels; /* 2 bits per bros attack: the level picked last (World.brosLevels) */
-    u32 exp : 24;
-    u32     : 2;
+    u32 exp    : 24;
+    u32 unused : 2;
 
     /* the bros attacks, 6 bits per kind (jump, hammer, hand): the hero can use it, */
     u32 brosJump   : 6 PACKED;

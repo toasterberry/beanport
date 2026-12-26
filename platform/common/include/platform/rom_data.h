@@ -88,6 +88,8 @@ bool32 rom_data_convert(u8 *rom, const u8 *original, u32 size, void *work, u32 w
 
 /* The little-endian word at an address of the ROM, before the conversion */
 u32 rom_data_read_word(u32 address);
+/* The same place in the ROM before the conversion */
+const void *rom_data_original(const void *data);
 u32 rom_data_symbol_size(u32 address);
 
 /* Converts a single object, from the original to where it is used, and `count` halfwords. Doing it once more
