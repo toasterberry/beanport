@@ -12,6 +12,7 @@
 #define LINES     240 /* of every mode, once or twice */
 #define FIFO_SIZE 0x40000
 #define LATE_MAX  4 /* pictures */
+#define BLOCK     4 /* the chip keeps textures in blocks of 4x4 pixels */
 
 /* By the console's own TV format and enum TvMode */
 static GXRModeObj *const sModes[][TV_MODES] = {
@@ -25,7 +26,7 @@ static u32 *sFramebuffers[2];
 static u32 sShown;
 static GXRModeObj *sMode;
 static volatile u32 sPictures; /* that the TV has shown */
-static u16 sTexture[VIEW_WIDTH_MAX * VIEW_HEIGHT_MAX] ATTRIBUTE_ALIGN(32);
+static u16 sTexture[VIEW_WIDTH_MAX * (VIEW_HEIGHT_MAX + BLOCK)] ATTRIBUTE_ALIGN(32);
 
 bool screen_is_wide(void)
 {
@@ -148,7 +149,13 @@ u32 *screen_framebuffer(void)
     return sFramebuffers[sShown];
 }
 
-/* The chip keeps textures in blocks of 4x4 pixels, with red on top. */
+static u32 texture_height(u32 height)
+{
+    return ((height + BLOCK - 1) & ~(BLOCK - 1)) + BLOCK;
+}
+
+/* The row of blocks below the picture is never seen, but differs in each frame: Dolphin compares only samples
+ * of a texture and would miss small changes. */
 static void fill_texture(const u16 *pixels, u32 width, u32 height)
 {
     u32 stride = (width + 3) & ~3;
@@ -156,6 +163,7 @@ static void fill_texture(const u16 *pixels, u32 width, u32 height)
     u32 x;
     u32 y;
     u32 i;
+    static u32 count;
 
     for (y = 0; y < height; y += 4)
         for (x = 0; x < stride; x += 4)
@@ -168,7 +176,10 @@ static void fill_texture(const u16 *pixels, u32 width, u32 height)
                 *to++ = (a & 0x001F001F) << 10 | (a & 0x03E003E0) | (a >> 10 & 0x001F001F) | 0x80008000;
                 *to++ = (b & 0x001F001F) << 10 | (b & 0x03E003E0) | (b >> 10 & 0x001F001F) | 0x80008000;
             }
-    DCFlushRange(sTexture, stride * ((height + 3) & ~3) * sizeof(u16));
+    count++;
+    for (i = 0; i < stride * BLOCK / 2; i++)
+        *to++ = count;
+    DCFlushRange(sTexture, stride * texture_height(height) * sizeof(u16));
 }
 
 static void draw(u32 width, u32 height)
@@ -196,7 +207,7 @@ static void draw(u32 width, u32 height)
     guOrtho(projection, 0, sMode->efbHeight, 0, sMode->fbWidth, 0, 1);
     GX_LoadProjectionMtx(projection, GX_ORTHOGRAPHIC);
 
-    GX_InitTexObj(&texture, sTexture, stride, (height + 3) & ~3, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    GX_InitTexObj(&texture, sTexture, stride, texture_height(height), GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
     if (pixelWidth == (u32)pixelWidth)
         GX_InitTexObjFilterMode(&texture, GX_NEAR, GX_NEAR);
     GX_InvalidateTexAll();
@@ -205,7 +216,7 @@ static void draw(u32 width, u32 height)
     GX_Begin(GX_QUADS, GX_VTXFMT0, height * 4);
     for (i = 0; i < height; i++)
     {
-        f32 row = (i + 0.5f) / ((height + 3) & ~3);
+        f32 row = (i + 0.5f) / texture_height(height);
         f32 end = (f32)width / stride;
 
         GX_Position2f32(left, top + i * lineHeight);
