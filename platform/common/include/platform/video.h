@@ -11,5 +11,9 @@ void video_start_frame(void);
 /* y: of the GBA's screen; the first and the last line also draw what is above and below. picture: gViewWidth x
  * gViewHeight colours of 15 bits, red lowest */
 void video_draw_line(u32 y, u16 *picture);
+void video_end_picture(u16 *picture);
+
+/* Keeps the room that is on the screen as the backdrop of a menu: soft, dim and without the icons. */
+void video_keep_room(void);
 
 #endif /* GUARD_PLATFORM_VIDEO_H */

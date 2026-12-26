@@ -24,6 +24,8 @@ void agb_main(void);
 const u32 gUnpackStackTop = 0;
 extern u8 gUnpackQueueHead;
 
+bool8 gUsesTvColours;
+
 static u16 sPixels[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
 static void *sRestart[5];
 
@@ -74,6 +76,7 @@ static void run_frame(void)
         end_line();
     }
 
+    video_end_picture(sPixels);
     platform_frame(sPixels);
 
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
@@ -106,6 +109,8 @@ void intr_wait(u32 discardOld, u32 flags)
 void system_run(void)
 {
     __builtin_setjmp(sRestart);
+    view_forget_room();
+    view_fade(0, 1);
     gMarioBrosRuns = FALSE;
     agb_main();
 }

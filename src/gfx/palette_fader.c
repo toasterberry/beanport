@@ -2,6 +2,9 @@
 
 #include "global.h"
 #ifdef PORT
+#include "platform/view.h"
+#endif
+#ifdef PORT
 #include "platform/routines.h"
 #endif
 #include "agb/libagbsyscall.h"
@@ -340,6 +343,10 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
         return;
 
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
+#ifdef PORT
+    if (colour == RGB_BLACK && bgMask == ALL_PALETTES)
+        view_fade(1, 1);
+#endif
     palette_fader_blend_rows(fader, NULL, BG_PALETTE(0), 0, fader->fadeBgMask, colour, 1);
     palette_fader_blend_rows(fader, NULL, OBJ_PALETTE(0), 0, fader->fadeObjMask, colour, 1);
     gSys.bgPalDirty |= fader->fadeBgMask;
@@ -903,6 +910,10 @@ void palette_fader_step(struct PaletteFader *fader)
         return;
 
     fader->fadeLevel += fader->fadeStep;
+#ifdef PORT
+    if (fader->fadeColour == RGB_BLACK && fader->fadeBgMask == ALL_PALETTES)
+        view_fade(fader->fadeLevel, fader->fadeFrames);
+#endif
     if (BLEND_LEVEL_CHANGES(fader->fadeLevel, fader->fadeFrames))
     {
         palette_fader_blend_rows(fader, fader->palettes, BG_PALETTE(0),

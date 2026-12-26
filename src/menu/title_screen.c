@@ -33,6 +33,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const u8 gTitleScrollGroupEnds[]; /* last scanline of each scroll group */
 
@@ -223,12 +226,20 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     if (mode == TITLE_WITH_INTRO)
     {
         title->heroX = PIXELS(SCREEN_WIDTH / 2);
+#ifdef PORT
+        title->heroY = -PIXELS((s32)(gViewHeight - SCREEN_HEIGHT) / 2);
+#else
         title->heroY = 0;
+#endif
         title->heroSpeedY = FIXED(2);
 
         sprite_set_anim(title->sprites[TITLE_HERO], TITLE_ANIM_HERO_FALL, 0, NULL, 0);
         title->sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
+#ifdef PORT
+        title->sprites[TITLE_HERO]->y = TO_PIXELS(title->heroY);
+#else
         title->sprites[TITLE_HERO]->y = 0;
+#endif
         title->sprites[TITLE_HERO]->priority.prio0 = 0;
         title->sprites[TITLE_HERO]->priority.prio1 = 1;
         title->sprites[TITLE_HERO]->depth = 2;
@@ -416,6 +427,9 @@ extern const u8 gHeapTagFileSelect[];
  * was chosen. */
 void title_update(struct TitleScreen *title)
 {
+#ifdef PORT
+    view_show_title();
+#endif
     sprites_step_anims();
 
     switch (title->task.state)
@@ -803,7 +817,11 @@ void title_update(struct TitleScreen *title)
                 {
                     title->promptSpeed -= 98;
                     title->promptY -= title->promptSpeed;
+#ifdef PORT
+                    if (title->promptY >= PIXELS((s32)(gViewHeight - SCREEN_HEIGHT) / 2 + 176))
+#else
                     if (title->promptY >= PIXELS(176))
+#endif
                     {
                         sprite_turn_off(title->sprites[TITLE_PROMPT]);
                         title->parts[TITLE_PART_PROMPT] = TITLE_PART_RESTS;
@@ -891,6 +909,10 @@ void title_update(struct TitleScreen *title)
             title->timer = FADE_FRAMES;
             play_sound(SE_MENU_CONFIRM, -1);
             music_set_volume(0, 0, 16);
+#ifdef PORT
+            if (title->cursor != TITLE_MENU_MARIO_BROS)
+                view_keep_room();
+#endif
 
             title->task.state = TITLE_LEAVE;
         }
@@ -934,6 +956,9 @@ void title_update(struct TitleScreen *title)
 
         if (title != NULL)
             title_tear_down(title, 3);
+#ifdef PORT
+        view_open_menu();
+#endif
 
         /* BUG: read after the screen was freed */
         switch (title->cursor)

@@ -43,6 +43,9 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* FileSelect.task.state */
 enum FileSelectState
@@ -521,6 +524,10 @@ void file_select_update(struct FileSelect *obj)
             file_select_fade_out(obj, FADE_WHITE);
         else
             file_select_fade_out(obj, 0);
+#ifdef PORT
+        if (obj->action == SAVE_ACTION_NONE && !((obj->slotsUsed >> obj->slot) & 1))
+            view_leave_room();
+#endif
 
         obj->task.state = FILE_SELECT_CLOSE;
         break;

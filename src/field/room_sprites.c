@@ -83,6 +83,25 @@ extern const u16 gRoomBattleStartSounds[]; /* sounds by enum BattleStart: for bo
 extern const s16 gBattleStarVertices[][3];
 extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; then its vertices */
 
+#ifdef PORT
+static void draw_star_face_in_view(const s32 (*points)[2], const u8 *face)
+{
+    const s32 *a = points[face[1]];
+    const s32 *b = points[face[2]];
+    const s32 *c = points[face[3]];
+    u8 corners[4];
+
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < 0)
+        return;
+
+    corners[0] = face[1];
+    corners[1] = face[2];
+    corners[2] = face[0] == 0 ? face[3] : face[4];
+    corners[3] = face[3];
+    view_draw_face(points, corners, face[0] == 0 ? 3 : 4, 15 * 16 + (face[0] == 0 ? 15 : 8));
+}
+#endif
+
 /* One frame of the star that turns out of the picture before a battle: a solid with 20 corners and 26 faces,
  * drawn by hand into a bitmap, until it fills the screen. */
 void room_step_battle_star(struct Room *room)
@@ -100,6 +119,12 @@ void room_step_battle_star(struct Room *room)
     const u8 *face;
     u8 faceNumDrawn;
     u8 swapped;
+#ifdef PORT
+    static s32 sViewPoints[STAR_VERTICES][2];
+
+    if (room->gfxState < TRANSITION_STAR_GROWS || gBattleStarScale < STAR_FULL_SCALE)
+        view_hold();
+#endif
 
     switch (room->gfxState)
     {
@@ -227,6 +252,10 @@ void room_step_battle_star(struct Room *room)
                     SINE_ONE;
 
                 vertex[2] -= STAR_DISTANCE;
+#ifdef PORT
+                sViewPoints[vertexNum][0] = DIV(-(vertex[0] * STAR_DISTANCE), vertex[2]) * gBattleStarScale;
+                sViewPoints[vertexNum][1] = DIV(-(vertex[1] * STAR_DISTANCE), vertex[2]) * gBattleStarScale;
+#endif
                 vertex[0] = DIV(-(vertex[0] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;
                 vertex[1] = DIV(-(vertex[1] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;
                 vertex[0] += 120;
@@ -289,6 +318,9 @@ void room_step_battle_star(struct Room *room)
                 faceNumDrawn = *order++;
                 face = gBattleStarFaces[faceNumDrawn];
 
+#ifdef PORT
+                draw_star_face_in_view(sViewPoints, face);
+#endif
                 /* both kinds of faces are left out where they show their back */
                 if (face[0] == 0)
                 {

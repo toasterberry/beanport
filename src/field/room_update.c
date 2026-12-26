@@ -2,6 +2,9 @@
  * battle. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "field/bros/bro_contacts.h"
 #include "field/bros/bro_sounds.h"
@@ -456,6 +459,9 @@ void room_update(struct Room *room)
             if (!room->inAction)
             {
                 room_start_fade(room, FADE_OUT, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
+#ifdef PORT
+                view_open_menu();
+#endif
                 play_sound(SOUND_OPEN_MENU, -1);
                 room->phase = ROOM_MENU;
             }

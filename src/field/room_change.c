@@ -1,6 +1,9 @@
 /* Leaving a room and coming back: fades, wipes, menus, shops, the map, battles, exits and the lost game. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 #include "battle/battle_task.h"
 #include "field/bros/bros_battle_start.h"
 #include "field/bros/bros_state.h"
@@ -155,6 +158,10 @@ void room_start_fade(struct Room *room, u32 mode, u32 frames, u16 colour, u16 bg
         /* fall through */
 
     case FADE_OUT:
+#ifdef PORT
+        if (mode == FADE_OUT && colour == RGB_BLACK)
+            view_keep_room();
+#endif
         room->fadeColour = colour;
         room_fade_palettes(room, (mode != FADE_IN) ? 4 : 0, frames, colour, bgMask, objMask);
         break;
@@ -312,6 +319,9 @@ void room_open_menu(struct Room *room)
     field_map_clear_vram(room->map);
     task_pause(&room->map->task);
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+#ifdef PORT
+    view_open_menu();
+#endif
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     menu_open(room->menuId, 0);
 }
@@ -326,6 +336,9 @@ void room_open_save_menu(struct Room *room)
     field_map_clear_vram(room->map);
     task_pause(&room->map->task);
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+#ifdef PORT
+    view_open_menu();
+#endif
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     menu_open(-1, 1);
 }
@@ -338,6 +351,9 @@ void room_open_map(struct Room *room)
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+#ifdef PORT
+    view_open_menu();
+#endif
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     area_map_create(heap_new(sizeof(struct AreaMapScreen), 0, gHeapTagAreaMap, 0), 8, gHeapTagAreaMap,
                     room->room);
@@ -351,6 +367,9 @@ void room_open_shop(struct Room *room)
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+#ifdef PORT
+    view_open_menu();
+#endif
     ROOM_GIVE_WAY(room, SCREEN_MENU)
     shop_open(room->shopBuying, room->shop);
 }

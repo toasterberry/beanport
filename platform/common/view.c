@@ -1,6 +1,7 @@
 #include "global.h"
 #include "platform/hardware.h"
 #include "field/map_data.h"
+#include "platform/video.h"
 #include "platform/view.h"
 #include "struct/battle_params.h"
 #include "struct/field_map.h"
@@ -9,6 +10,7 @@
 
 #define SPRITES_MAX      512
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
+#define BACK_FRAMES_MAX  60 /* a room that comes back without a fade has the view to itself then */
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
 
 enum EntryPlace
@@ -43,6 +45,11 @@ struct View gViewShown;
 #define BATTLE_LAYER_METATILES 0x200
 
 static bool8 sMapShown; /* since the last VBlank */
+static bool8 sRoomIsKept;
+static bool8 sMenuIsOpen;
+static bool8 sMenuWasShown;
+static bool8 sRoomLeaves;
+static u8 sBackFrames;
 static struct SpriteList sSprites[2]; /* for the two OAM buffers */
 static struct SpriteList sSpritesShown;
 
@@ -50,6 +57,8 @@ static void show_screen_only(struct View *view)
 {
     view->showsMap = FALSE;
     view->isBattle = FALSE;
+    view->isHeld = FALSE;
+    view->showsSky = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
     view->top = ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
     view->contentLeft = view->left;
@@ -60,8 +69,13 @@ static void show_screen_only(struct View *view)
 
 void view_set_size(u32 width, u32 height)
 {
+    if ((width == gViewWidth && height == gViewHeight) || gView.isHeld || gViewShown.isHeld)
+        return;
+
     gViewWidth = width;
     gViewHeight = height;
+    if (gView.showsMap) /* fits again in the next frame */
+        return;
     show_screen_only(&gView);
     show_screen_only(&gViewShown);
 }
@@ -109,6 +123,16 @@ static s32 place_layer(s32 start, s32 base, s32 speed, s32 mapSize, s32 screenSi
     return scroll;
 }
 
+/* Where a room ends within the view, its layers go on mirrored. */
+static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize)
+{
+    if (mapSize >= viewSize || range->wraps || range->mirrors)
+        return;
+
+    range->mirrors = TRUE;
+    range->to = lower(range->size, mapSize);
+}
+
 void view_show_map(const struct FieldMap *map)
 {
     struct View *view = &gView;
@@ -121,7 +145,9 @@ void view_show_map(const struct FieldMap *map)
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
+    view->showsSky = FALSE;
     view->isBattle = FALSE;
+    view->isHeld = FALSE;
     view->left = map->screenX[MAP_MAIN] - startX;
     view->top = map->screenY[MAP_MAIN] - startY;
     view->metatiles = (const u16(*)[4])map->metatiles;
@@ -150,7 +176,11 @@ void view_show_map(const struct FieldMap *map)
         layer->x.wraps = layer->y.wraps = (map->layerFlags[i] & MAP_LAYER_WRAPS) != 0;
         layer->isMask = FALSE;
         if (i == MAP_MAIN || map->layerFlags[i] & MAP_LAYER_DRIFTS)
+        {
+            mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth);
+            mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight);
             continue;
+        }
 
         layer->isMask = ((map->scaleX[i] == 0 && map->scaleY[i] == 0) ||
                          (layer->x.size == SCREEN_WIDTH && layer->y.size == SCREEN_HEIGHT)) &&
@@ -170,6 +200,8 @@ void view_show_map(const struct FieldMap *map)
         if (map->scaleY[i] != SPEED_OF_MAP || layer->y.size < map->pixelH[MAP_MAIN])
             layer->originY = place_layer(startY, (s16)map->baseY[i], map->scaleY[i], map->pixelH[MAP_MAIN],
                                          SCREEN_HEIGHT, gViewHeight, &layer->y);
+        mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth);
+        mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight);
     }
 }
 
@@ -179,6 +211,8 @@ void view_show_battle(const struct BattleMap *map)
 {
     struct View *view = &gView;
     s32 marginY = gViewHeight - SCREEN_HEIGHT;
+    s32 lastStart = BATTLE_LAYER_HEIGHT - (s32)gViewHeight; /* negative: the top is mirrored */
+    s32 start = clamp(map->groundY - marginY / 2, lastStart);
     u32 i;
 
     if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
@@ -186,9 +220,11 @@ void view_show_battle(const struct BattleMap *map)
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
+    view->showsSky = FALSE;
     view->isBattle = TRUE;
+    view->isHeld = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
-    view->top = clamp(map->groundY - clamp(map->groundY - marginY / 2, BATTLE_LAYER_HEIGHT - (s32)gViewHeight), marginY);
+    view->top = clamp(map->groundY - (lastStart < 0 ? lastStart : start), marginY);
     view->metatiles = (const u16(*)[4])map->metatiles;
     view->contentLeft = 0;
     view->contentTop = 0;
@@ -208,13 +244,116 @@ void view_show_battle(const struct BattleMap *map)
         layer->stride = BATTLE_LAYER_WIDTH / 16;
         layer->x.size = BATTLE_LAYER_WIDTH;
         layer->y.size = BATTLE_LAYER_HEIGHT;
-        layer->x.wraps = layer->y.wraps = TRUE;
-        layer->x.mirrors = layer->y.mirrors = FALSE;
+        layer->x.wraps = TRUE;
+        layer->x.mirrors = FALSE;
+        layer->y.wraps = lastStart >= 0;
+        layer->y.mirrors = lastStart < 0;
+        layer->y.from = 0;
+        layer->y.to = BATTLE_LAYER_HEIGHT;
         layer->isMask = FALSE;
         layer->scrollX = i == 0 ? map->backX : map->groundX;
         layer->scrollY = i == 0 ? map->backY : map->groundY;
         layer->originX = layer->scrollX - view->left;
         layer->originY = layer->scrollY - view->top;
+    }
+}
+
+void view_show_title(void)
+{
+    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+        return;
+
+    show_screen_only(&gView);
+    sMapShown = TRUE;
+    gView.showsSky = TRUE;
+    gView.contentLeft = 0;
+    gView.contentTop = 0;
+    gView.contentRight = gViewWidth;
+    gView.contentBottom = gViewHeight;
+}
+
+void view_keep_room(void)
+{
+    if (!(gViewShown.showsMap || gViewShown.showsSky) || gViewShown.isBattle || sMenuIsOpen)
+        return;
+    sRoomIsKept = TRUE;
+    video_keep_room();
+}
+
+void view_open_menu(void)
+{
+    if (!sRoomIsKept || sMenuIsOpen)
+        return;
+    sMenuIsOpen = TRUE;
+    sMenuWasShown = FALSE;
+    sRoomLeaves = FALSE;
+    sBackFrames = 0;
+}
+
+void view_leave_room(void)
+{
+    sRoomLeaves = TRUE;
+}
+
+void view_forget_room(void)
+{
+    sRoomIsKept = FALSE;
+    sMenuIsOpen = FALSE;
+    gView.backdrop = 0;
+}
+
+void view_fade(u32 level, u32 frames)
+{
+    gView.light = VIEW_LIGHT_FULL - level * VIEW_LIGHT_FULL / frames;
+}
+
+static void step_backdrop(void)
+{
+    if (!sMenuIsOpen)
+        return;
+
+    if (!gView.showsMap && !gView.showsSky)
+        sMenuWasShown = TRUE;
+    else if (gView.isBattle || (sMenuWasShown && gView.light == VIEW_LIGHT_FULL))
+        view_forget_room();
+    else if (sMenuWasShown && ++sBackFrames == BACK_FRAMES_MAX)
+        sRoomLeaves = TRUE;
+
+    if (sRoomLeaves && gView.backdrop > 0)
+        gView.backdrop--;
+    else if (sRoomLeaves)
+        view_forget_room();
+    else if (sMenuIsOpen && gView.backdrop < VIEW_LIGHT_FULL)
+        gView.backdrop += 2;
+}
+
+void view_hold(void)
+{
+    if (!gView.showsMap)
+        return;
+    sMapShown = TRUE;
+    gView.isHeld = TRUE;
+    gView.faceCount = 0;
+}
+
+void view_draw_face(const s32 (*points)[2], const u8 *corners, u32 count, u32 colour)
+{
+    struct ViewFace *face;
+    bool32 isWide = gViewWidth * SCREEN_HEIGHT > gViewHeight * SCREEN_WIDTH;
+    s32 size = isWide ? gViewWidth : gViewHeight;
+    s32 screenSize = isWide ? SCREEN_WIDTH : SCREEN_HEIGHT;
+    u32 i;
+
+    if (!gView.isHeld || gView.faceCount == VIEW_FACES_MAX)
+        return;
+
+    face = &gView.faces[gView.faceCount++];
+    face->colour = colour;
+    face->count = count;
+    for (i = 0; i < count; i++)
+    {
+        face->corners[i][0] = points[corners[i]][0] * size / screenSize + (s32)gViewWidth * VIEW_FACE_UNIT / 2;
+        face->corners[i][1] = points[corners[i]][1] * size / screenSize + (s32)gViewHeight * VIEW_FACE_UNIT / 2;
     }
 }
 
@@ -225,7 +364,7 @@ bool32 view_contains(s32 x, s32 y, s32 width, s32 height)
     s32 right = SCREEN_WIDTH;
     s32 bottom = SCREEN_HEIGHT;
 
-    if (gView.showsMap)
+    if (gView.showsMap || gView.showsSky)
     {
         left = -gView.left - SMOOTH_MARGIN;
         top = -gView.top - SMOOTH_MARGIN;
@@ -328,7 +467,8 @@ void view_flip(void)
     if (!sMapShown)
         show_screen_only(&gView);
     sMapShown = FALSE;
+    step_backdrop();
     gViewShown = gView;
-    if (gView.showsMap)
+    if (gView.showsMap || gView.showsSky)
         sSpritesShown = sSprites[gSys.oamBank ^ gSys.oamSwap];
 }

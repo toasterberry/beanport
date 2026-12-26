@@ -11,6 +11,12 @@ void system_clear_ram(void);
 
 extern bool8 gMarioBrosRuns;
 
+/* The game shows its colours for the Game Boy Player, which are made for a TV. To be set before system_run. */
+extern bool8 gUsesTvColours;
+
+/* Whether the controller should rumble now */
+bool32 rumble_is_on(void);
+
 /* Each platform has its own of these. */
 
 /* Shows a picture of gViewWidth x gViewHeight colours of 15 bits, waits for its time, and puts the keys in REG_KEYINPUT. */

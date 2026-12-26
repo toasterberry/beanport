@@ -11,6 +11,10 @@
 
 #define VIEW_LAYERS 4 /* BG0 to BG3 */
 
+#define VIEW_FACES_MAX        26
+#define VIEW_FACE_CORNERS_MAX 4
+#define VIEW_FACE_UNIT        16 /* of a corner's place, for a pixel of the GBA's screen */
+
 struct BattleMap;
 struct FieldMap;
 struct OamNode;
@@ -42,10 +46,24 @@ struct ViewLayer
     bool8 isMask; /* stays on the GBA's screen, in front, like that of the binoculars; its edges go on */
 };
 
+#define VIEW_LIGHT_FULL 16
+
+struct ViewFace
+{
+    u8 colour; /* of the backgrounds' palettes */
+    u8 count;
+    s32 corners[VIEW_FACE_CORNERS_MAX][2];
+};
+
 struct View
 {
     bool8 showsMap;
     bool8 isBattle;
+    bool8 showsSky; /* the title screen */
+    bool8 isHeld;    /* the last picture stays, with the faces in front of it */
+    u8 faceCount;
+    u8 backdrop; /* 0 to VIEW_LIGHT_FULL: how much of the room that was kept is seen behind a menu */
+    u8 light;    /* the same for the picture itself while its palettes fade from or to black */
     s32 left; /* the place of the GBA's screen in the view */
     s32 top;
     s32 contentLeft; /* the part of the view that shows anything */
@@ -54,6 +72,7 @@ struct View
     s32 contentBottom;
     const u16 (*metatiles)[4];
     struct ViewLayer layers[VIEW_LAYERS];
+    struct ViewFace faces[VIEW_FACES_MAX];
 };
 
 /* A sprite whose place is known beyond what the OAM can hold */
@@ -69,11 +88,32 @@ extern u32 gViewHeight;
 extern struct View gView;      /* for what the game draws now */
 extern struct View gViewShown; /* for the picture on the screen */
 
+/* While the star before a battle is shown, the size can't change; so call it in every frame. */
 void view_set_size(u32 width, u32 height);
 
 /* Called in every frame in which the room's map or the battle's background is shown */
 void view_show_map(const struct FieldMap *map);
 void view_show_battle(const struct BattleMap *map);
+void view_show_title(void);
+
+/* Called in every frame in which the star before a battle is shown: the room is gone from memory by then */
+void view_hold(void);
+
+/* Draws a convex face of the star, larger in a larger view. The corners are given from the middle of the screen. */
+void view_draw_face(const s32 (*points)[2], const u8 *corners, u32 count, u32 colour);
+
+/* A room fades out, maybe for a menu; or the title does */
+void view_keep_room(void);
+
+/* The menu shows the room that was kept behind it, until a room is back in full light. */
+void view_open_menu(void);
+void view_forget_room(void);
+
+/* The menu fades to black together with what is behind it. */
+void view_leave_room(void);
+
+/* The palettes fade: at `level` of `frames` they are black. */
+void view_fade(u32 level, u32 frames);
 
 /* Whether a rectangle on the GBA's screen is in the view */
 bool32 view_contains(s32 x, s32 y, s32 width, s32 height);
