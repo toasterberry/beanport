@@ -115,17 +115,23 @@ static inline void resume_music(u32 players)
 extern const u8 gHeapTagParty[];
 extern u8 **const *const gAreaNames[]; /* per area and language */
 
+#ifdef PORT
+#define AREA_NAME(area) (gAreaNames[area] == NULL ? (u8 *)"" : *gAreaNames[area][gSys.lang])
+#else
+#define AREA_NAME(area) *gAreaNames[area][gSys.lang]
+#endif
+
 /* The name of area idx in the current language. */
 u8 *area_name(u16 idx)
 {
-    return *gAreaNames[idx][gSys.lang];
+    return AREA_NAME(idx);
 }
 
 /* The name of the area that room `entry` (an index into gAreaEntryTable) belongs to, in the current
  * language. */
 u8 *room_area_name(u16 entry)
 {
-    return *gAreaNames[gAreaEntryTable[entry].area][gSys.lang];
+    return AREA_NAME(gAreaEntryTable[entry].area);
 }
 
 /* ==========================================================================

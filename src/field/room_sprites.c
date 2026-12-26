@@ -693,6 +693,13 @@ void room_run_triggers(struct Task *task)
  * for mini Mario */
 extern const u8 gHammerHeadNodes[];
 
+/* The index can be -1 */
+#ifdef PORT
+#define TOUCHED_ENTRY(room, obj) ((obj)->u.bro.contactIndex < 0 ? NULL : (room)->entries[(obj)->u.bro.contactIndex])
+#else
+#define TOUCHED_ENTRY(room, obj) (room)->entries[(obj)->u.bro.contactIndex]
+#endif
+
 /* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
  * hits. */
 void room_draw_sprites(struct Task *task)
@@ -770,7 +777,7 @@ void room_draw_sprites(struct Task *task)
             ((u16)dir <= DIR8_LEFT && (hammerBro->sprite->anim > 4 || hammerBro->sprite->frame > 4)))
         {
             if (hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW)
-                target = room->entries[hammerBro->u.bro.contactIndex];
+                target = TOUCHED_ENTRY(room, hammerBro);
             else
                 target = front;
 
@@ -795,7 +802,8 @@ void room_draw_sprites(struct Task *task)
             for (nodesBefore = gHammerHeadNodes[rowStart + hammerBro->dir]; nodesBefore != 0; nodesBefore--)
                 node = node->next;
 
-            node->key = target->sprite->oamNodes->key - 1;
+            if (EXISTS(node) && EXISTS(target) && EXISTS(target->sprite) && EXISTS(target->sprite->oamNodes))
+                node->key = target->sprite->oamNodes->key - 1;
         }
     }
 

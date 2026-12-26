@@ -394,11 +394,18 @@ void thread_set_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, 
     thread->caller = caller;
 }
 
+/* The new script lies in the ROM, where the GBA's write has no effect. */
+#ifdef PORT
+#define IS_THREAD(caller) ((uptr)(caller) >> 24 != 8)
+#else
+#define IS_THREAD(caller) 1
+#endif
+
 /* Drops the queued script and lets the caller of the running one go on. The two functions below pass the new
  * script instead of that caller, so it stays paused. */
 void thread_clear_queued(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller)
 {
-    if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
+    if ((thread->flags & SCRIPT_RESUME_CALLER) != 0 && IS_THREAD(caller))
         caller->flags &= ~SCRIPT_PAUSED;
 
     thread->nextEnd = 0;

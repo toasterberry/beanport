@@ -401,7 +401,7 @@ void command_ring_close(struct CommandRing *ring)
 }
 
 /* The bro fights, but can't act now */
-#define BRO_HELPLESS(bro) ((bro)->body.mode.side == SIDE_HERO && ((bro)->status & STATUS_NO_TURN) != 0)
+#define BRO_HELPLESS(bro) (EXISTS(bro) && (bro)->body.mode.side == SIDE_HERO && ((bro)->status & STATUS_NO_TURN) != 0)
 
 /* Size (0x1000: normal) of a block `depth` in front of the middle of the ring, or behind it (negative) */
 #define RING_SCALE(depth) DIV(3200 * 4096, 3200 - (depth) / 16)
@@ -482,7 +482,8 @@ void command_ring_update(struct CommandRing *ring)
 
         case COMMAND_BROS:
             bro = gWorld->heroes[0];
-            if (bro->body.mode.side != SIDE_HERO || gWorld->heroes[1]->body.mode.side != SIDE_HERO ||
+            if (!EXISTS(bro) || !EXISTS(gWorld->heroes[1]) ||
+                bro->body.mode.side != SIDE_HERO || gWorld->heroes[1]->body.mode.side != SIDE_HERO ||
                 gWorld->brosCount == 0 || (bro->status & STATUS_NO_TURN) != 0 ||
                 (gWorld->heroes[1]->status & STATUS_NO_TURN) != 0)
             {

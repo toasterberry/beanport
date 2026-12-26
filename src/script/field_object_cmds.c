@@ -327,6 +327,9 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
 {
     s32 operand = args[2];
 
+    if (!EXISTS(obj))
+        return 1;
+
     switch (*args++)
     {
     case OBJECT_DEPTH:

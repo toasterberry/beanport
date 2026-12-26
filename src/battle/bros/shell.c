@@ -148,7 +148,7 @@ void shell_fly_to_enemy(struct Actor *self)
         return;
     }
 
-    if (actors_touch(self, target) == 0)
+    if (!EXISTS(target) || actors_touch(self, target) == 0)
         return;
 
     hitStatus = self->hitStatus;

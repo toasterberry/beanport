@@ -29,10 +29,12 @@
         attack = (self)->attack;                           \
         luigi->attack = attack;                            \
         mario->attack = attack;                            \
-        target->savedState = NULL;                         \
+        if (EXISTS(target)) /* fleeing has none */         \
+            target->savedState = NULL;                     \
         luigi->savedState = NULL;                          \
         mario->savedState = NULL;                          \
-        target->motionSpeed = FIXED(1);                    \
+        if (EXISTS(target))                                \
+            target->motionSpeed = FIXED(1);                \
         luigi->motionSpeed = FIXED(1);                     \
         mario->motionSpeed = FIXED(1);                     \
         (self)->state = next;                              \

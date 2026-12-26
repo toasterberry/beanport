@@ -1221,7 +1221,7 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         }
     }
 
-    if (kind != BUTTON_NOTHING)
+    if (kind != BUTTON_NOTHING && EXISTS(glow))
     {
         glow->x = body->sprite->x;
         glow->y = body->sprite->y;

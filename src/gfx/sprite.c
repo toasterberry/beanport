@@ -163,6 +163,9 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
     s32 time;
     s32 step;
 
+    if (!EXISTS(set))
+        return;
+
     table = ANIM_SET_CELLS(set);
     counts = READ_U16(set->tileCount);
     sprite->cellTiles = (counts >> 9) + 1;

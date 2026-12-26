@@ -797,7 +797,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
                     prio = below->priority.prio0;
                 if (prio > below->priority.prio1)
                     prio = below->priority.prio1;
-                node->key = below->oamNodes->key - 1;
+                node->key = EXISTS(below->oamNodes) ? below->oamNodes->key - 1 : 0;
             }
             else
             {
