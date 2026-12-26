@@ -2,6 +2,9 @@
  * a battle. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "field/bros/bro_contacts.h"
 #include "field/bros/bro_sounds.h"
@@ -742,6 +745,9 @@ void room_draw_sprites(struct Task *task)
             oam = room_draw_button(task, oam, index, small);
             index ^= 1;
         }
+#ifdef PORT
+        view_anchor_top_right(gSys.oamCur, oam);
+#endif
     }
 
     if (room->iconSwap != 0u)

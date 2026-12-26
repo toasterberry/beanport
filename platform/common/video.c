@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "platform/video.h"
+#include "platform/view.h"
 
 #define IO(offset)  (*(vu16 *)(gHwIo + (offset)))
 #ifdef BIG_ENDIAN_PORT
@@ -33,6 +34,8 @@ enum
 #define CLEAR        0x8000 /* a pixel that shows nothing */
 #define BG_TILE_AREA 0x10000
 #define OBJ_AREA     0x10000
+#define OAM_ENTRIES  128
+#define MOSAIC_PERIOD 720720 /* a multiple of all sizes of a mosaic */
 
 enum Layer
 {
@@ -60,8 +63,8 @@ struct AffineBg
 };
 
 static struct AffineBg sAffine[2];
-static u16 sBgLine[4][SCREEN_WIDTH];
-static struct ObjPixel sObjLine[SCREEN_WIDTH];
+static u16 sBgLine[4][VIEW_WIDTH_MAX];
+static struct ObjPixel sObjLine[VIEW_WIDTH_MAX];
 
 static s32 sign_extend(u32 value, u32 bits)
 {
@@ -94,13 +97,85 @@ static void update_affine(struct AffineBg *affine, u32 bg)
     affine->setY = y;
 }
 
+static s32 keep_within(s32 value, s32 size)
+{
+    return value < 0 ? 0 : value >= size ? size - 1 : value;
+}
+
+/* tileX, tileY: within the tile */
+static u16 tile_pixel(u32 cnt, u32 entry, u32 tileX, u32 tileY)
+{
+    u32 tiles = (cnt >> 2 & 3) * 0x4000;
+    u32 colour;
+    u32 at;
+
+    if (entry & 0x400)
+        tileX = 7 - tileX;
+    if (entry & 0x800)
+        tileY = 7 - tileY;
+
+    if (cnt & 0x80)
+    {
+        at = tiles + (entry & 0x3FF) * 64 + tileY * 8 + tileX;
+        colour = at < BG_TILE_AREA ? gHwVram[at] : 0;
+        return colour ? PLTT16(colour) & 0x7FFF : CLEAR;
+    }
+
+    at = tiles + (entry & 0x3FF) * 32 + tileY * 4 + tileX / 2;
+    colour = at < BG_TILE_AREA ? gHwVram[at] >> (tileX & 1) * 4 & 15 : 0;
+    return colour ? PLTT16((entry >> 12) * 16 + colour) & 0x7FFF : CLEAR;
+}
+
+/* Where a place on a layer is on its map; may still be outside */
+static s32 place_on_layer(s32 at, const struct ViewRange *range, bool32 isMask)
+{
+    if (isMask)
+        return range->from + keep_within(at - range->from, range->to - range->from);
+    if (range->wraps && range->size != 0)
+        return (at % range->size + range->size) % range->size;
+    if (range->mirrors && at < range->from)
+        return 2 * range->from - 1 - at;
+    if (range->mirrors && at >= range->to)
+        return 2 * range->to - 1 - at;
+    return at;
+}
+
+/* A layer of the room, from its map instead of the part that is in VRAM */
+static void draw_map_layer(u32 bg, u32 row, u16 *out)
+{
+    const struct ViewLayer *layer = &gViewShown.layers[bg - 1];
+    u32 cnt = IO(IO_BGCNT + bg * 2);
+    s32 startX = layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->scrollX, 9);
+    s32 y = row + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
+    const u16 *numbers;
+    u32 i;
+
+    y = place_on_layer(y, &layer->y, layer->isMask);
+    if (layer->metatileNumbers == NULL || layer->x.size == 0 || y < 0 || y >= layer->y.size)
+    {
+        for (i = 0; i < gViewWidth; i++)
+            out[i] = CLEAR;
+        return;
+    }
+
+    numbers = layer->metatileNumbers + (y >> 4) * layer->stride;
+    for (i = 0; i < gViewWidth; i++)
+    {
+        s32 x = place_on_layer(startX + i, &layer->x, layer->isMask);
+
+        if (x < 0 || x >= layer->x.size)
+            out[i] = CLEAR;
+        else
+            out[i] = tile_pixel(cnt, gViewShown.metatiles[numbers[x >> 4]][(y >> 3 & 1) * 2 + (x >> 3 & 1)], x & 7, y & 7);
+    }
+}
+
 static void draw_text_bg(u32 bg, u32 line, u16 *out)
 {
     u32 cnt = IO(IO_BGCNT + bg * 2);
     u32 mosaic = IO(IO_MOSAIC);
     u32 mosaicX = cnt & 0x40 ? (mosaic & 15) + 1 : 1;
     u32 mosaicY = cnt & 0x40 ? (mosaic >> 4 & 15) + 1 : 1;
-    u32 tiles = (cnt >> 2 & 3) * 0x4000;
     u32 map = (cnt >> 8 & 31) * 0x800;
     u32 scrollX = IO(IO_BGHOFS + bg * 4) & 0x1FF;
     u32 y = (line - line % mosaicY + IO(IO_BGVOFS + bg * 4)) & (cnt & 0x8000 ? 0x1FF : 0xFF);
@@ -115,23 +190,8 @@ static void draw_text_bg(u32 bg, u32 line, u16 *out)
     {
         u32 px = (x - x % mosaicX + scrollX) & width;
         u32 entry = VRAM16((map + (px & 0x100 ? 0x800 : 0) + (px >> 3 & 31) * 2) & 0xFFFF);
-        u32 tileX = entry & 0x400 ? ~px & 7 : px & 7;
-        u32 tileY = entry & 0x800 ? ~y & 7 : y & 7;
-        u32 colour;
-        u32 at;
 
-        if (cnt & 0x80)
-        {
-            at = tiles + (entry & 0x3FF) * 64 + tileY * 8 + tileX;
-            colour = at < BG_TILE_AREA ? gHwVram[at] : 0;
-            out[x] = colour ? PLTT16(colour) & 0x7FFF : CLEAR;
-        }
-        else
-        {
-            at = tiles + (entry & 0x3FF) * 32 + tileY * 4 + tileX / 2;
-            colour = at < BG_TILE_AREA ? gHwVram[at] >> (tileX & 1) * 4 & 15 : 0;
-            out[x] = colour ? PLTT16((entry >> 12) * 16 + colour) & 0x7FFF : CLEAR;
-        }
+        out[x] = tile_pixel(cnt, entry, px & 7, y & 7);
     }
 }
 
@@ -192,7 +252,8 @@ static void draw_affine_bg(u32 bg, u32 mode, u32 line, u16 *out)
     }
 }
 
-static void draw_obj(const u16 *attrs, u32 line, u32 dispcnt)
+/* place: NULL for a sprite that is only known by its attributes, which is on the GBA's screen or not at all */
+static void draw_obj(const u16 *attrs, const struct ViewSprite *place, u32 viewRow, u32 dispcnt)
 {
     static const u8 sizes[3][4][2] = {
         {{8, 8}, {16, 16}, {32, 32}, {64, 64}},
@@ -213,7 +274,10 @@ static void draw_obj(const u16 *attrs, u32 line, u32 dispcnt)
     s32 height;
     s32 boxWidth;
     s32 boxHeight;
-    s32 left = sign_extend(attr1, 9);
+    s32 line = viewRow - gViewShown.top;
+    s32 left = (place != NULL ? place->x : sign_extend(attr1, 9)) + gViewShown.left;
+    s32 from0 = place != NULL ? 0 : gViewShown.left;
+    s32 to = place != NULL ? gViewWidth : gViewShown.left + SCREEN_WIDTH;
     s32 row;
     s32 column;
     s32 pa = 0x100;
@@ -232,10 +296,15 @@ static void draw_obj(const u16 *attrs, u32 line, u32 dispcnt)
         boxHeight *= 2;
     }
 
-    row = (line - attr0) & 0xFF;
-    if (row >= boxHeight)
+    if (place != NULL)
+        row = line - place->y;
+    else if (line >= 0 && line < SCREEN_HEIGHT)
+        row = (line - attr0) & 0xFF;
+    else
         return;
-    row -= line % mosaicY;
+    if (row < 0 || row >= boxHeight)
+        return;
+    row -= (u32)(line + MOSAIC_PERIOD) % mosaicY;
     if (row < 0)
         row = 0;
 
@@ -261,10 +330,10 @@ static void draw_obj(const u16 *attrs, u32 line, u32 dispcnt)
         u32 at;
         u32 colour;
 
-        if (screenX < 0 || screenX >= SCREEN_WIDTH)
+        if (screenX < from0 || screenX >= to)
             continue;
 
-        from -= screenX % mosaicX;
+        from -= (u32)(screenX - gViewShown.left + MOSAIC_PERIOD) % mosaicX;
         if (from < 0)
             from = 0;
 
@@ -354,8 +423,10 @@ static bool32 within(u32 value, u32 range, u32 limit)
     return start <= stop ? value >= start && value < stop : value >= start || value < stop;
 }
 
-static void compose(u32 line, u32 shown, u16 *out)
+/* What a window or an effect does at the edge of the GBA's screen goes on to the edge of the view. */
+static void compose(u32 row, u32 shown, u16 *out)
 {
+    u32 line = keep_within(row - gViewShown.top, SCREEN_HEIGHT);
     u32 dispcnt = IO(IO_DISPCNT);
     u32 windows = dispcnt >> 13;
     u32 bldcnt = IO(IO_BLDCNT);
@@ -377,9 +448,10 @@ static void compose(u32 line, u32 shown, u16 *out)
             if (shown >> bg & 1 && (IO(IO_BGCNT + bg * 2) & 3) == priority)
                 order[bgs++] = bg;
 
-    for (x = 0; x < SCREEN_WIDTH; x++)
+    for (x = 0; x < gViewWidth; x++)
     {
         const struct ObjPixel *obj = &sObjLine[x];
+        u32 screenX = keep_within(x - gViewShown.left, SCREEN_WIDTH);
         u32 mask = 0x3F;
         u32 layers[2] = {LAYER_BACKDROP, LAYER_BACKDROP};
         u32 colours[2];
@@ -392,9 +464,9 @@ static void compose(u32 line, u32 shown, u16 *out)
 
         if (windows != 0)
         {
-            if (inWindow0 && within(x, IO(IO_WINH), SCREEN_WIDTH))
+            if (inWindow0 && within(screenX, IO(IO_WINH), SCREEN_WIDTH))
                 mask = IO(IO_WININ);
-            else if (inWindow1 && within(x, IO(IO_WINH + 2), SCREEN_WIDTH))
+            else if (inWindow1 && within(screenX, IO(IO_WINH + 2), SCREEN_WIDTH))
                 mask = IO(IO_WININ) >> 8;
             else if (windows & 4 && obj->window)
                 mask = IO(IO_WINOUT) >> 8;
@@ -437,22 +509,95 @@ static void compose(u32 line, u32 shown, u16 *out)
     }
 }
 
-void video_draw_line(u32 y, u16 *pixels)
+static void clear_pixels(u16 *pixels, s32 from, s32 to, u16 value)
+{
+    for (; from < to; from++)
+        pixels[from] = value;
+}
+
+/* The part of a row that shows anything: the room or, without one, the GBA's screen */
+static void find_content(u32 row, s32 *from, s32 *to)
+{
+    const struct View *view = &gViewShown;
+    s32 y = row;
+
+    if (view->showsMap)
+    {
+        const struct ViewLayer *layer = &view->layers[2];
+
+        *from = layer->originX < 0 ? -layer->originX : 0;
+        *to = layer->x.size - layer->originX < (s32)gViewWidth ? layer->x.size - layer->originX : gViewWidth;
+        y += layer->originY;
+        if (y < 0 || y >= layer->y.size)
+            *to = *from;
+    }
+    else
+    {
+        *from = view->left;
+        *to = y >= view->top && y < view->top + SCREEN_HEIGHT ? view->left + SCREEN_WIDTH : view->left;
+    }
+}
+
+static void draw_sprites(u32 row, u32 dispcnt)
+{
+    u32 first = 0;
+    u32 count = 0;
+    const struct ViewSprite *places = NULL;
+    u32 i;
+
+    if (gViewShown.showsMap)
+        places = view_shown_sprites(&first, &count);
+
+    for (i = 0; i < OAM_ENTRIES || i < first + count; i++)
+    {
+        const u16 *attrs = (const u16 *)gHwOam + i * 4;
+        const struct ViewSprite *place = i >= first && i < first + count ? &places[i - first] : NULL;
+        struct ViewSprite corner;
+
+        if (i >= OAM_ENTRIES)
+            attrs = place->attrs;
+        else if (place != NULL && (attrs[0] != place->attrs[0] || attrs[1] != place->attrs[1]))
+            place = NULL;
+
+        if (gViewShown.showsMap && i < OAM_ENTRIES && view_shown_is_anchored(i))
+        {
+            corner.x = sign_extend(attrs[1], 9) + gViewShown.cornerX - SCREEN_WIDTH;
+            corner.y = sign_extend(attrs[0], 8) + gViewShown.cornerY;
+            place = &corner;
+        }
+        draw_obj(attrs, place, row, dispcnt);
+    }
+}
+
+/* Whether the registers still show the layers of the room where the game puts them */
+static bool32 is_map_layer(u32 bg)
+{
+    return gViewShown.showsMap && bg != 0 && (IO(IO_BGCNT + bg * 2) >> 8 & 31) == (bg - 1) * 2;
+}
+
+static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
+    const struct View *view = &gViewShown;
+    s32 line = row - view->top;
     u32 dispcnt = IO(IO_DISPCNT);
     u32 mode = dispcnt & 7;
     u32 shown = dispcnt >> 8 & bgsOfMode[mode];
+    s32 from;
+    s32 to;
     u32 bg;
     u32 i;
 
-    update_affine(&sAffine[0], 2);
-    update_affine(&sAffine[1], 3);
+    find_content(row, &from, &to);
+    if (from >= to)
+    {
+        clear_pixels(pixels, 0, gViewWidth, RGB_BLACK);
+        return;
+    }
 
     if (dispcnt & 0x80)
     {
-        for (i = 0; i < SCREEN_WIDTH; i++)
-            pixels[i] = RGB_WHITE;
+        clear_pixels(pixels, 0, gViewWidth, RGB_WHITE);
     }
     else
     {
@@ -460,13 +605,24 @@ void video_draw_line(u32 y, u16 *pixels)
         {
             if (!(shown >> bg & 1))
                 continue;
-            if (mode == 0 || (mode == 1 && bg < 2))
-                draw_text_bg(bg, y, sBgLine[bg]);
+
+            if (mode == 0 && is_map_layer(bg))
+            {
+                draw_map_layer(bg, row, sBgLine[bg]);
+                continue;
+            }
+
+            clear_pixels(sBgLine[bg], 0, view->left, CLEAR);
+            clear_pixels(sBgLine[bg], view->left + SCREEN_WIDTH, gViewWidth, CLEAR);
+            if (line < 0 || line >= SCREEN_HEIGHT)
+                clear_pixels(sBgLine[bg], view->left, view->left + SCREEN_WIDTH, CLEAR);
+            else if (mode == 0 || (mode == 1 && bg < 2))
+                draw_text_bg(bg, line, sBgLine[bg] + view->left);
             else
-                draw_affine_bg(bg, mode, y, sBgLine[bg]);
+                draw_affine_bg(bg, mode, line, sBgLine[bg] + view->left);
         }
 
-        for (i = 0; i < SCREEN_WIDTH; i++)
+        for (i = 0; i < gViewWidth; i++)
         {
             sObjLine[i].colour = CLEAR;
             sObjLine[i].priority = 4;
@@ -474,11 +630,26 @@ void video_draw_line(u32 y, u16 *pixels)
             sObjLine[i].window = 0;
         }
         if (dispcnt & 0x1000)
-            for (i = 0; i < 128; i++)
-                draw_obj((const u16 *)gHwOam + i * 4, y, dispcnt);
+            draw_sprites(row, dispcnt);
 
-        compose(y, shown, pixels);
+        compose(row, shown, pixels);
     }
+
+    clear_pixels(pixels, 0, from, RGB_BLACK);
+    clear_pixels(pixels, to, gViewWidth, RGB_BLACK);
+}
+
+void video_draw_line(u32 y, u16 *picture)
+{
+    u32 row = y == 0 ? 0 : gViewShown.top + y;
+    u32 end = y == SCREEN_HEIGHT - 1 ? gViewHeight : gViewShown.top + y + 1;
+    u32 i;
+
+    update_affine(&sAffine[0], 2);
+    update_affine(&sAffine[1], 3);
+
+    for (; row < end; row++)
+        draw_row(row, picture + row * gViewWidth);
 
     for (i = 0; i < 2; i++)
     {

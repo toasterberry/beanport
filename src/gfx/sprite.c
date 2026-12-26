@@ -15,6 +15,9 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 #define ROUTINE_SIZE(start, end) ((uptr)(end) - (uptr)(start))
 #define THUMB_ROUTINE(code)      ((DrawPartsFn *)((uptr)(code) + THUMB_BIT))
@@ -791,8 +794,12 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
         dy += (obj)->y;                                                 \
     }
 
+#ifdef PORT
+#define PART_ON_SCREEN(x, y, w, h) view_contains(x, y, w, h)
+#else
 #define PART_ON_SCREEN(x, y, w, h) \
     ((x) >= -(w) && (x) <= SCREEN_WIDTH - 1 && (y) >= -(h) && (y) <= SCREEN_HEIGHT - 1)
+#endif
 
 /* The affine mode of the parts: AFFINE_DOUBLE as soon as the sprite gets larger or is turned */
 #define NEEDS_DOUBLE(obj)                                                              \
@@ -938,6 +945,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             if (obj->oam.objMode != 0)
                 attr0 = obj->oam.objMode << 10;
@@ -1054,6 +1062,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             oam->attr0 = OAM_ATTR0_BITS(obj) | ((part->flags & 0xC0) << 8) | (affine << 8) | OAM_Y(dy);
 
@@ -1147,6 +1156,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
@@ -1235,6 +1245,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
@@ -1326,6 +1337,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
 
@@ -1408,6 +1420,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
             }
 
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, dx, dy);
             oam = node;
             oam->attr0 = OAM_ATTR0_BITS(obj) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
 

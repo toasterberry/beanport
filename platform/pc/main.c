@@ -18,6 +18,7 @@
 #include "platform/rom_data.h"
 #include "platform/sound.h"
 #include "platform/system.h"
+#include "platform/view.h"
 #include "../host/host.h"
 #include "../host/settings.h"
 
@@ -43,6 +44,8 @@ static char sSavePath[1024];
 static const char *sOutDir;
 static FILE *sSound; /* with --play: all sound, 16 bits in stereo */
 static u32 sSoundRate;
+
+#define WINDOW_LINES 720
 
 static void fail(const char *text)
 {
@@ -119,13 +122,15 @@ static void write_save(void)
 static void open_window(void)
 {
     SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
+    int scale = WINDOW_LINES / gViewHeight;
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) ||
-        !SDL_CreateWindowAndRenderer("Superstar Saga", WIDTH * 4, HEIGHT * 4, SDL_WINDOW_RESIZABLE, &sWindow, &sRenderer))
+        !SDL_CreateWindowAndRenderer("Superstar Saga", gViewWidth * scale, gViewHeight * scale, SDL_WINDOW_RESIZABLE, &sWindow, &sRenderer))
         fail(SDL_GetError());
 
-    SDL_SetRenderLogicalPresentation(sRenderer, WIDTH, HEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    sTexture = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_XBGR1555, SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT);
+    SDL_SetRenderLogicalPresentation(sRenderer, gViewWidth, gViewHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    sTexture = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_XBGR1555, SDL_TEXTUREACCESS_STREAMING,
+                                 gViewWidth, gViewHeight);
     SDL_SetTextureScaleMode(sTexture, SDL_SCALEMODE_NEAREST);
     sAudio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (sAudio != NULL)
@@ -189,7 +194,7 @@ static u32 show_frame(const u16 *pixels)
     if (sOutDir != NULL)
         return play_frame(pixels);
 
-    SDL_UpdateTexture(sTexture, NULL, pixels, WIDTH * sizeof(u16));
+    SDL_UpdateTexture(sTexture, NULL, pixels, gViewWidth * sizeof(u16));
     SDL_RenderClear(sRenderer);
     SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
     SDL_RenderPresent(sRenderer);
@@ -215,7 +220,7 @@ void platform_frame(const u16 *pixels)
 /* The console sleeps until L, R and Select are held. */
 void platform_stop(void)
 {
-    static const u16 black[WIDTH * HEIGHT];
+    static const u16 black[VIEW_WIDTH_MAX * VIEW_HEIGHT_MAX];
 
     while ((show_frame(black) & WAKE_KEYS) != WAKE_KEYS)
         ;
@@ -249,6 +254,11 @@ static LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
 
 static void use_settings(void)
 {
+    u32 width;
+    u32 height;
+
+    settings_size(SETTING_VIEW, &width, &height);
+    view_set_size(width, height);
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));
 }

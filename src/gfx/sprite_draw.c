@@ -13,6 +13,8 @@
 extern const u8 gHeapTagSpriteNodes[];
 
 #ifdef PORT
+#include "platform/view.h"
+
 #define SPRITE_HEAP_SIZE 0x100000
 
 static u8 sSpriteHeap[SPRITE_HEAP_SIZE] ALIGNED(32);
@@ -39,6 +41,11 @@ struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
             u32 attr01 = NODE_ATTR01(head);
             u16 attr2 = head->attr2;
 
+#ifdef PORT
+            view_add_sprite(out, head);
+            if (out == (struct OamSlot *)gSys.oam[gSys.oamBank] + 128)
+                continue;
+#endif
             out->attr01 = attr01;
             out->attr2.half = attr2;
             out++;
@@ -89,7 +96,12 @@ void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
     first->key = 0;
 
     for (first++; nodeCount != 0; nodeCount--, first++)
+    {
         first->attr3 = OAM_NODE_UNUSED;
+#ifdef PORT
+        first->placed = 0;
+#endif
+    }
 }
 
 /* Links the nodes of a buffer into a list. */

@@ -17,7 +17,18 @@ struct OamNode
     u32 key;   /* they are sorted by: OAM_KEY_PRIORITY, then the depth */
     struct OamNode *prev;
     struct OamNode *next;
+#ifdef PORT
+    s16 x; /* the place on the screen in full, if placed */
+    s16 y;
+    u8 placed;
+#endif
 };
+
+#ifdef PORT
+#define PLACE_OAM_NODE(node, left, top) ((node)->x = (left), (node)->y = (top), (node)->placed = 1)
+#else
+#define PLACE_OAM_NODE(node, left, top)
+#endif
 
 /* The OAM priority within OamNode.key */
 #define OAM_KEY_PRIORITY(n) ((u32)(n) << 30)

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "platform/view.h"
 
 static const char *const sKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L"};
 
@@ -87,36 +88,41 @@ static void put32(u8 *to, u32 value)
 /* A bitmap of 24 bits */
 static void save_picture(const u16 *pixels)
 {
-    static u8 file[54 + WIDTH * HEIGHT * 3];
+    static u8 file[54 + (VIEW_WIDTH_MAX + 1) * VIEW_HEIGHT_MAX * 3];
+    u32 rowSize = (gViewWidth * 3 + 3) & ~3;
+    u32 size = 54 + rowSize * gViewHeight;
     char path[1024];
     u8 *out = file + 54;
     FILE *stream;
-    s32 x;
+    u32 x;
     s32 y;
 
     file[0] = 'B';
     file[1] = 'M';
-    put32(file + 2, sizeof(file));
+    put32(file + 2, size);
     put32(file + 10, 54);
     put32(file + 14, 40);
-    put32(file + 18, WIDTH);
-    put32(file + 22, HEIGHT);
+    put32(file + 18, gViewWidth);
+    put32(file + 22, gViewHeight);
     put32(file + 26, 1 | 24 << 16);
-    for (y = HEIGHT - 1; y >= 0; y--)
-        for (x = 0; x < WIDTH; x++)
+    for (y = gViewHeight - 1; y >= 0; y--)
+    {
+        out = file + 54 + (gViewHeight - 1 - y) * rowSize;
+        for (x = 0; x < gViewWidth; x++)
         {
-            u32 colour = pixels[y * WIDTH + x];
+            u32 colour = pixels[y * gViewWidth + x];
             s32 shift;
 
             for (shift = 10; shift >= 0; shift -= 5)
                 *out++ = (colour >> shift & 31) << 3 | (colour >> shift & 31) >> 2;
         }
+    }
 
     snprintf(path, sizeof(path), "%s/%06u.bmp", sOutDir, (unsigned)gFrame);
     stream = fopen(path, "wb");
     if (stream == NULL)
         return;
-    fwrite(file, 1, sizeof(file), stream);
+    fwrite(file, 1, size, stream);
     fclose(stream);
 }
 

@@ -7,6 +7,7 @@
 #include "platform/rom_data.h"
 #include "platform/system.h"
 #include "platform/video.h"
+#include "platform/view.h"
 #include "struct/reset_info.h"
 #include "struct/unpack_job.h"
 #include "system/hardware.h"
@@ -23,7 +24,7 @@ void agb_main(void);
 const u32 gUnpackStackTop = 0;
 extern u8 gUnpackQueueHead;
 
-static u16 sPixels[SCREEN_HEIGHT][SCREEN_WIDTH];
+static u16 sPixels[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
 static void *sRestart[5];
 
 bool8 gMarioBrosRuns;
@@ -69,16 +70,17 @@ static void run_frame(void)
     for (line = 0; line < SCREEN_HEIGHT; line++)
     {
         start_line(line);
-        video_draw_line(line, sPixels[line]);
+        video_draw_line(line, sPixels);
         end_line();
     }
 
-    platform_frame(&sPixels[0][0]);
+    platform_frame(sPixels);
 
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
     start_line(SCREEN_HEIGHT);
     dma_run_waiting(DMA_START_VBLANK);
     interrupt(IRQ_SLOT_VBLANK, IRQ_VBLANK, DISPSTAT_VBLANK_IRQ);
+    view_flip();
     end_line();
     for (line = SCREEN_HEIGHT + 1; line < LINE_COUNT; line++)
     {

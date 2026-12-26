@@ -13,7 +13,7 @@ extern bool8 gMarioBrosRuns;
 
 /* Each platform has its own of these. */
 
-/* Shows a picture of 240x160 colours of 15 bits, waits for its time, and puts the keys in REG_KEYINPUT. */
+/* Shows a picture of gViewWidth x gViewHeight colours of 15 bits, waits for its time, and puts the keys in REG_KEYINPUT. */
 void platform_frame(const u16 *pixels);
 
 void platform_save(const u8 *data, u32 size); /* the EEPROM has changed */

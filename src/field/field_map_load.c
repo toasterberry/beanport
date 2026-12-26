@@ -15,6 +15,9 @@
 #include "system/dma_queue.h"
 #include "system/heap.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 struct MapTile;
 
@@ -76,6 +79,9 @@ void field_map_write_scroll(struct FieldMap *map)
     REG_BUF_BG1VOFS = map->screenY[MAP_BG1] & 0xFF;
     REG_BUF_BG2VOFS = map->screenY[MAP_BG2] & 0xFF;
     REG_BUF_BG3VOFS = map->screenY[MAP_MAIN] & 0xFF;
+#ifdef PORT
+    view_show_map(map);
+#endif
 }
 
 /* Loads the palettes of the area. Palette 15 belongs to the text. */

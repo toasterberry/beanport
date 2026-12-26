@@ -4,7 +4,7 @@
 
 #include "settings.h"
 
-#define VALUES_MAX 6
+#define VALUES_MAX 8
 
 struct SettingInfo
 {
@@ -18,6 +18,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "enhanced"}, 1, 0},
     [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "4-tap", "8-tap"}, 0, 0},
     [SETTING_SOUND_RATE] = {"sound_rate", {"32000", "44100", "48000", "96000"}, 2, 2},
+    [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "560x240"}, 0, 0},
 };
 
 static u8 sValues[SETTING_COUNT];
@@ -44,6 +45,14 @@ u32 settings_get(enum Setting setting)
 u32 settings_number(enum Setting setting)
 {
     return strtoul(sInfos[setting].values[settings_get(setting)], NULL, 10);
+}
+
+void settings_size(enum Setting setting, u32 *width, u32 *height)
+{
+    char *end;
+
+    *width = strtoul(sInfos[setting].values[settings_get(setting)], &end, 10);
+    *height = strtoul(end + 1, NULL, 10);
 }
 
 bool settings_set(const char *text)

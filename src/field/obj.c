@@ -521,6 +521,20 @@ void obj_sync_facing(struct FieldObj *obj, u8 force)
 
 extern const s8 gMovementModeYOffsetTable[];
 
+/* with some room for a shadow */
+#define ON_GBA_SCREEN(x, y) ((x) >= -16 && (x) <= SCREEN_WIDTH + 16 && (y) >= -16 && (y) <= SCREEN_HEIGHT + 16)
+
+#ifdef PORT
+#include "platform/view.h"
+
+/* In a wide view, objects that stand still because they are outside of the original's screen can be seen. */
+#define OUT_OF_SIGHT(obj)      ((obj)->disabled && (obj)->sprite->flags.hidden)
+#define SHADOW_ON_SCREEN(x, y) (ON_GBA_SCREEN(x, y) || view_contains(x, y, 16, 16))
+#else
+#define OUT_OF_SIGHT(obj)      ((obj)->disabled)
+#define SHADOW_ON_SCREEN(x, y) ON_GBA_SCREEN(x, y)
+#endif
+
 /* Places the sprite for a camera at (camX, camY). Outside the screen it is taken off the draw list, and most
  * objects stand still (disabled). */
 void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
@@ -580,6 +594,23 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
 
+#ifdef PORT
+    if (gView.showsMap && view_contains(spriteX - obj->spriteWidth, spriteY - obj->spriteHeight,
+                                        obj->spriteWidth * 2, obj->spriteHeight * 2))
+    {
+        if (obj->visible && obj->sprite->flags.hidden)
+        {
+            obj->updateLevels = 1;
+            mode = obj->sprite->flags.mode;
+            sprite_enlist(obj->sprite);
+            obj->sprite->flags.mode = mode;
+            if (obj->paletteSlot != NO_PALETTE_SLOT)
+                palette_anim_resume(obj->paletteFader, obj->paletteSlot);
+        }
+        return;
+    }
+#endif
+
     if (obj->visible && !obj->sprite->flags.hidden)
     {
         if (obj->paletteSlot != NO_PALETTE_SLOT)
@@ -636,7 +667,7 @@ void obj_update_priority(struct FieldObj *obj)
 
     if (!obj->autoPriority || !obj->visible)
         return;
-    if (obj->disabled)
+    if (OUT_OF_SIGHT(obj))
         return;
     if (!obj->updateLevels && obj->posX == obj->prev.posX && obj->posY == obj->prev.posY &&
         obj->posZ == obj->prev.posZ && obj->zOffset == obj->prev.zOffset)
@@ -738,7 +769,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
     struct Sprite *below;
     s32 prio;
 
-    if (!obj->active || !obj->visible || obj->disabled)
+    if (!obj->active || !obj->visible || OUT_OF_SIGHT(obj))
         return node;
 
     if (obj->shadowKind != SHADOW_NONE && obj->hasShadow &&
@@ -782,7 +813,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
         s16 x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
         s16 y = obj->screenY - obj->screenZ + gOamEntryTemplateTable[obj->shadow - 1].dy;
 
-        if (x >= -16 && x <= SCREEN_WIDTH + 16 && y >= -16 && y <= SCREEN_HEIGHT + 16)
+        if (SHADOW_ON_SCREEN(x, y))
         {
             if (obj->linkIndex >= 0 && EXISTS(list[obj->linkIndex]))
                 below = list[obj->linkIndex]->sprite;
@@ -809,6 +840,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
             node->attr2 =
                 OAM_PRIORITY(prio) | OAM_PALETTE(15) | gOamEntryTemplateTable[obj->shadow - 1].attr2;
             node->attr3 = 0;
+            PLACE_OAM_NODE(node, x, y);
             node = node->next;
         }
     }

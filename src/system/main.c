@@ -25,6 +25,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const u8 gHeapTagBootTextbox[];
 extern const u8 gHeapTagBootScene[];
@@ -268,6 +271,9 @@ void frame_update(void)
         /* swap the OAM buffers; the new one is hidden, keeping the old one's attr3 (affine params) */
         gSys.oamBank ^= gSys.oamSwap;
         gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
+#ifdef PORT
+        view_clear_sprites();
+#endif
 
         dst = (struct OamSlot *)gSys.oamCur;
         src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];

@@ -11,6 +11,7 @@ enum Setting
     SETTING_SOUND_MIXING,        /* enum SoundMixing */
     SETTING_SOUND_INTERPOLATION, /* enum SoundInterpolation */
     SETTING_SOUND_RATE,          /* index, see settings_number */
+    SETTING_VIEW,                /* index, see settings_size */
     SETTING_COUNT
 };
 
@@ -19,6 +20,9 @@ u32 settings_get(enum Setting setting);
 
 /* The value itself, for settings that are numbers */
 u32 settings_number(enum Setting setting);
+
+/* The same for a size like 320x240 */
+void settings_size(enum Setting setting, u32 *width, u32 *height);
 
 /* text: "name=value"; false if there is no such setting or value */
 bool settings_set(const char *text);
