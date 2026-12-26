@@ -182,6 +182,13 @@ void window_show(const u16 *pixels)
     SDL_RenderPresent(sRenderer);
 }
 
+Uint64 window_period(void)
+{
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(sWindow));
+
+    return mode != NULL && mode->refresh_rate > 0 ? SDL_NS_PER_SECOND / mode->refresh_rate : 0;
+}
+
 static u32 limit(u32 value, u32 lowest, u32 highest)
 {
     if (value < lowest)
@@ -226,6 +233,7 @@ void window_use_settings(void)
     if (sWindow == NULL)
         return;
 
+    SDL_SetRenderVSync(sRenderer, settings_get(SETTING_MOTION));
     SDL_SetWindowFullscreen(sWindow, settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN);
     make_colours();
     window_choose_view();
@@ -246,6 +254,7 @@ bool window_open(int width, int height)
     if (!SDL_CreateWindowAndRenderer("Superstar Saga", width, height, flags, &sWindow, &sRenderer))
         return false;
 
+    SDL_SetRenderVSync(sRenderer, !isTest && settings_get(SETTING_MOTION));
     make_colours();
     window_choose_view();
     return true;

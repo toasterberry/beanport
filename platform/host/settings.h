@@ -20,6 +20,7 @@ enum Setting
     SETTING_TEXT_SPEED,          /* enum TextSpeed */
     SETTING_AUTOSAVE,            /* bool */
     SETTING_SAFE_AREA,           /* index, see settings_number */
+    SETTING_MOTION,              /* 0: 60 pictures a second, 1: as many as the screen can show */
     SETTING_INPUT_LAG,           /* 0: as the original, 1: a frame less */
     SETTING_COUNT
 };

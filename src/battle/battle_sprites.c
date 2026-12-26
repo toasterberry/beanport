@@ -1308,7 +1308,17 @@ void draw_nodes_step(void)
             z = TO_PIXELS(child->z);
             battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
             oamAttr = child->flags.mode << 10;
+#ifdef PORT
+            {
+                struct OamNode *first = oam.node;
+
+                oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flags.flip);
+                if (EXISTS(first))
+                    view_own_nodes(first, oam.node, child, x, y);
+            }
+#else
             oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flags.flip);
+#endif
 
             if (!anyPlaced)
             {

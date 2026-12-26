@@ -47,6 +47,9 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                              {{"TV", "T\351l\351", "TV", "TV", "TV"},
                               {"Handheld", "Portable", "Handheld", "Portatile", "Port\341til"},
                               {"LCD", "LCD", "LCD", "LCD", "LCD"}}},
+    [PORT_OPTION_MOTION] = {{"Motion", "Mouvement", "Bewegung", "Movimento", "Movimiento"},
+                            {{"60 fps", "60 fps", "60 fps", "60 fps", "60 fps"},
+                             {"Smooth", "Fluide", "Fl\374ssig", "Fluido", "Fluido"}}},
     [PORT_OPTION_TEXT_SPEED] = {{"Text Speed", "Texte", "Texttempo", "Testo", "Texto"},
                                 {{"Normal", "Normal", "Normal", "Normale", "Normal"},
                                  {"Fast", "Rapide", "Schnell", "Rapido", "R\341pido"},
@@ -73,7 +76,8 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
 /* Those a platform does not have are left out, and so is a page without any. */
 static const u8 sPages[][OPTION_ITEMS] = {
     {PORT_OPTION_VIEW, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
-    {PORT_OPTION_COLOURS, PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_SAFE_AREA},
+    {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT},
+    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
     {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND},
     {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
 };

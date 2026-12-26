@@ -88,6 +88,9 @@ struct ViewSprite
     u16 attrs[3];
     s16 x;
     s16 y;
+    const void *owner; /* see OamNode */
+    s16 ownerX;
+    s16 ownerY;
 };
 
 extern u32 gViewWidth;
@@ -142,6 +145,9 @@ bool32 view_contains(s32 x, s32 y, s32 width, s32 height);
 void view_clear_sprites(void);
 void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node);
 
+/* The nodes before `end` belong to something that is at x and y on the screen. Returns `end`. */
+struct OamNode *view_own_nodes(struct OamNode *node, struct OamNode *end, const void *owner, s32 x, s32 y);
+
 /* An OAM entry at its place on the screen in full */
 void view_place_entry(const u16 *entry, s32 x, s32 y);
 
@@ -159,5 +165,12 @@ bool32 view_shown_place(u32 entry, struct ViewSprite *place);
 
 /* At VBlank */
 void view_flip(void);
+
+#define VIEW_STEPS 256 /* from one frame to the next */
+
+/* Moves what is on the screen back to where it was between the last frame and this one, for pictures in between. FALSE:
+ * nothing can be shown there, as after a cut. */
+bool32 view_go_between(u32 step);
+void view_go_back(void);
 
 #endif /* GUARD_PLATFORM_VIEW_H */

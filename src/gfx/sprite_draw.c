@@ -322,7 +322,11 @@ void sprites_draw(void)
                     }
                 }
 
+#ifdef PORT
+                node = view_own_nodes(node, sprite_draw(obj, node, &list->oamUsed), obj, obj->x, obj->y);
+#else
                 node = sprite_draw(obj, node, &list->oamUsed);
+#endif
                 affineNext += obj->oam.affineCount;
                 if (obj->tileMap != NULL && !sharesTiles)
                     vramNext += obj->vramSize;

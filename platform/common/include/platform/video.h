@@ -13,6 +13,9 @@ void video_start_frame(void);
 void video_draw_line(u32 y, u16 *picture);
 void video_end_picture(u16 *picture);
 
+/* The picture is one between two frames, so that what changes slowly from one picture to the next doesn't. */
+extern bool8 gDrawsBetween;
+
 /* Keeps the room that is on the screen as the backdrop of a menu: soft, dim and without the icons. */
 void video_keep_room(void);
 

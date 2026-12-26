@@ -18,6 +18,13 @@ extern bool8 gUsesTvColours;
  * With this the picture comes at once, which makes up for the time that computers and TVs take to show it. */
 extern bool8 gShowsAtOnce;
 
+/* The platform shows more pictures than the game makes, with system_draw_between. */
+extern bool8 gMotionIsSmooth;
+
+/* From platform_frame: draws the picture between the last one (0) and the present one (VIEW_STEPS). pixels: gViewWidth x
+ * gViewHeight. FALSE: there is none, and pixels is as before. */
+bool32 system_draw_between(u32 step, u16 *pixels);
+
 /* Whether the controller should rumble now */
 bool32 rumble_is_on(void);
 

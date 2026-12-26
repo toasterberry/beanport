@@ -848,6 +848,7 @@ struct RoomEnd
 };
 
 static struct RoomEnd sEnds[SIDES];
+bool8 gDrawsBetween;
 
 static u32 light_from(s32 light, s32 beyond)
 {
@@ -933,6 +934,8 @@ static void look_at_ends(const u16 *picture)
     s32 width = view->contentRight - view->contentLeft;
     s32 height = view->contentBottom - view->contentTop;
 
+    if (gDrawsBetween)
+        return;
     look_at_end(SIDE_LEFT, first, height, gViewWidth);
     look_at_end(SIDE_RIGHT, first + width - 1, height, gViewWidth);
     if (view->showsMap && view->hasBars)

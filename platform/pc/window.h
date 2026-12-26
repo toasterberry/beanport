@@ -18,6 +18,9 @@ void window_choose_view(void);
 /* After a change of the settings */
 void window_use_settings(void);
 
+/* How long the screen shows a picture, in nanoseconds; 0 if that isn't known */
+Uint64 window_period(void);
+
 /* What the window shows, as a bitmap */
 void window_save(const char *path);
 

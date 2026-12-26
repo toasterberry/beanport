@@ -1,6 +1,7 @@
 #include "global.h"
 #include "platform/hardware.h"
 #include "field/map_data.h"
+#include "platform/system.h"
 #include "platform/video.h"
 #include "platform/view.h"
 #include "struct/battle_params.h"
@@ -26,6 +27,7 @@ struct EntryInfo
     u8 place;
     s16 x;
     s16 y;
+    u16 attr2; /* once it is shown */
 };
 
 struct SpriteList
@@ -54,6 +56,17 @@ static bool8 sRoomLeaves;
 static u8 sBackFrames;
 static struct SpriteList sSprites[2]; /* for the two OAM buffers */
 static struct SpriteList sSpritesShown;
+
+struct Moment
+{
+    struct View view;
+    struct SpriteList sprites;
+    u32 width;
+    u32 height;
+};
+
+static struct Moment sLast; /* the frame before the one that is shown */
+static struct Moment sKept; /* the one that is shown, while there is a picture in between */
 
 static void show_screen_only(struct View *view)
 {
@@ -464,6 +477,9 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
     sprite->attrs[0] = node->attr0;
     sprite->attrs[1] = node->attr1;
     sprite->attrs[2] = node->attr2;
+    sprite->owner = node->placed ? node->owner : NULL;
+    sprite->ownerX = node->ownerX;
+    sprite->ownerY = node->ownerY;
     if (node->placed)
     {
         sprite->x = node->x;
@@ -478,6 +494,17 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
         if (sprite->y >= (s32)gViewHeight - gView.top)
             sprite->y -= 0x100;
     }
+}
+
+struct OamNode *view_own_nodes(struct OamNode *node, struct OamNode *end, const void *owner, s32 x, s32 y)
+{
+    for (; node != end; node = node->next)
+    {
+        node->owner = owner;
+        node->ownerX = x;
+        node->ownerY = y;
+    }
+    return end;
 }
 
 static struct EntryInfo *entry_info(const u16 *entry)
@@ -538,13 +565,211 @@ const struct ViewSprite *view_shown_sprites(u32 *first, u32 *count)
     return sSpritesShown.sprites;
 }
 
+static void keep_moment(struct Moment *moment)
+{
+    moment->view = gViewShown;
+    moment->sprites = sSpritesShown;
+    moment->width = gViewWidth;
+    moment->height = gViewHeight;
+}
+
+#define CUT_DISTANCE  32 /* what moves further than this in a frame has jumped */
+#define NEAR_DISTANCE 12 /* the same for a sprite without an owner, which is only known by its looks */
+
+static s32 distance(s32 a, s32 b)
+{
+    return a < b ? b - a : a - b;
+}
+
+/* A part of a way, rounded the same in both directions */
+static s32 part_of(s32 way, u32 step)
+{
+    s32 rest = VIEW_STEPS - step;
+
+    return way < 0 ? -((-way * rest + VIEW_STEPS / 2) / VIEW_STEPS) : (way * rest + VIEW_STEPS / 2) / VIEW_STEPS;
+}
+
+/* How far a layer has moved, backwards */
+static s32 layer_way(s32 before, s32 now, const struct ViewRange *range)
+{
+    s32 way = before - now;
+
+    if (range->wraps && range->size != 0)
+        way = ((way + range->size / 2) % range->size + range->size) % range->size - range->size / 2;
+    return way;
+}
+
+static const struct ViewSprite *find_sprite_before(const struct ViewSprite *sprite, u32 *next)
+{
+    const struct SpriteList *list = &sLast.sprites;
+    const struct ViewSprite *nearest = NULL;
+    s32 least = NEAR_DISTANCE;
+    u32 i;
+
+    for (i = 0; i < list->count; i++)
+    {
+        const struct ViewSprite *other = &list->sprites[(*next + i) % list->count];
+
+        if (other->owner != sprite->owner)
+            continue;
+        if (sprite->owner != NULL)
+        {
+            *next = (*next + i) % list->count;
+            return other;
+        }
+        if (other->attrs[2] == sprite->attrs[2] && !((other->attrs[0] ^ sprite->attrs[0]) & 0xC000) &&
+            !((other->attrs[1] ^ sprite->attrs[1]) & 0xC000))
+        {
+            s32 far = distance(other->x, sprite->x) + distance(other->y, sprite->y);
+
+            if (far < least)
+            {
+                least = far;
+                nearest = other;
+            }
+        }
+    }
+    return nearest;
+}
+
+/* The same for the OAM entries that have a place, such as the shadows in a battle */
+static const struct EntryInfo *find_entry_before(const struct EntryInfo *entry)
+{
+    const struct EntryInfo *nearest = NULL;
+    s32 least = NEAR_DISTANCE;
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sLast.sprites.entries); i++)
+    {
+        const struct EntryInfo *other = &sLast.sprites.entries[i];
+        s32 far = distance(other->x, entry->x) + distance(other->y, entry->y);
+
+        if (other->place == ENTRY_PLACED && other->attr2 == entry->attr2 && far < least)
+        {
+            least = far;
+            nearest = other;
+        }
+    }
+    return nearest;
+}
+
+bool32 view_go_between(u32 step)
+{
+    struct View *view = &gViewShown;
+    const struct View *before = &sLast.view;
+    u32 ground = view->isBattle ? 1 : 1 + MAP_MAIN;
+    struct ViewLayer *main = &view->layers[ground];
+    s32 cameraX;
+    s32 cameraY;
+    s32 leftWay;
+    s32 topWay;
+    u32 next = 0;
+    u32 i;
+
+    if (!view->showsMap || !before->showsMap || view->isHeld || before->isHeld || view->isBattle != before->isBattle ||
+        view->metatiles != before->metatiles || sLast.width != gViewWidth || sLast.height != gViewHeight ||
+        main->metatileNumbers != before->layers[ground].metatileNumbers || main->x.size != before->layers[ground].x.size)
+        return FALSE;
+
+    cameraX = layer_way(before->layers[ground].originX, main->originX, &main->x);
+    cameraY = layer_way(before->layers[ground].originY, main->originY, &main->y);
+    leftWay = before->left - view->left;
+    topWay = before->top - view->top;
+    if (distance(cameraX, 0) > CUT_DISTANCE || distance(cameraY, 0) > CUT_DISTANCE ||
+        distance(leftWay, 0) > CUT_DISTANCE || distance(topWay, 0) > CUT_DISTANCE)
+        return FALSE;
+
+    keep_moment(&sKept);
+    for (i = 0; i < sSpritesShown.count; i++)
+    {
+        struct ViewSprite *sprite = &sSpritesShown.sprites[i];
+        const struct ViewSprite *other = find_sprite_before(sprite, &next);
+        s32 x;
+        s32 y;
+
+        if (other == NULL)
+        {
+            x = cameraX;
+            y = cameraY;
+        }
+        else
+        {
+            x = other->owner != NULL ? other->ownerX - sprite->ownerX : other->x - sprite->x;
+            y = other->owner != NULL ? other->ownerY - sprite->ownerY : other->y - sprite->y;
+            x += leftWay + cameraX;
+            y += topWay + cameraY;
+        }
+        if (distance(x, 0) > CUT_DISTANCE || distance(y, 0) > CUT_DISTANCE)
+            x = y = 0;
+        sprite->x += part_of(x, step) - part_of(cameraX, step) - part_of(leftWay, step);
+        sprite->y += part_of(y, step) - part_of(cameraY, step) - part_of(topWay, step);
+    }
+
+    for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
+    {
+        struct EntryInfo *entry = &sSpritesShown.entries[i];
+        const struct EntryInfo *other = entry->place == ENTRY_PLACED ? find_entry_before(entry) : NULL;
+
+        if (other == NULL)
+            continue;
+        entry->x += part_of(other->x - entry->x + leftWay + cameraX, step) - part_of(cameraX, step) - part_of(leftWay, step);
+        entry->y += part_of(other->y - entry->y + topWay + cameraY, step) - part_of(cameraY, step) - part_of(topWay, step);
+    }
+
+    for (i = 0; i < VIEW_LAYERS; i++)
+    {
+        struct ViewLayer *layer = &view->layers[i];
+        const struct ViewLayer *last = &before->layers[i];
+        s32 x;
+        s32 y;
+
+        if (!layer->isMap || !last->isMap || layer->metatileNumbers != last->metatileNumbers)
+            continue;
+        x = layer_way(last->originX, layer->originX, &layer->x);
+        y = layer_way(last->originY, layer->originY, &layer->y);
+        if (distance(x, 0) > CUT_DISTANCE || distance(y, 0) > CUT_DISTANCE)
+            continue;
+        layer->originX += part_of(x, step);
+        layer->originY += part_of(y, step);
+        if (layer->isMask)
+        {
+            layer->x.from += part_of(last->x.from - layer->x.from, step);
+            layer->x.to += part_of(last->x.to - layer->x.to, step);
+            layer->y.from += part_of(last->y.from - layer->y.from, step);
+            layer->y.to += part_of(last->y.to - layer->y.to, step);
+        }
+    }
+
+    view->left += part_of(leftWay, step);
+    view->top += part_of(topWay, step);
+    view->contentLeft += part_of(before->contentLeft - view->contentLeft, step);
+    view->contentTop += part_of(before->contentTop - view->contentTop, step);
+    view->contentRight += part_of(before->contentRight - view->contentRight, step);
+    view->contentBottom += part_of(before->contentBottom - view->contentBottom, step);
+    return TRUE;
+}
+
+void view_go_back(void)
+{
+    gViewShown = sKept.view;
+    sSpritesShown = sKept.sprites;
+}
+
 void view_flip(void)
 {
     if (!sMapShown)
         show_screen_only(&gView);
     sMapShown = FALSE;
     step_backdrop();
+    if (gMotionIsSmooth)
+        keep_moment(&sLast);
     gViewShown = gView;
     if (gView.showsMap || gView.showsSky || gView.wideLayers != 0)
+    {
+        u32 i;
+
         sSpritesShown = sSprites[gSys.oamBank ^ gSys.oamSwap];
+        for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
+            sSpritesShown.entries[i].attr2 = ((const u16 *)gHwOam)[i * 4 + 2];
+    }
 }

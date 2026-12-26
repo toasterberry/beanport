@@ -27,7 +27,11 @@ extern u8 gUnpackQueueHead;
 
 bool8 gUsesTvColours;
 bool8 gShowsAtOnce;
+bool8 gMotionIsSmooth;
 
+#define DISPLAY_REGISTERS 0x60
+
+static u8 sLineRegisters[SCREEN_HEIGHT][DISPLAY_REGISTERS]; /* with smooth motion: as they were for each line */
 static u16 sPixels[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
 static void *sRestart[5];
 
@@ -75,6 +79,8 @@ static void show_picture(void)
     for (line = 0; line < SCREEN_HEIGHT; line++)
     {
         start_line(line);
+        if (shows && gMotionIsSmooth)
+            memcpy(sLineRegisters[line], gHwIo, DISPLAY_REGISTERS);
         if (shows)
             video_draw_line(line, sPixels);
         end_line();
@@ -84,6 +90,30 @@ static void show_picture(void)
         video_end_picture(sPixels);
     platform_frame(shows ? sPixels : NULL);
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
+}
+
+bool32 system_draw_between(u32 step, u16 *pixels)
+{
+    u8 kept[DISPLAY_REGISTERS];
+    u32 line;
+
+    if (!view_go_between(step))
+        return FALSE;
+
+    memcpy(kept, gHwIo, sizeof(kept));
+    memcpy(gHwIo, sLineRegisters[0], sizeof(kept));
+    gDrawsBetween = TRUE;
+    video_start_frame();
+    for (line = 0; line < SCREEN_HEIGHT; line++)
+    {
+        memcpy(gHwIo, sLineRegisters[line], sizeof(kept));
+        video_draw_line(line, pixels);
+    }
+    video_end_picture(pixels);
+    gDrawsBetween = FALSE;
+    memcpy(gHwIo, kept, sizeof(kept));
+    view_go_back();
+    return TRUE;
 }
 
 static void run_vblank(void)

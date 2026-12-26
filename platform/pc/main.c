@@ -230,6 +230,37 @@ static void play_sound(bool isHeard)
         SDL_PutAudioStreamData(sAudio, samples, size);
 }
 
+/* On a screen with more than 60 pictures a second: those from the last frame to this one, until the next is due */
+static bool show_motion(const u16 *pixels)
+{
+    static u16 between[VIEW_WIDTH_MAX * VIEW_HEIGHT_MAX];
+    Uint64 end = sNextFrame + FRAME_NS;
+    Uint64 period = gMotionIsSmooth ? window_period() : 0;
+    Uint64 now = SDL_GetTicksNS();
+    bool shows = false;
+
+    if (period == 0 || period > FRAME_NS * 9 / 10 || now > end)
+        return false;
+
+    while (now + period / 2 < end)
+    {
+        Uint64 step = now + period > sNextFrame ? (now + period - sNextFrame) * VIEW_STEPS / FRAME_NS : 0;
+
+        if (step >= VIEW_STEPS)
+            window_show(pixels);
+        else if (system_draw_between(step, between))
+            window_show(between);
+        else if (!shows)
+            window_show(pixels);
+        shows = true;
+        now += period * 3 / 4; /* in case the window doesn't wait for the screen */
+        if (now > SDL_GetTicksNS())
+            SDL_DelayPrecise(now - SDL_GetTicksNS());
+        now = SDL_GetTicksNS();
+    }
+    return shows;
+}
+
 static u32 show_frame(const u16 *pixels)
 {
     Uint64 now;
@@ -250,7 +281,8 @@ static u32 show_frame(const u16 *pixels)
     if (pixels == NULL)
         return controls_read();
 
-    window_show(pixels);
+    if (!show_motion(pixels))
+        window_show(pixels);
 
     now = SDL_GetTicksNS();
     sNextFrame += FRAME_NS;
@@ -330,6 +362,7 @@ static void use_settings(void)
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
+    gMotionIsSmooth = settings_get(SETTING_MOTION);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));

@@ -21,11 +21,14 @@ struct OamNode
     s16 x; /* the place on the screen in full, if placed */
     s16 y;
     u8 placed;
+    const void *owner; /* whose place says how the node has moved since the last frame, or NULL */
+    s16 ownerX;
+    s16 ownerY;
 #endif
 };
 
 #ifdef PORT
-#define PLACE_OAM_NODE(node, left, top) ((node)->x = (left), (node)->y = (top), (node)->placed = 1)
+#define PLACE_OAM_NODE(node, left, top) ((node)->x = (left), (node)->y = (top), (node)->placed = 1, (node)->owner = NULL)
 #else
 #define PLACE_OAM_NODE(node, left, top)
 #endif
