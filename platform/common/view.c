@@ -38,6 +38,7 @@ struct SpriteList
 
 u32 gViewWidth = SCREEN_WIDTH;
 u32 gViewHeight = SCREEN_HEIGHT;
+u32 gViewSafeArea;
 struct View gView;
 struct View gViewShown;
 
@@ -96,12 +97,23 @@ static s32 clamp(s32 value, s32 highest)
     return value < 0 ? 0 : value;
 }
 
-/* Where the view begins on the map: around the camera, but not past the edges; a small map is in the middle. */
-static s32 view_start(s32 camera, s32 mapSize, s32 screenSize, s32 viewSize)
+s32 view_safe_x(void)
 {
-    if (mapSize < viewSize)
+    return lower(gViewWidth * gViewSafeArea / 100, (gViewWidth - SCREEN_WIDTH) / 2);
+}
+
+s32 view_safe_y(void)
+{
+    return lower(gViewHeight * gViewSafeArea / 100, (gViewHeight - SCREEN_HEIGHT) / 2);
+}
+
+/* Where the view begins on the map: around the camera, but not past the edges by more than the TV hides; a small map
+ * is in the middle. */
+static s32 view_start(s32 camera, s32 mapSize, s32 screenSize, s32 viewSize, s32 safe)
+{
+    if (mapSize + 2 * safe < viewSize)
         return -(viewSize - mapSize) / 2;
-    return clamp(camera - (viewSize - screenSize) / 2, mapSize - viewSize);
+    return clamp(camera - (viewSize - screenSize) / 2 + safe, mapSize + 2 * safe - viewSize) - safe;
 }
 
 /* A layer that follows the camera at its own speed: as the game would show it for a camera in the middle of
@@ -128,9 +140,9 @@ static s32 place_layer(s32 start, s32 base, s32 speed, s32 mapSize, s32 screenSi
 }
 
 /* Where a room ends within the view, its layers go on mirrored. */
-static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize)
+static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize, s32 safe)
 {
-    if (mapSize >= viewSize || range->wraps || range->mirrors)
+    if (mapSize - 2 * safe >= viewSize || range->wraps || range->mirrors)
         return;
 
     range->mirrors = TRUE;
@@ -140,8 +152,10 @@ static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize)
 void view_show_map(const struct FieldMap *map)
 {
     struct View *view = &gView;
-    s32 startX = view_start(map->screenX[MAP_MAIN], map->pixelW[MAP_MAIN], SCREEN_WIDTH, gViewWidth);
-    s32 startY = view_start(map->screenY[MAP_MAIN], map->pixelH[MAP_MAIN], SCREEN_HEIGHT, gViewHeight);
+    s32 safeX = view_safe_x();
+    s32 safeY = view_safe_y();
+    s32 startX = view_start(map->screenX[MAP_MAIN], map->pixelW[MAP_MAIN], SCREEN_WIDTH, gViewWidth, safeX);
+    s32 startY = view_start(map->screenY[MAP_MAIN], map->pixelH[MAP_MAIN], SCREEN_HEIGHT, gViewHeight, safeY);
     u32 i;
 
     if (map->phase != MAP_PHASE_READY || (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT))
@@ -186,8 +200,8 @@ void view_show_map(const struct FieldMap *map)
         layer->isMask = FALSE;
         if (i == MAP_MAIN || map->layerFlags[i] & MAP_LAYER_DRIFTS)
         {
-            mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth);
-            mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight);
+            mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth, safeX);
+            mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight, safeY);
             continue;
         }
 
@@ -209,8 +223,8 @@ void view_show_map(const struct FieldMap *map)
         if (map->scaleY[i] != SPEED_OF_MAP || layer->y.size < map->pixelH[MAP_MAIN])
             layer->originY = place_layer(startY, (s16)map->baseY[i], map->scaleY[i], map->pixelH[MAP_MAIN],
                                          SCREEN_HEIGHT, gViewHeight, &layer->y);
-        mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth);
-        mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight);
+        mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth, safeX);
+        mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight, safeY);
     }
 }
 
@@ -222,6 +236,8 @@ void view_show_battle(const struct BattleMap *map)
     s32 marginY = gViewHeight - SCREEN_HEIGHT;
     s32 lastStart = BATTLE_LAYER_HEIGHT - (s32)gViewHeight; /* negative: the top is mirrored */
     s32 start = clamp(map->groundY - marginY / 2, lastStart);
+    s32 safeY = view_safe_y();
+    bool32 mirrors = lastStart < 0 || safeY != 0;
     u32 i;
 
     if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
@@ -234,7 +250,7 @@ void view_show_battle(const struct BattleMap *map)
     view->isBattle = TRUE;
     view->isHeld = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
-    view->top = clamp(map->groundY - (lastStart < 0 ? lastStart : start), marginY);
+    view->top = clamp(map->groundY - (lastStart < 0 ? lastStart : start) - safeY, marginY - 2 * safeY) + safeY;
     view->metatiles = (const u16(*)[4])map->metatiles;
     view->contentLeft = 0;
     view->contentTop = 0;
@@ -256,8 +272,8 @@ void view_show_battle(const struct BattleMap *map)
         layer->y.size = BATTLE_LAYER_HEIGHT;
         layer->x.wraps = TRUE;
         layer->x.mirrors = FALSE;
-        layer->y.wraps = lastStart >= 0;
-        layer->y.mirrors = lastStart < 0;
+        layer->y.wraps = !mirrors;
+        layer->y.mirrors = mirrors;
         layer->y.from = 0;
         layer->y.to = BATTLE_LAYER_HEIGHT;
         layer->isMask = FALSE;
@@ -486,7 +502,7 @@ void view_anchor_top_right(const u16 *start, const u16 *end)
 
 void view_anchor_bottom(const u16 *start, const u16 *end)
 {
-    s32 below = gViewHeight - gView.top - SCREEN_HEIGHT;
+    s32 below = gViewHeight - gView.top - SCREEN_HEIGHT - view_safe_y();
 
     for (; start < end; start += 4)
         view_place_entry(start, (s16)(start[1] << 7) >> 7, (start[0] & 0xFF) + below);
@@ -504,9 +520,11 @@ bool32 view_shown_place(u32 entry, struct ViewSprite *place)
     }
     else if (info->place == ENTRY_TOP_RIGHT)
     {
-        s32 right = gViewShown.contentRight - gViewShown.left;
+        s32 right = lower(gViewShown.contentRight, gViewWidth - view_safe_x()) - gViewShown.left;
         s32 top = gViewShown.contentTop - gViewShown.top;
 
+        if (gViewShown.contentTop < view_safe_y())
+            top = view_safe_y() - gViewShown.top;
         place->x = (attrs[1] & 0x1FF) + (right > SCREEN_WIDTH ? right - SCREEN_WIDTH : 0);
         place->y = (s8)attrs[0] + top;
     }

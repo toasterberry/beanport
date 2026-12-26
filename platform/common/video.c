@@ -1066,6 +1066,8 @@ static void take_bars(u32 row, u32 shown, s32 line)
 static void put_bars(u16 *picture, s32 first, s32 last, bool32 isTall, s32 top)
 {
     s32 left = gViewShown.left;
+    s32 safeX = isTall ? 0 : view_safe_x();
+    s32 safeY = isTall ? 0 : view_safe_y();
     s32 y;
     s32 x;
 
@@ -1078,22 +1080,41 @@ static void put_bars(u16 *picture, s32 first, s32 last, bool32 isTall, s32 top)
 
         for (x = 0; x < SCREEN_WIDTH && bar->hangs; x++)
         {
-            s32 to = isTall ? left + x : x < bar->ends.left ? x : (s32)gViewWidth - SCREEN_WIDTH + x;
+            s32 to = isTall ? left + x : x < bar->ends.left ? safeX + x : (s32)gViewWidth - safeX - SCREEN_WIDTH + x;
 
             if ((x < bar->ends.left || x >= bar->ends.right) && !bar->isClear[left + x])
                 row[to] = bar->pixels[left + x];
         }
+        if (bar->hangs && bar->ends.left > 0 && !bar->isClear[left])
+            clear_pixels(row, 0, safeX, bar->pixels[left]);
+        if (bar->hangs && bar->ends.right < SCREEN_WIDTH && !bar->isClear[left + SCREEN_WIDTH - 1])
+            clear_pixels(row, gViewWidth - safeX, gViewWidth, bar->pixels[left + SCREEN_WIDTH - 1]);
+    }
+
+    /* On to the edge of the view, above or below */
+    for (x = 0; x < (s32)gViewWidth; x++)
+    {
+        s32 near = first == 0 ? 0 : SCREEN_HEIGHT - 1;
+        const struct BarRow *bar = &sBarRows[near];
+        bool32 isLeft = x < safeX + bar->ends.left;
+        s32 at = isLeft ? x - safeX : x - ((s32)gViewWidth - safeX - SCREEN_WIDTH);
+        u16 *edge = &picture[(near + top) * gViewWidth + x];
+
+        if (!bar->hangs || (!isLeft && at < bar->ends.right) || bar->isClear[left + keep_within(at, SCREEN_WIDTH)])
+            continue;
+        for (y = 1; y <= safeY; y++)
+            edge[first == 0 ? -y * (s32)gViewWidth : y * (s32)gViewWidth] = *edge;
     }
 }
 
 /* A window that is higher than a bar stays in its place. */
 static void draw_bars(u16 *picture)
 {
-    put_bars(picture, 0, BAR_ROWS, sBarRows[BAR_ROWS].ends.right != SCREEN_WIDTH || sBarRows[BAR_ROWS].ends.left != 0, 0);
+    put_bars(picture, 0, BAR_ROWS, sBarRows[BAR_ROWS].ends.right != SCREEN_WIDTH || sBarRows[BAR_ROWS].ends.left != 0, view_safe_y());
     put_bars(picture, SCREEN_HEIGHT - BAR_ROWS, SCREEN_HEIGHT,
              sBarRows[SCREEN_HEIGHT - BAR_ROWS - 1].ends.right != SCREEN_WIDTH ||
                  sBarRows[SCREEN_HEIGHT - BAR_ROWS - 1].ends.left != 0,
-             gViewHeight - SCREEN_HEIGHT);
+             gViewHeight - SCREEN_HEIGHT - view_safe_y());
 }
 
 static void draw_row(u32 row, u16 *pixels)

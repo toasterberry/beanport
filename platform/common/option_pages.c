@@ -53,6 +53,7 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                                  {"Instant", "Imm\351diat", "Sofort", "Immediato", "Inmediato"}}},
     [PORT_OPTION_AUTOSAVE] = {{"Autosave", "Sauvegarde auto", "Autospeichern", "Autosalvataggio", "Autoguardado"},
                               {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
+    [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
     [PORT_OPTION_SOUND_MIXING] = {{"Sound", "Son", "Klang", "Audio", "Sonido"},
                                   {{"Original", "Original", "Original", "Originale", "Original"},
                                    {"Enhanced", "Am\351lior\351", "Verbessert", "Migliorato", "Mejorado"}}},
@@ -72,7 +73,7 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
 /* Those a platform does not have are left out, and so is a page without any. */
 static const u8 sPages[][OPTION_ITEMS] = {
     {PORT_OPTION_VIEW, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
-    {PORT_OPTION_COLOURS, PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_COUNT},
+    {PORT_OPTION_COLOURS, PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_SAFE_AREA},
     {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND},
     {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
 };

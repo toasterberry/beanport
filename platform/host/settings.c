@@ -25,6 +25,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_WINDOW] = {"window", {"normal", "fullscreen"}, 0, 0},
     [SETTING_TEXT_SPEED] = {"text_speed", {"original", "fast", "instant"}, 0, 0},
     [SETTING_AUTOSAVE] = {"autosave", {"off", "on"}, 0, 0},
+    [SETTING_SAFE_AREA] = {"safe_area", {"0%", "2%", "4%", "6%", "8%", "10%"}, 0, 0},
     [SETTING_INPUT_LAG] = {"input_lag", {"original", "short"}, 1, 0},
 };
 

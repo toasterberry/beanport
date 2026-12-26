@@ -326,6 +326,7 @@ static void use_settings(void)
 
     settings_size(SETTING_VIEW, &width, &height);
     view_set_size(width, height);
+    gViewSafeArea = settings_number(SETTING_SAFE_AREA);
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);

@@ -92,8 +92,14 @@ struct ViewSprite
 
 extern u32 gViewWidth;
 extern u32 gViewHeight;
+extern u32 gViewSafeArea; /* percent of the view that a TV may hide at each side */
 extern struct View gView;      /* for what the game draws now */
 extern struct View gViewShown; /* for the picture on the screen */
+
+/* The margin at each side, in pixels, that text and other signs keep free; never larger than what lies around the
+ * GBA's screen */
+s32 view_safe_x(void);
+s32 view_safe_y(void);
 
 /* While the star before a battle is shown, the size can't change; so call it in every frame. */
 void view_set_size(u32 width, u32 height);
