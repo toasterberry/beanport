@@ -41,6 +41,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "text/text_printer.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 #define SE_BLOCKS_TURN 0x78
 
@@ -1864,7 +1867,11 @@ static inline s32 bp_right_edge(s32 x, struct ActorPart *bro)
 
 /* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside
  * it. */
+#ifdef PORT
+static void hp_panel_draw_entries(struct TaskNode *panel)
+#else
 void hp_panel_draw(struct TaskNode *panel)
+#endif
 {
     struct ActorPart *bro = panel->obj;
     s32 pal;
@@ -1980,8 +1987,35 @@ void hp_panel_draw(struct TaskNode *panel)
     gSys.oamCur = oam + 2;
 }
 
-/* Only BP or HP, with the maximum below */
+#ifdef PORT
+static void hp_panel_draw_with_max_entries(struct TaskNode *panel);
+
+static void hp_panel_draw_low(struct TaskNode *panel, void (*draw)(struct TaskNode *panel))
+{
+    const u16 *oam = gSys.oamCur;
+
+    draw(panel);
+    if (panel->obj != NULL && ((struct ActorPart *)panel->obj)->body.mode.side == SIDE_HERO)
+        view_anchor_bottom(oam, gSys.oamCur);
+}
+
+void hp_panel_draw(struct TaskNode *panel)
+{
+    hp_panel_draw_low(panel, hp_panel_draw_entries);
+}
+
 void hp_panel_draw_with_max(struct TaskNode *panel)
+{
+    hp_panel_draw_low(panel, hp_panel_draw_with_max_entries);
+}
+#endif
+
+/* Only BP or HP, with the maximum below */
+#ifdef PORT
+static void hp_panel_draw_with_max_entries(struct TaskNode *panel)
+#else
+void hp_panel_draw_with_max(struct TaskNode *panel)
+#endif
 {
     struct ActorPart *bro = panel->obj;
     s32 pal;

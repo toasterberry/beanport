@@ -720,72 +720,83 @@ static void clear_pixels(u16 *pixels, s32 from, s32 to, u16 value)
         pixels[from] = value;
 }
 
-/* Moves the ends of a row of the GBA's screen, up to leftEnd and from rightStart on, to the edges of the view */
-static void move_ends_out(u16 *pixels, s32 left, s32 leftEnd, s32 rightStart)
+/* rows: of BG2 and BG3, or NULL */
+static struct WindowEnds find_window_ends(const u16 *const *rows, bool32 *isEmpty)
 {
-    s32 end = left + SCREEN_WIDTH;
-    s32 i;
+    struct WindowEnds ends = {0, SCREEN_WIDTH};
+    s32 x;
 
-    if (leftEnd == end)
-    {
-        clear_pixels(pixels, 0, left, pixels[left]);
-        clear_pixels(pixels, end, gViewWidth, pixels[end - 1]);
-        return;
-    }
+#define HAS_WINDOW(x) ((rows[0] != NULL && rows[0][x] != CLEAR) || (rows[1] != NULL && rows[1][x] != CLEAR))
 
-    for (i = left; i < leftEnd; i++)
-        pixels[i - left] = pixels[i];
-    clear_pixels(pixels, leftEnd - left > left ? leftEnd - left : left, leftEnd, CLEAR);
-
-    for (i = end - 1; i >= rightStart; i--)
-        pixels[i + gViewWidth - end] = pixels[i];
-    i = gViewWidth - end + rightStart;
-    clear_pixels(pixels, rightStart, i < end ? i : end, CLEAR);
+    while (ends.left < SCREEN_WIDTH && HAS_WINDOW(ends.left))
+        ends.left++;
+    while (ends.right > ends.left && HAS_WINDOW(ends.right - 1))
+        ends.right--;
+    for (x = ends.left; x < ends.right && !HAS_WINDOW(x); x++)
+        ;
+    *isEmpty = x == ends.right;
+    return ends;
 }
 
-/* The windows in a battle, BG2 with the text on BG3, hang on the edge of the screen: they go to the edge of the
- * view. The rows of a round corner don't reach the edge; they follow the rows next to them in the last frame. */
-static void move_windows_out(u32 shown, s32 line, s32 left)
+#define BAR_ROWS 24 /* where the bars with messages lie, at the top and at the bottom of the GBA's screen */
+
+struct BarRow
 {
-    static struct WindowEnds lastEnds[SCREEN_HEIGHT];
+    bool8 hangs;
+    struct WindowEnds ends;
+    u16 pixels[VIEW_WIDTH_MAX];
+    u8 isClear[VIEW_WIDTH_MAX];
+};
+
+static struct BarRow sBarRows[SCREEN_HEIGHT];
+
+/* The windows in a battle are on BG2, with the text on BG3. Gives those that hang on the edge of the screen. The rows
+ * of a round corner don't reach the edge; they follow the rows next to them. */
+static struct WindowEnds find_hanging(u32 shown, s32 line, s32 left)
+{
     static struct WindowEnds ends[SCREEN_HEIGHT];
-    s32 leftEnd = 0;
-    s32 rightStart = SCREEN_WIDTH;
+    static s32 known; /* rows of this frame in ends */
+    const u16 *rows[2];
+    struct WindowEnds own;
+    bool32 isEmpty;
     s32 near;
-    s32 x;
-    u32 bg;
+    u32 i;
 
-#define HAS_WINDOW(x)                                         \
-    ((shown >> 2 & 1 && sBgLine[2][left + (x)] != CLEAR) ||   \
-     (shown >> 3 & 1 && sBgLine[3][left + (x)] != CLEAR))
+    for (i = 0; i < 2; i++)
+        rows[i] = shown >> (i + 2) & 1 ? sBgLine[i + 2] + left : NULL;
+    own = ends[line] = find_window_ends(rows, &isEmpty);
+    if (line == 0 || known <= line)
+        known = line + 1;
 
-    while (leftEnd < SCREEN_WIDTH && HAS_WINDOW(leftEnd))
-        leftEnd++;
-    while (rightStart > leftEnd && HAS_WINDOW(rightStart - 1))
-        rightStart--;
-
-    if (line == 0)
-        for (x = 0; x < SCREEN_HEIGHT; x++)
-            lastEnds[x] = ends[x];
-    ends[line].left = leftEnd;
-    ends[line].right = rightStart;
-
-    if (leftEnd < SCREEN_WIDTH)
+    if (!isEmpty && own.left < SCREEN_WIDTH)
     {
+        for (; known <= line + CORNER_SIZE && known < SCREEN_HEIGHT; known++)
+        {
+            static u16 pixels[2][SCREEN_WIDTH];
+            const u16 *next[2];
+            bool32 unused;
+
+            for (i = 0; i < 2; i++)
+            {
+                next[i] = rows[i] != NULL ? pixels[i] : NULL;
+                if (next[i] != NULL)
+                    draw_text_bg(i + 2, known, 0, SCREEN_WIDTH, pixels[i]);
+            }
+            ends[known] = find_window_ends(next, &unused);
+        }
+
         for (near = line - CORNER_SIZE; near <= line + CORNER_SIZE; near++)
         {
-            if (near < 0 || near >= SCREEN_HEIGHT || lastEnds[near].left == SCREEN_WIDTH)
+            if (near < 0 || near >= SCREEN_HEIGHT || ends[near].left == SCREEN_WIDTH)
                 continue;
-            if (ends[line].left == 0 && lastEnds[near].left > leftEnd)
-                leftEnd = lastEnds[near].left;
-            if (ends[line].right == SCREEN_WIDTH && lastEnds[near].right != 0 && lastEnds[near].right < rightStart)
-                rightStart = lastEnds[near].right;
+            if (ends[line].left == 0 && ends[near].left > own.left)
+                own.left = ends[near].left;
+            if (ends[line].right == SCREEN_WIDTH && ends[near].right != 0 && ends[near].right < own.right)
+                own.right = ends[near].right;
         }
     }
 
-    for (bg = 2; bg < 4; bg++)
-        if (shown >> bg & 1)
-            move_ends_out(sBgLine[bg], left, left + leftEnd, left + rightStart);
+    return own;
 }
 
 enum Side
@@ -982,6 +993,83 @@ static void clear_sprites(void)
     }
 }
 
+/* Takes the bars with messages, which hang on the sides of the screen, out of a row: they are put at the edges of
+ * the view when the picture is complete. A row of windows from side to side goes on to the sides of the view. */
+static void take_bars(u32 row, u32 shown, s32 line)
+{
+    struct BarRow *bar = &sBarRows[line];
+    s32 left = gViewShown.left;
+    s32 end = left + SCREEN_WIDTH;
+    u16 kept[2][VIEW_WIDTH_MAX];
+    u32 i;
+    s32 x;
+
+    bar->ends = find_hanging(shown, line, left);
+    if (bar->ends.left == SCREEN_WIDTH)
+    {
+        for (i = 2; i < 4; i++)
+            if (shown >> i & 1)
+            {
+                clear_pixels(sBgLine[i], 0, left, sBgLine[i][left]);
+                clear_pixels(sBgLine[i], end, gViewWidth, sBgLine[i][end - 1]);
+            }
+        return;
+    }
+
+    bar->hangs = (line < BAR_ROWS || line >= SCREEN_HEIGHT - BAR_ROWS) && (bar->ends.left != 0 || bar->ends.right != SCREEN_WIDTH);
+    if (!bar->hangs)
+        return;
+
+    for (i = 0; i < 2; i++)
+        for (x = left; x < end; x++)
+        {
+            u16 *pixel = &sBgLine[i + 2][x];
+            bool32 isBar = x < left + bar->ends.left || x >= left + bar->ends.right;
+
+            kept[i][x] = isBar ? CLEAR : *pixel;
+            if (!isBar)
+                *pixel = CLEAR;
+        }
+    clear_sprites();
+    compose(row, shown & 0xC, bar->pixels, bar->isClear);
+    for (i = 0; i < 2; i++)
+        for (x = left; x < end; x++)
+            sBgLine[i + 2][x] = kept[i][x];
+}
+
+static void put_bars(u16 *picture, s32 first, s32 last, bool32 isTall, s32 top)
+{
+    s32 left = gViewShown.left;
+    s32 y;
+    s32 x;
+
+    if (isTall)
+        top = gViewShown.top;
+    for (y = first; y < last; y++)
+    {
+        const struct BarRow *bar = &sBarRows[y];
+        u16 *row = picture + (y + top) * gViewWidth;
+
+        for (x = 0; x < SCREEN_WIDTH && bar->hangs; x++)
+        {
+            s32 to = isTall ? left + x : x < bar->ends.left ? x : (s32)gViewWidth - SCREEN_WIDTH + x;
+
+            if ((x < bar->ends.left || x >= bar->ends.right) && !bar->isClear[left + x])
+                row[to] = bar->pixels[left + x];
+        }
+    }
+}
+
+/* A window that is higher than a bar stays in its place. */
+static void draw_bars(u16 *picture)
+{
+    put_bars(picture, 0, BAR_ROWS, sBarRows[BAR_ROWS].ends.right != SCREEN_WIDTH || sBarRows[BAR_ROWS].ends.left != 0, 0);
+    put_bars(picture, SCREEN_HEIGHT - BAR_ROWS, SCREEN_HEIGHT,
+             sBarRows[SCREEN_HEIGHT - BAR_ROWS - 1].ends.right != SCREEN_WIDTH ||
+                 sBarRows[SCREEN_HEIGHT - BAR_ROWS - 1].ends.left != 0,
+             gViewHeight - SCREEN_HEIGHT);
+}
+
 static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
@@ -996,6 +1084,8 @@ static void draw_row(u32 row, u16 *pixels)
     u32 bg;
     u32 i;
 
+    if (line >= 0 && line < SCREEN_HEIGHT)
+        sBarRows[line].hangs = FALSE;
     if (view->showsSky && sHidesIcons)
         shown &= 1 << SKY_BG;
 
@@ -1059,8 +1149,8 @@ static void draw_row(u32 row, u16 *pixels)
                 draw_affine_bg(bg, mode, line, 0, 0, SCREEN_WIDTH, sBgLine[bg] + view->left);
         }
 
-        if (view->isBattle && mode == 0 && line >= 0 && line < SCREEN_HEIGHT)
-            move_windows_out(shown, line, view->left);
+        if (view->isBattle && mode == 0 && line >= 0 && line < SCREEN_HEIGHT && gViewWidth != SCREEN_WIDTH)
+            take_bars(row, shown, line);
 
         clear_sprites();
         if (is_scene())
@@ -1258,6 +1348,8 @@ void video_end_picture(u16 *picture)
 
     if (view->backdrop != 0 && !view->showsMap)
         draw_shadow(picture);
+    if (view->showsMap && view->isBattle && !view->isHeld && gViewWidth != SCREEN_WIDTH)
+        draw_bars(picture);
     if (view->showsMap && !view->isBattle && !view->isHeld)
     {
         look_at_ends(picture);

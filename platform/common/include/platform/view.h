@@ -142,6 +142,9 @@ void view_place_entry(const u16 *entry, s32 x, s32 y);
 /* OAM entries that belong to the upper right corner of the picture */
 void view_anchor_top_right(const u16 *start, const u16 *end);
 
+/* OAM entries that keep their distance to the bottom of the picture; they lie in the lower half of the screen. */
+void view_anchor_bottom(const u16 *start, const u16 *end);
+
 /* The sprites of the picture on the screen: OAM entry `first` and those behind it */
 const struct ViewSprite *view_shown_sprites(u32 *first, u32 *count);
 

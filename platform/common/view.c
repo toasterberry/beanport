@@ -484,6 +484,14 @@ void view_anchor_top_right(const u16 *start, const u16 *end)
         entry_info(start)->place = ENTRY_TOP_RIGHT;
 }
 
+void view_anchor_bottom(const u16 *start, const u16 *end)
+{
+    s32 below = gViewHeight - gView.top - SCREEN_HEIGHT;
+
+    for (; start < end; start += 4)
+        view_place_entry(start, (s16)(start[1] << 7) >> 7, (start[0] & 0xFF) + below);
+}
+
 bool32 view_shown_place(u32 entry, struct ViewSprite *place)
 {
     const struct EntryInfo *info = &sSpritesShown.entries[entry];
