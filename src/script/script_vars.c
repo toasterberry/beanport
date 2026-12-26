@@ -22,6 +22,13 @@ extern u8 script_read_bits[];
 extern u8 script_read_bits_end[];
 #endif
 
+/* The bits from n on. An x86 processor takes a shift by 32 as one by 0. */
+#ifdef PORT
+#define BITS_FROM(n) ((u32)((u64)0xFFFFFFFF << (n)))
+#else
+#define BITS_FROM(n) (-1 << (n))
+#endif
+
 extern u8 gHeapTagGameVars[];
 extern u8 gHeapTagScriptReader[];
 
@@ -160,7 +167,7 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
                     if ((1 << i) & mask)
                         *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
                     else if (*signs == 1 && ((v >> (*widths - 1)) & 1))
-                        *out = v | (-1 << *widths);
+                        *out = v | BITS_FROM(*widths);
                 }
                 else
                 {

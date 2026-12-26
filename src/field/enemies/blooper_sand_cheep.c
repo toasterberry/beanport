@@ -895,7 +895,11 @@ void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
     }
 
     if (!enemy_move_step_4(enemy))
-        enemy_wander_straight(enemy, RANDOM_OF(wander->length, 2), (s16)RANDOM_OF(wander->speed, 4));
+    {
+        u16 length = RANDOM_OF(wander->length, 2);
+
+        enemy_wander_straight(enemy, length, (s16)RANDOM_OF(wander->speed, 4));
+    }
 }
 
 /* Straight at the bro, jumping at them when they are in reach; it gives up outside its home and stops before
