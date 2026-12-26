@@ -213,6 +213,7 @@ int run_cases(void)
     }
 
     run_draw_cases();
+    run_bios_cases();
     gResults[0] = sCount;
     return sCount;
 }

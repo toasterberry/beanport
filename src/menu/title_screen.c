@@ -394,11 +394,15 @@ void title_irq_vblank(void)
     }
 
     REG_BG1HOFS = gTitleScroll->lineHofs[0];
+#ifdef PORT
+    dma_set(0, &gTitleScroll->lineHofs[1], (void *)&REG_BG1HOFS, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
+#else
     dma = (vu32 *)REG_ADDR_DMA0SAD;
     REG_DMA0CNT_H = 0;
     dma[0] = (uptr)&gTitleScroll->lineHofs[1];
     dma[1] = (uptr)&REG_BG1HOFS;
     dma[2] = DMA_EACH_HBLANK(DMA_DEST_FIXED, 1);
+#endif
 }
 
 /* Not const: with it the state would be compared before it is stored. */

@@ -1500,10 +1500,14 @@ void credits_vblank_irq(void)
     REG_BG1VOFS = gCreditsBands->lines[0][1];
     REG_BG2HOFS = gCreditsBands->lines[0][2];
     REG_BG2VOFS = gCreditsBands->lines[0][3];
+#ifdef PORT
+    dma_set(0, gCreditsBands->lines[1], (void *)&REG_BG1HOFS, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2));
+#else
     dma = &REG_DMA0SAD;
     dma[0] = (uptr)gCreditsBands->lines[1];
     dma[1] = (uptr)&REG_BG1HOFS;
     dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);
+#endif
 }
 
 void credits_destroy(struct Credits *credits, u32 flags)

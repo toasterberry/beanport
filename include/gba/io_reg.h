@@ -3,7 +3,12 @@
 
 // GBA I/O registers (GBATEK names). REG_ADDR_X is the address, REG_X the register.
 
+#ifdef PORT
+#include "platform/hardware.h"
+#define REG_BASE ((uptr)gHwIo)
+#else
 #define REG_BASE 0x4000000
+#endif
 
 #define REG_ADDR_DISPCNT  (REG_BASE + 0x000)
 #define REG_ADDR_DISPSTAT (REG_BASE + 0x004)

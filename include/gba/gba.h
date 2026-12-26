@@ -6,11 +6,24 @@
 #include "gba/macro.h"
 #include "gba/oam.h"
 
-#define EWRAM_START    0x02000000
+#ifdef PORT
+#include "platform/hardware.h"
+
+#define EWRAM_START ((uptr)gHwEwram)
+#define IWRAM_START ((uptr)gHwIwram)
+#define PLTT        ((uptr)gHwPltt)
+#define VRAM        ((uptr)gHwVram)
+#define OAM         ((uptr)gHwOam)
+#else
+#define EWRAM_START 0x02000000
+#define IWRAM_START 0x03000000
+#define PLTT        0x05000000
+#define VRAM        0x06000000
+#define OAM         0x07000000
+#endif
+
 #define EWRAM_END      (EWRAM_START + 0x40000)
-#define IWRAM_START    0x03000000
 #define IWRAM_END      (IWRAM_START + 0x8000)
-#define PLTT           0x05000000
 #define BG_PLTT        PLTT
 #define OBJ_PLTT       (PLTT + 0x200)
 #define BACKDROP_COLOR (*(vu16 *)BG_PLTT) // BG colour 0: where nothing is drawn
@@ -29,11 +42,16 @@
 #define BG_PLTT_SIZE 0x200
 #define PLTT_SIZE    0x400
 
-#define VRAM      0x06000000
 #define VRAM_END  (VRAM + 0x18000)
 #define OBJ_VRAM  (VRAM + 0x10000)
-#define OAM       0x07000000
-#define ROM_START 0x08000000
+
+/* Whether something was allocated, or lies on the cartridge */
+#ifdef PORT
+#define IS_IN_RAM(address) ((uptr)(address) < gRomStart || (uptr)(address) >= gRomEnd)
+#else
+#define ROM_START          0x08000000
+#define IS_IN_RAM(address) ((uptr)(address) < ROM_START)
+#endif
 
 /* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite
  * tile */
@@ -60,10 +78,18 @@
 // original C had them through the Nintendo SDK's macros:
 // SystemCall(n) calls BIOS function n in the middle of a function (Thumb `swi n`), like the
 // SDK's SystemCall (e.g. SystemCall(3) is Stop).
+#ifdef PORT
+#define SystemCall(n) platform_stop()
+#else
 #define SystemCall(n) asm("swi " #n)
+#endif
 
 // The four no-ops the SDK waits with after writing a DMA control register.
+#ifdef PORT
+#define DMA_WAIT_NOPS()
+#else
 #define DMA_WAIT_NOPS() asm("mov r8, r8\n\tmov r8, r8\n\tmov r8, r8\n\tmov r8, r8")
+#endif
 
 #define SCREEN_WIDTH  240
 #define SCREEN_HEIGHT 160

@@ -10,10 +10,19 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-extern struct BlockRec gFirstSpriteBlock;
 extern const u8 gHeapTagSpriteNodes[];
 
+#ifdef PORT
+#define SPRITE_HEAP_SIZE 0x100000
+
+static u8 sSpriteHeap[SPRITE_HEAP_SIZE] ALIGNED(32);
+
+#define gFirstSpriteBlock (((struct BlockRec *)(sSpriteHeap + SPRITE_HEAP_SIZE))[-1])
+#else
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
+
+extern struct BlockRec gFirstSpriteBlock;
+#endif
 
 #define NODE_ATTR01(node) (*(u32 *)&(node)->attr0) /* the attributes 0 and 1 together */
 

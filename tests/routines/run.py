@@ -15,10 +15,11 @@ OUT = "build/tests/routines"
 ASM = ["system/mem_routines", "math/math_routines", "script/script_bits", "gfx/palette_blend", "gfx/tile_draw", "gfx/tile_shapes",
        "text/glyph_routines",
        "minigame/tile_canvas_routines", "minigame/dialog_frame", "minigame/rope_physics", "system/decompress",
-       "libgcc/_call_via_rX", "libgcc/_umodsi3", "libgcc/_dvmd_tls"]
-CASES = ["cases", "cases_draw"]
+       "libgcc/_call_via_rX", "libgcc/_umodsi3", "libgcc/_dvmd_tls",
+       "agb/libagbsyscall"]
+CASES = ["cases", "cases_draw", "cases_bios"]
 LINK = """SECTIONS {
-    . = 0x08000000; .text : { %s/start.o(.text) *(EXCLUDE_FILE(*tile_canvas_routines.o) .text .rodata) }
+    . = 0x08000000; .text : { %s/start.o(.text) *(EXCLUDE_FILE(*tile_canvas_routines.o) .text .rodata) . = ALIGN(4); }
     . = 0x02000000; .bss (NOLOAD) : { *(results) *(.data .bss COMMON) }
     .ram 0x03000000 : AT(LOADADDR(.text) + SIZEOF(.text)) { ram_start = .; *(.text); ram_end = .; }
     ram_source = LOADADDR(.ram);

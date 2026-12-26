@@ -3,10 +3,6 @@
 
 // The SDK's macros for copying and filling memory with the BIOS and with DMA. Sizes are in bytes.
 
-#ifdef PORT
-void dma_set(u32 channel, const void *src, void *dst, u32 control);
-#endif
-
 #define CPU_SET_SRC_FIXED 0x01000000
 #define CPU_SET_16BIT     0x00000000
 #define CPU_SET_32BIT     0x04000000

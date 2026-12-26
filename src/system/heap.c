@@ -5,9 +5,6 @@
 #include "system/heap.h"
 #include "system/main.h"
 
-extern struct HeapBlock gHeapBase;
-extern u8 gHeapInitTags[];
-extern struct HeapBlock end;
 extern const u8 gHeapTagBootFree[];
 
 /* Header in front of every heap block; the blocks of a pool form a doubly linked list in address
@@ -22,13 +19,45 @@ struct HeapBlock
 };
 
 #define HEAP_BLOCK_FREE 1
+
+#ifdef PORT
+/* Larger than on the GBA: the pointers in the blocks are, too. */
+#define IWRAM_HEAP_SIZE 0x20000
+#define EWRAM_HEAP_SIZE 0x100000
+
+static struct HeapBlock sHeaps[2][EWRAM_HEAP_SIZE / sizeof(struct HeapBlock)] ALIGNED(32);
+
+#define end       sHeaps[0][0]
+#define gHeapBase sHeaps[1][0]
+#else
+extern struct HeapBlock gHeapBase;
+extern u8 gHeapInitTags[];
+extern struct HeapBlock end;
+
 #define EWRAM_HEAP_SIZE 0x3F378          /* what is left of EWRAM behind gHeapBase */
+#endif
+
 #define HEAP_FREE_TAG   gHeapTagBootFree /* tag of a free block */
 
 /* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. Between heap 0 and the other stacks
    there is room for the stack of the unpack task. */
 void init_heaps(void)
 {
+#ifdef PORT
+    static const u32 sizes[2] = {IWRAM_HEAP_SIZE, EWRAM_HEAP_SIZE};
+    s32 pool;
+    s32 k;
+
+    for (pool = 0; pool < 2; pool++)
+    {
+        struct HeapBlock *heap = sHeaps[pool];
+
+        CpuFill32(0, heap, EWRAM_HEAP_SIZE);
+        heap->size = sizes[pool] | HEAP_BLOCK_FREE;
+        for (k = 0; k < 4; k++)
+            heap->tag[k] = HEAP_FREE_TAG[k];
+    }
+#else
     u32 fill;
     struct HeapBlock *heap;
     const u32 *top;
@@ -54,6 +83,7 @@ void init_heaps(void)
 
     for (k = 0; k < 4; k++)
         gHeapInitTags[k] = HEAP_FREE_TAG[k];
+#endif
 }
 
 /* Frees a block and merges it with free neighbours. */
@@ -119,7 +149,7 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
     if (pool == 0)
         block = &end;
 
-    size = (size + 3) & ~3;
+    size = (size + sizeof(void *) - 1) & ~(sizeof(void *) - 1);
     do
     {
         blockSize = block->size;

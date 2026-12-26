@@ -1,10 +1,11 @@
 /* The routines for texts, minigames and packed data */
 
+#include "cases.h"
+
 #ifndef PORT
 #define PORT /* the routines are declared with their types */
 #endif
 
-#include "cases.h"
 #include "../../platform/common/include/platform/draw_routines.h"
 #include "struct/dialog_window.h"
 #include "struct/rope_jump.h"

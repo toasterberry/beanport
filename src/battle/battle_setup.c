@@ -1489,7 +1489,7 @@ static inline void load_listed_block(u32 id)
     }
 
     block = sprite_load_tiles(0, id, -1, 0);
-    if (block != NULL && (uptr)block < ROM_START)
+    if (block != NULL && IS_IN_RAM(block))
     {
         entry->id = id;
         entry->block = block;
@@ -1634,7 +1634,7 @@ void load_sprite_tiles(u32 key)
 
         if (block != 0)
         {
-            if (block < ROM_START)
+            if (IS_IN_RAM(block))
             {
                 entry->id = key;
                 entry->block = (void *)block;
