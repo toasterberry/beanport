@@ -43,7 +43,7 @@ rule layout
   description = layout $in
 
 rule tables
-  command = $python tools/port/tables.py {out} {out}/objects.txt nm objdump 8
+  command = $python tools/port/tables.py {out} {out}/objects.txt nm objdump 8 little
   description = tables
   restat = 1
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate what a port needs to know about the ROM: tables.py OUT_DIR OBJECTS_LIST NM OBJDUMP POINTER_SIZE
+"""Generate what a port needs to know about the ROM: tables.py OUT_DIR OBJECTS_LIST NM OBJDUMP POINTER_SIZE ENDIAN
 
 OBJECTS_LIST has a line per C unit: program, the GBA object, the port's object. Writes OUT_DIR/rom_tables.c (variables,
 types, symbols and functions) and OUT_DIR/rom_symbols.s (the data that is used where it lies). Both hold
-addresses and layouts only, nothing of the game.
+addresses and layouts only, nothing of the game. For a big-endian port, numbers and bitfields have types, too.
 """
 import os
 import pickle
@@ -18,19 +18,19 @@ from debuginfo import read_unit  # noqa: E402
 from symbols import binutil, load_programs  # noqa: E402
 
 MARIO_BROS_PREFIX = "mb_"  # of names that the game has, too (configure.py)
-RAW, PTR, FN, UPTR, ARR, REC = range(6)
+RAW, PTR, FN, UPTR, ARR, REC, NUM = range(7)
 
 
 class Types:
     """The types of one program, numbered as they are needed. 0 is unknown data."""
 
-    def __init__(self, records, pointer_size, rows, fields):
-        self.records, self.pointer_size = records, pointer_size
+    def __init__(self, records, pointer_size, big_endian, rows, fields):
+        self.records, self.pointer_size, self.big_endian = records, pointer_size, big_endian
         self.rows, self.fields, self.numbers = rows, fields, {}
 
     def converts(self, kind, seen=()):
         if kind is None or kind[0] == "raw":
-            return False
+            return self.big_endian and kind is not None and (kind[1] or 0) > 1
         if kind[0] in ("ptr", "fn", "uptr"):
             return True
         if kind[0] == "arr":
@@ -38,7 +38,7 @@ class Types:
         record = self.records.get(kind[1])
         if record is None or kind[1] in seen:
             return False
-        return record[0] != record[1] or any(self.converts(f[3], seen + (kind[1],)) for f in record[2])
+        return record[0] != record[1] or any(self.converts(f[3], seen + (kind[1],)) or (self.big_endian and f[2]) for f in record[2])
 
     def is_plain(self, kind):
         """Whether it is known to be without pointers; bytes can be anything."""
@@ -69,6 +69,8 @@ class Types:
             row = (PTR, gba, port, self.number(kind[1]), int(self.is_plain(kind[1])))
             if kind[1] == ("fn",):
                 row = (FN, gba, port, 0, 0)
+        elif kind[0] == "raw":
+            row = (NUM, gba, port, 0, 0)
         elif kind[0] in ("uptr", "fn"):
             row = (UPTR, gba, port, 0, 0)
         elif kind[0] == "arr":
@@ -81,11 +83,14 @@ class Types:
         return n
 
     def record_fields(self, key):
-        """(GBA offset, port offset, bytes to copy or 0, type)"""
+        """(GBA offset, port offset, bytes to copy or 0, type, bits); for a bitfield the offsets are in bits."""
         plain, converted = [], []
         for gba, port, bits, kind in self.records[key][2]:
+            if self.big_endian and bits is not None:
+                converted.append((gba, port, 0, 0, bits))
+                continue
             if self.converts(kind):
-                converted.append((gba // 8, port // 8, 0, self.number(kind)))
+                converted.append((gba // 8, port // 8, 0, self.number(kind), 0))
                 continue
             if (port - gba) % 8:
                 sys.exit(f"{key}: a bitfield at bit {gba} lies at bit {port} in the port")
@@ -94,11 +99,11 @@ class Types:
                 plain.append((gba // 8, port // 8, (gba + size + 7) // 8))
         runs = []
         for gba, port, end in sorted(plain):
-            if runs and port - gba == runs[-1][1] - runs[-1][0] and not any(runs[-1][0] < c[0] < end for c in converted):
+            if runs and port - gba == runs[-1][1] - runs[-1][0] and not any(runs[-1][0] < (c[0] // 8 if c[4] else c[0]) < end for c in converted):
                 runs[-1][2] = max(runs[-1][2], end)
             else:
                 runs.append([gba, port, end])
-        return [(g, p, e - g, 0) for g, p, e in runs] + converted
+        return [(g, p, e - g, 0, 0) for g, p, e in runs] + converted
 
 
 def renamed(game, mario_bros):
@@ -155,13 +160,13 @@ def names_of(nm, objects):
 
 
 def main():
-    out_dir, list_path, nm, objdump, pointer_size = sys.argv[1:]
-    pointer_size = int(pointer_size)
+    out_dir, list_path, nm, objdump, pointer_size, endian = sys.argv[1:]
+    pointer_size, big_endian = int(pointer_size), endian == "big"
     with open(list_path) as f:
         rows = [line.split() for line in f if line.strip()]
     units = [r for r in rows if r[1] != "-"]
     defined, missing = names_of(nm, [r[2] for r in rows])
-    jobs = [(program, gba, port, binutil("objdump"), objdump, pointer_size) for program, gba, port in units]
+    jobs = [(program, gba, port, binutil("objdump"), objdump, pointer_size, big_endian) for program, gba, port in units]
     results = read_units(jobs, os.path.join(out_dir, "types.cache"))
 
     type_rows, field_rows = [(RAW, 0, 0, 0, 0)], []
@@ -183,7 +188,7 @@ def main():
                 old = variables.get(key)
                 if old is None or (old[0] == "arr" and old[2] is None):
                     variables[key] = kind
-        types = Types(records, pointer_size, type_rows, field_rows)
+        types = Types(records, pointer_size, big_endian, type_rows, field_rows)
         order = sorted(program.syms.values(), key=lambda s: s.addr)
         for i, sym in enumerate(order):
             name = MARIO_BROS_PREFIX + sym.name if program is not programs[0] and sym.name in clashes else sym.name
@@ -210,7 +215,11 @@ def main():
                 if number:
                     gba, port = type_rows[number][1:3]
                     count = max(1, room // gba, (kind[2] or 0) if kind[0] == "arr" else 0)
-                    if name in missing:
+                    if big_endian:
+                        count = 1 if kind[0] != "arr" else kind[2] or 0
+                    if name in missing and big_endian:
+                        absolute.append((name, sym.addr))
+                    elif name in missing:
                         code.append(f"unsigned char {name}[{port * count}] MEMORY;")
                         copy = name
                 elif name in missing:
@@ -222,11 +231,14 @@ def main():
 
     for _, name in functions:
         declared.append(f"extern void {name}(void);")
+    changed = [k for k, r in enumerate(type_rows) if r[1] != r[2]]
+    if big_endian and changed:
+        sys.exit(f"{len(changed)} types have another size than on the GBA, so they cannot stay where they are")
     symbols.sort(key=lambda s: s[0])
     functions.sort()
     lines = ['#include "platform/rom_data.h"', "", "#define MEMORY __attribute__((aligned(16)))", "", *code, "", *dict.fromkeys(declared), "",
              "const struct RomType gRomTypes[] = {", *("    {%d, %d, %d, %d, %d}," % r for r in type_rows), "};", "",
-             "const struct RomField gRomFields[] = {", *("    {%d, %d, %d, %d}," % f for f in field_rows or [(0, 0, 0, 0)]), "};", "",
+             "const struct RomField gRomFields[] = {", *("    {%d, %d, %d, %d, %d}," % f for f in field_rows or [(0, 0, 0, 0, 0)]), "};", "",
              "const struct RomSymbol gRomSymbols[] = {", *("    {0x%08X, %d, %d, %d, %s}," % s for s in symbols), "};", "",
              "const struct RamSymbol gRamSymbols[] = {", *("    {0x%08X, %d, %s, %d}," % r for r in ram), "};", "",
              "const struct RomFunction gRomFunctions[] = {", *("    {0x%08X, %s}," % f for f in functions), "};", "",

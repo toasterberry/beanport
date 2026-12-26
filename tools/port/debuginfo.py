@@ -85,13 +85,15 @@ def bound(kid):
     return None if upper is None or upper < 0 or upper >= 0xFFFFFFFF else upper + 1
 
 
-def member_place(dies, member, pointer_size):
-    """Bit offset in the record, and the bits of a bitfield."""
+def member_place(dies, member, pointer_size, big_endian=False):
+    """Bit offset in the record, on a big-endian machine counted from the highest bit, and the bits of a bitfield."""
     byte, bits = member.get("data_member_location", 0), member.get("bit_size")
     if bits is None:
         return byte * 8, None
     if member.get("data_bit_offset") is not None:
         return member.get("data_bit_offset"), bits
+    if big_endian:
+        return byte * 8 + member.get("bit_offset"), bits
     unit = member.get("byte_size")
     if unit is None:
         t = strip(dies, member.get("type"))
@@ -102,8 +104,8 @@ def member_place(dies, member, pointer_size):
 class Unit:
     """The types and variables that one C file uses."""
 
-    def __init__(self, gba, port, pointer_size):
-        self.dies, self.pointer_size = port, pointer_size
+    def __init__(self, gba, port, pointer_size, big_endian):
+        self.dies, self.pointer_size, self.big_endian = port, pointer_size, big_endian
         self.records, self.variables, self.problems = {}, {}, []
         self.gba_records = {}
         for die in gba.values():
@@ -132,7 +134,7 @@ class Unit:
             return
         fields = []
         for m in members(die):
-            place, bits = member_place(self.dies, m, self.pointer_size)
+            place, bits = member_place(self.dies, m, self.pointer_size, self.big_endian)
             if m.get("name") not in gba[1]:
                 self.problems.append(f"{key}.{m.get('name')} is not in the GBA's {key}")
                 continue
@@ -160,6 +162,6 @@ class Unit:
 
 
 def read_unit(args):
-    name, gba, port, gba_objdump, port_objdump, pointer_size = args
-    unit = Unit(read(gba_objdump, gba), read(port_objdump, port), pointer_size)
+    name, gba, port, gba_objdump, port_objdump, pointer_size, big_endian = args
+    unit = Unit(read(gba_objdump, gba), read(port_objdump, port), pointer_size, big_endian)
     return name, unit.records, unit.variables, unit.problems

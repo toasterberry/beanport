@@ -4,7 +4,8 @@
 #include "gba/types.h"
 
 /* The tables that tools/port/tables.py generates. Data without pointers is used where it lies in the ROM; the
- * rest is copied into the port's own layout when the game starts. */
+ * rest is copied into the port's own layout when the game starts. A big-endian port with the GBA's pointer size
+ * converts everything where it lies instead. */
 
 enum RomTypeKind
 {
@@ -13,7 +14,8 @@ enum RomTypeKind
     ROM_TYPE_FUNCTION,
     ROM_TYPE_ADDRESS, /* a uptr */
     ROM_TYPE_ARRAY,
-    ROM_TYPE_RECORD
+    ROM_TYPE_RECORD,
+    ROM_TYPE_NUMBER /* only for big-endian ports */
 };
 
 struct RomType
@@ -31,6 +33,7 @@ struct RomField
     u32 portOffset;
     u32 bytes; /* to copy as they are; 0: it has a type */
     u32 type;
+    u32 bits; /* of a bitfield, whose offsets are in bits; the port's from the highest bit on */
 };
 
 struct RomSymbol
@@ -38,7 +41,7 @@ struct RomSymbol
     u32 address;
     u32 size;
     u32 type;  /* of an element */
-    u32 count; /* elements */
+    u32 count; /* elements; 0 if a big-endian port has to find out */
     void *copy;
 };
 
@@ -77,6 +80,11 @@ struct RomLoadStats
 
 /* Copies the data with pointers. `rom` has to lie at ROM_ADDRESS. Returns FALSE if memory runs out. */
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats);
+
+/* Turns the data at `rom`, which has to lie at ROM_ADDRESS, into the port's byte order. `original` is another copy
+ * of the ROM, `work` is memory for the time of the call. Pixels, samples, scripts and other data without a type
+ * stay as they are. */
+bool32 rom_data_convert(u8 *rom, const u8 *original, u32 size, void *work, u32 workSize, struct RomLoadStats *stats);
 
 /* The port's address for one of the GBA's */
 void *gba_pointer(u32 address);
