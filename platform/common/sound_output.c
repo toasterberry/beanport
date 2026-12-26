@@ -1,0 +1,194 @@
+/* The four Game Boy channels, and all sound of a frame put together as the GBA does. The game writes their
+ * registers at most once per frame. Sweep and length are left out, as the game uses neither. */
+
+#include "global.h"
+#include "platform/sound.h"
+
+#define OVERSAMPLING 4 /* steps of the channels per sample, to keep high notes clean */
+#define STEP_RATE    (SOUND_OUTPUT_RATE * OVERSAMPLING)
+#define RESTART      0x8000
+#define CLOCK_NOISE  524288
+#define NOISE_NARROW 8 /* 7 bits instead of 15 */
+
+enum
+{
+    SQUARE_1,
+    SQUARE_2,
+    WAVE,
+    NOISE,
+    CHANNEL_COUNT
+};
+
+struct CgbSound
+{
+    bool8 on;
+    u8 level; /* 0-15 */
+    u8 envelope;
+    u32 envelopeSteps; /* since the level changed */
+    u32 phase;         /* one period of the wave is 2^32; of the noise's clock 2^16 */
+    u32 noise;
+};
+
+static struct CgbSound sChannels[CHANNEL_COUNT];
+
+static const u8 sDuties[4] = {0x01, 0x03, 0x0F, 0xFC};
+
+static void start_channel(struct CgbSound *channel, vu16 *frequency, u32 envelope)
+{
+    if (!(*frequency & RESTART))
+        return;
+
+    *frequency &= ~RESTART;
+    channel->on = TRUE;
+    channel->level = envelope >> 4;
+    channel->envelope = envelope;
+    channel->envelopeSteps = 0;
+    channel->noise = 0x7FFF;
+}
+
+static void step_envelope(struct CgbSound *channel)
+{
+    u32 period = channel->envelope & 7;
+
+    if (period == 0 || ++channel->envelopeSteps < period * (STEP_RATE / 64))
+        return;
+
+    channel->envelopeSteps = 0;
+    if (channel->envelope & 8)
+    {
+        if (channel->level < 15)
+            channel->level++;
+    }
+    else if (channel->level > 0)
+    {
+        channel->level--;
+    }
+}
+
+static u32 period_step(u32 frequency, u32 clock)
+{
+    return ((u64)clock << 32) / STEP_RATE / (0x800 - (frequency & 0x7FF));
+}
+
+static s32 square_step(struct CgbSound *channel, u32 step, u32 duty)
+{
+    channel->phase += step;
+    step_envelope(channel);
+    return sDuties[duty] >> (channel->phase >> 29) & 1 ? channel->level : -channel->level;
+}
+
+static s32 wave_step(struct CgbSound *channel, u32 step, u32 volume)
+{
+    u32 index;
+    u32 sample;
+    u32 highest = 15;
+
+    channel->phase += step;
+    index = channel->phase >> 27;
+    sample = ((vu8 *)REG_ADDR_WAVE_RAM)[index >> 1];
+    sample = index & 1 ? sample & 0xF : sample >> 4;
+
+    if (volume & 0x80)
+    {
+        sample = sample * 3 / 4;
+        highest = 11;
+    }
+    else
+    {
+        volume = volume >> 5 & 3;
+        if (volume == 0)
+            return 0;
+        sample >>= volume - 1;
+        highest >>= volume - 1;
+    }
+    return (s32)(sample * 2) - (s32)highest;
+}
+
+static s32 noise_step(struct CgbSound *channel, u32 step, u32 control)
+{
+    step_envelope(channel);
+    for (channel->phase += step; channel->phase >= 0x10000; channel->phase -= 0x10000)
+    {
+        u32 bit = (channel->noise ^ channel->noise >> 1) & 1;
+
+        channel->noise = channel->noise >> 1 | bit << 14;
+        if (control & NOISE_NARROW)
+            channel->noise = (channel->noise & ~0x40) | bit << 6;
+    }
+    return channel->noise & 1 ? -channel->level : channel->level;
+}
+
+static u32 noise_clock_step(u32 control)
+{
+    u32 divisor = control & 7;
+    u32 shift = control >> 4;
+    u32 clock = divisor == 0 ? CLOCK_NOISE * 2 : CLOCK_NOISE / divisor;
+
+    return shift >= 14 ? 0 : (u32)(((u64)clock << 16) / STEP_RATE >> (shift + 1));
+}
+
+static s32 clamp_sample(s32 sample)
+{
+    return sample < -0x8000 ? -0x8000 : sample > 0x7FFF ? 0x7FFF : sample;
+}
+
+void sound_render(s16 (*out)[2])
+{
+    const s8 *samples[2] = {sound_playing(0), sound_playing(1)};
+    u32 sides = REG_NR51;
+    s32 volumes[2] = {(REG_NR50 >> 4 & 7) + 1, (REG_NR50 & 7) + 1};
+    u32 shift = 2 - (REG_SOUNDCNT_H & 3);
+    u32 square1 = period_step(REG_SOUND1CNT_X, 131072);
+    u32 square2 = period_step(REG_SOUND2CNT_H, 131072);
+    u32 wave = period_step(REG_SOUND3CNT_X, 65536);
+    u32 noise = noise_clock_step(REG_NR43);
+    u32 i;
+    u32 k;
+
+    start_channel(&sChannels[SQUARE_1], &REG_SOUND1CNT_X, REG_NR12);
+    start_channel(&sChannels[SQUARE_2], &REG_SOUND2CNT_H, REG_NR22);
+    start_channel(&sChannels[WAVE], &REG_SOUND3CNT_X, 0);
+    start_channel(&sChannels[NOISE], &REG_SOUND4CNT_H, REG_NR42);
+
+    if (!(REG_NR12 & 0xF8))
+        sChannels[SQUARE_1].on = FALSE;
+    if (!(REG_NR22 & 0xF8))
+        sChannels[SQUARE_2].on = FALSE;
+    if (!(REG_NR30 & 0x80))
+        sChannels[WAVE].on = FALSE;
+    if (!(REG_NR42 & 0xF8))
+        sChannels[NOISE].on = FALSE;
+
+    for (i = 0; i < SOUND_OUTPUT_SAMPLES; i++)
+    {
+        s32 sums[2] = {0, 0};
+        u32 side;
+
+        for (k = 0; k < OVERSAMPLING; k++)
+        {
+            s32 values[CHANNEL_COUNT];
+            u32 c;
+
+            values[SQUARE_1] = sChannels[SQUARE_1].on ? square_step(&sChannels[SQUARE_1], square1, REG_NR11 >> 6) : 0;
+            values[SQUARE_2] = sChannels[SQUARE_2].on ? square_step(&sChannels[SQUARE_2], square2, REG_NR21 >> 6) : 0;
+            values[WAVE] = sChannels[WAVE].on ? wave_step(&sChannels[WAVE], wave, REG_NR32) : 0;
+            values[NOISE] = sChannels[NOISE].on ? noise_step(&sChannels[NOISE], noise, REG_NR43) : 0;
+
+            for (c = 0; c < CHANNEL_COUNT; c++)
+            {
+                if (sides >> (c + 4) & 1)
+                    sums[0] += values[c];
+                if (sides >> c & 1)
+                    sums[1] += values[c];
+            }
+        }
+
+        /* a channel reaches a quarter of what the samples can */
+        for (side = 0; side < 2; side++)
+        {
+            s32 cgb = sums[side] * volumes[side] * (64 / OVERSAMPLING) / (1 << shift);
+
+            out[i][side] = clamp_sample(samples[side][i / (SOUND_OUTPUT_RATE / SOUND_RATE)] * 256 + cgb);
+        }
+    }
+}

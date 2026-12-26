@@ -3,7 +3,7 @@
  *   mlss ROM [--save FILE] [--play INPUTS OUT]
  *
  * --play runs without a window or a save file of its own: it takes the keys from a file for tools/emu/capture.py and
- * saves pictures at the chosen frames, and the save file with them. */
+ * saves pictures at the chosen frames, the save file and the sound with them. */
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
@@ -50,6 +50,7 @@ struct Event
 static struct Event *sEvents;
 static u32 sEventCount;
 static const char *sOutDir;
+static FILE *sSound; /* with --play: all sound, 16 bits in stereo at SOUND_OUTPUT_RATE */
 static u32 sFrame;
 
 static void fail(const char *text)
@@ -213,7 +214,7 @@ static u32 play_frame(const u16 *pixels)
 
 static void open_window(void)
 {
-    SDL_AudioSpec spec = {SDL_AUDIO_S8, 2, SOUND_RATE};
+    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, SOUND_OUTPUT_RATE};
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) ||
         !SDL_CreateWindowAndRenderer("Superstar Saga", WIDTH * 4, HEIGHT * 4, SDL_WINDOW_RESIZABLE, &sWindow, &sRenderer))
@@ -267,20 +268,13 @@ static void handle_events(void)
 
 static void play_sound(void)
 {
-    const s8 *left = sound_playing(0);
-    const s8 *right = sound_playing(1);
-    s8 samples[SOUND_FRAME_SAMPLES][2];
-    int i;
+    static s16 samples[SOUND_OUTPUT_SAMPLES][2];
 
-    if (sAudio == NULL || SDL_GetAudioStreamQueued(sAudio) > (int)sizeof(samples) * 6)
-        return;
-
-    for (i = 0; i < SOUND_FRAME_SAMPLES; i++)
-    {
-        samples[i][0] = left[i];
-        samples[i][1] = right[i];
-    }
-    SDL_PutAudioStreamData(sAudio, samples, sizeof(samples));
+    sound_render(samples);
+    if (sSound != NULL)
+        fwrite(samples, 1, sizeof(samples), sSound);
+    if (sAudio != NULL && SDL_GetAudioStreamQueued(sAudio) <= (int)sizeof(samples) * 6)
+        SDL_PutAudioStreamData(sAudio, samples, sizeof(samples));
 }
 
 void platform_frame(const u16 *pixels)
@@ -292,6 +286,7 @@ void platform_frame(const u16 *pixels)
     if (sSaveChanged)
         write_save();
 
+    play_sound();
     if (sOutDir != NULL)
     {
         keys = play_frame(pixels);
@@ -302,7 +297,6 @@ void platform_frame(const u16 *pixels)
         SDL_RenderClear(sRenderer);
         SDL_RenderTexture(sRenderer, sTexture, NULL, NULL);
         SDL_RenderPresent(sRenderer);
-        play_sound();
 
         now = SDL_GetTicksNS();
         sNextFrame += FRAME_NS;
@@ -398,7 +392,13 @@ int main(int argc, char **argv)
     }
     load_save();
     if (sOutDir != NULL)
+    {
+        char path[1100];
+
         snprintf(sSavePath, sizeof(sSavePath), "%s/play.sav", sOutDir);
+        snprintf(path, sizeof(path), "%s/play.pcm", sOutDir);
+        sSound = fopen(path, "wb");
+    }
 
     if (!rom_data_load(rom, ROM_SIZE, &stats))
         fail("There is not enough memory.");

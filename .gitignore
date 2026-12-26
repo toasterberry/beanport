@@ -3,6 +3,8 @@
 *.sav
 *.srm
 *.bin
+*.pcm
+*.wav
 
 # The original assembly is generated from the ROM by configure.py: never commit it
 /asm/*
