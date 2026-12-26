@@ -1025,7 +1025,17 @@ enum TrackCmd
 #define NEXT_BYTE(track) ((track)->data[(track)->pos++])
 
 /* the next two bytes: how far to jump */
+#ifdef PORT
+#define NEXT_OFFSET(track) next_offset(track)
+static u32 next_offset(struct SndTrack *track)
+{
+    u32 low = NEXT_BYTE(track);
+
+    return low | NEXT_BYTE(track) << 8;
+}
+#else
 #define NEXT_OFFSET(track) (NEXT_BYTE(track) | (NEXT_BYTE(track) << 8))
+#endif
 
 /* Steps a track by one frame: the LFOs, then its commands for as many ticks as its tempo gives. */
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
@@ -1184,9 +1194,12 @@ next_command:
         goto next_tick;
 
     case TRACK_CMD_JUMP:
+    {
+        u32 offset = NEXT_OFFSET(track);
 
-        track->pos += NEXT_OFFSET(track);
+        track->pos += offset;
         break;
+    }
 
     case TRACK_CMD_LOOP_BREAK:
     case TRACK_CMD_LOOP_BREAK + 1:

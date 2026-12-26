@@ -31,6 +31,13 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+/* targetX >= x; `xs` is a variable for the address of both */
+#ifdef PORT
+#define TARGET_IS_LEFT(xs, actor) (xs = (s16 *)&(actor)->targetX, xs[0] >= xs[1])
+#else
+#define TARGET_IS_LEFT(xs, actor) ((xs = (s16 *)&(actor)->targetX)[0] >= xs[1])
+#endif
+
 /* The glow around Luigi (his child) plays the action, too. */
 #define THUNDER_GLOW_PLAY(luigi, action)                               \
     if ((luigi)->child != NULL)                                        \
@@ -984,7 +991,7 @@ void thunder_adv_toss_return(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             HERO_SET_WALK(mario);
-            mario->sprite->oam.flipX = (facing = (s16 *)&mario->targetX)[0] >= facing[1];
+            mario->sprite->oam.flipX = TARGET_IS_LEFT(facing, mario);
             mario->sprite->flags.mode = ANIM_LOOP;
         }
 
@@ -994,7 +1001,7 @@ void thunder_adv_toss_return(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             HERO_SET_WALK(luigi);
-            luigi->sprite->oam.flipX = (facing = (s16 *)&luigi->targetX)[0] >= facing[1];
+            luigi->sprite->oam.flipX = TARGET_IS_LEFT(facing, luigi);
             luigi->sprite->flags.mode = ANIM_LOOP;
         }
 
@@ -1120,7 +1127,7 @@ void thunder_adv_blast_return(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             HERO_SET_WALK(mario);
-            mario->sprite->oam.flipX = (span = (s16 *)&mario->targetX)[0] >= span[1];
+            mario->sprite->oam.flipX = TARGET_IS_LEFT(span, mario);
             mario->sprite->flags.mode = ANIM_LOOP;
         }
 
@@ -1130,7 +1137,7 @@ void thunder_adv_blast_return(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             HERO_SET_WALK(luigi);
-            luigi->sprite->oam.flipX = (span = (s16 *)&luigi->targetX)[0] >= span[1];
+            luigi->sprite->oam.flipX = TARGET_IS_LEFT(span, luigi);
             luigi->sprite->flags.mode = ANIM_LOOP;
         }
 
