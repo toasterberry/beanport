@@ -287,6 +287,7 @@ static void use_settings(void)
     view_set_size(width, height);
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
                                   settings_number(SETTING_SOUND_RATE));

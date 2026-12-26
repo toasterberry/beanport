@@ -19,6 +19,7 @@ enum Setting
     SETTING_WINDOW,              /* enum WindowKind */
     SETTING_TEXT_SPEED,          /* enum TextSpeed */
     SETTING_AUTOSAVE,            /* bool */
+    SETTING_INPUT_LAG,           /* 0: as the original, 1: a frame less */
     SETTING_COUNT
 };
 

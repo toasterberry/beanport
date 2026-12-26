@@ -26,6 +26,7 @@ const u32 gUnpackStackTop = 0;
 extern u8 gUnpackQueueHead;
 
 bool8 gUsesTvColours;
+bool8 gShowsAtOnce;
 
 static u16 sPixels[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
 static void *sRestart[5];
@@ -63,8 +64,8 @@ static void end_line(void)
     REG_DISPSTAT &= ~DISPSTAT_HBLANK_FLAG;
 }
 
-/* Shows the picture up to the next VBlank. The rest of the program then runs as if at the end of it. */
-static void run_frame(void)
+/* The picture of what the game has put into the registers and the memory by the last VBlank */
+static void show_picture(void)
 {
     bool32 shows = cutscene_next_frame();
     u32 line;
@@ -82,8 +83,13 @@ static void run_frame(void)
     if (shows)
         video_end_picture(sPixels);
     platform_frame(shows ? sPixels : NULL);
-
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
+}
+
+static void run_vblank(void)
+{
+    u32 line;
+
     start_line(SCREEN_HEIGHT);
     dma_run_waiting(DMA_START_VBLANK);
     interrupt(IRQ_SLOT_VBLANK, IRQ_VBLANK, DISPSTAT_VBLANK_IRQ);
@@ -93,6 +99,22 @@ static void run_frame(void)
     {
         start_line(line);
         end_line();
+    }
+}
+
+/* From one VBlank to the next. The rest of the program then runs as if at the end of it. */
+static void run_frame(void)
+{
+    if (gShowsAtOnce)
+    {
+        run_vblank();
+        show_picture();
+        REG_VCOUNT = LINE_COUNT - 1;
+    }
+    else
+    {
+        show_picture();
+        run_vblank();
     }
 }
 

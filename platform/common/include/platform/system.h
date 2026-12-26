@@ -14,6 +14,10 @@ extern bool8 gMarioBrosRuns;
 /* The game shows its colours for the Game Boy Player, which are made for a TV. To be set before system_run. */
 extern bool8 gUsesTvColours;
 
+/* The console shows a picture one frame after the game has made it, because it draws while the game works on the next.
+ * With this the picture comes at once, which makes up for the time that computers and TVs take to show it. */
+extern bool8 gShowsAtOnce;
+
 /* Whether the controller should rumble now */
 bool32 rumble_is_on(void);
 

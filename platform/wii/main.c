@@ -296,6 +296,7 @@ void host_use_setting(enum Setting setting)
 {
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
 }
 
 void host_save_settings(void)
