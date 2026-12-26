@@ -641,6 +641,13 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
     gSys.oamCur = oam;
 }
 
+/* Once a count is over the total takes the place of the pointer. */
+#ifdef PORT
+#define COUNT_STILL_RUNS(count) ((uptr)(count)->u.gain > LIMIT_6_DIGITS)
+#else
+#define COUNT_STILL_RUNS(count) 1
+#endif
+
 /* The stats count up; the bar of each lights up when its number starts. A skips to the end of the count,
  * another A ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
 void level_up_count_stats(struct TaskNode *owner)
@@ -658,7 +665,8 @@ void level_up_count_stats(struct TaskNode *owner)
     row = (uptr)gBattlePictures;
     for (; i < 6; i++)
     {
-        if (gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)
+        if (COUNT_STILL_RUNS(gWorld->resultCounts[i]) &&
+            gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)
         {
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, layer, 6, 2,
                                   (void *)(gBattlePictures[*cell] + row), TILEMAP_PALETTE(8) | 512);

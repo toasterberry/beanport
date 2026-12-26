@@ -481,7 +481,7 @@ void soul_flames_create(struct Actor *obj)
             node = node->next;
         }
 
-        if (MOD(19, 10) != 0)
+        if (MOD(19, 10) != 0 && EXISTS(node->next))
             node->next->flags.hidden = 1;
         node->next = NULL;
         obj->state = soul_flames_end;

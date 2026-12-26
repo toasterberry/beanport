@@ -62,8 +62,8 @@ enum ShellEffect
 /* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
 struct ShockWaveTask
 {
-    u8 filler0[4];
-    u32 active; /* 0 ends the task */
+    void *next;
+    uptr active; /* 0 ends the task */
     struct Actor *part;
 };
 

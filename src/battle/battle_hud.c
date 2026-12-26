@@ -1243,9 +1243,12 @@ void hint_window_scroll_text(struct RasterNode *task)
 
         /* the text moves one tile to the left, the last column is cleared */
         tiles = tile_slot_tiles(gWorld->tileWindow, 4);
-        MEM_COPY(tiles + 8, tiles, 33 * TILE_SIZE_4BPP);
-        CLEAR_TILE(tiles, 16);
-        CLEAR_TILE(tiles, 33);
+        if (EXISTS(tiles))
+        {
+            MEM_COPY(tiles + 8, tiles, 33 * TILE_SIZE_4BPP);
+            CLEAR_TILE(tiles, 16);
+            CLEAR_TILE(tiles, 33);
+        }
 
         printer = &gWorld->hintText;
         if (*printer->text != 0)

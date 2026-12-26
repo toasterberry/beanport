@@ -421,9 +421,12 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
 
     FLY_ARC_TO(obj, PIXELS(obj->targetZ));
     child = obj->child;
-    child->posX = obj->posX;
-    child->posY = obj->posY;
-    child->posZ = obj->posZ;
+    if (EXISTS(child))
+    {
+        child->posX = obj->posX;
+        child->posY = obj->posY;
+        child->posZ = obj->posZ;
+    }
 
     if (obj->timer == obj->work.arc.frames / 2)
     {
