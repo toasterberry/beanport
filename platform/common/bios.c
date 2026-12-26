@@ -162,3 +162,74 @@ void register_ram_reset(u32 flags)
         clear(gHwIo + 0x200, HW_IO_SIZE - 0x200);
     }
 }
+
+static u32 read_header(const u8 *src)
+{
+    return src[1] | src[2] << 8 | src[3] << 16;
+}
+
+void lz77_uncomp_vram(const void *src, void *dst)
+{
+    const u8 *from = (const u8 *)src + 4;
+    u8 *to = dst;
+    u8 *end = to + read_header(src);
+    u32 flags = 0;
+
+    while (to < end)
+    {
+        if (!(flags & 0xFF))
+            flags = *from++ << 8 | 0xFF;
+
+        flags <<= 1;
+        if (flags & 0x10000)
+        {
+            u32 count = (from[0] >> 4) + 3;
+            u32 distance = ((from[0] & 0xF) << 8 | from[1]) + 1;
+
+            from += 2;
+            for (; count != 0 && to < end; count--, to++)
+                *to = to[-(s32)distance];
+        }
+        else
+        {
+            *to++ = *from++;
+        }
+    }
+}
+
+void huff_uncomp(const void *src, void *dst)
+{
+    const u8 *tree = (const u8 *)src + 5;
+    const u8 *bits = (const u8 *)src + 4 + (((const u8 *)src)[4] + 1) * 2;
+    u32 size = *(const u8 *)src & 0xF;
+    u8 *to = dst;
+    u8 *end = to + read_header(src);
+    const u8 *node = tree;
+    u32 value = 0;
+    u32 valueBits = 0;
+
+    for (; to < end; bits += 4)
+    {
+        u32 word = bits[0] | bits[1] << 8 | bits[2] << 16 | (u32)bits[3] << 24;
+        s32 i;
+
+        for (i = 31; i >= 0 && to < end; i--)
+        {
+            u32 right = word >> i & 1;
+            bool32 isValue = *node & (right ? 0x40 : 0x80);
+
+            node = (const u8 *)((uptr)node & ~1) + (*node & 0x3F) * 2 + 2 + right;
+            if (!isValue)
+                continue;
+
+            value |= *node << valueBits;
+            valueBits += size;
+            node = tree;
+            if (valueBits == 8)
+            {
+                *to++ = value;
+                value = valueBits = 0;
+            }
+        }
+    }
+}

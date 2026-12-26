@@ -210,7 +210,7 @@ struct SongHeader
     /* 2 */ u8 priority;
     /* 3 */ u8 reverb;
     /* 4 */ struct ToneData *tones;
-    /* 8 */ u8 *tracks[1];
+    /* 8 */ u8 *tracks[8]; /* trackCount of them */
 };
 
 struct Song

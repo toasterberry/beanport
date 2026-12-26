@@ -7,6 +7,15 @@
 #include "mario_bros/m4a.h"
 #include "agb/libagbsyscall.h"
 
+#ifdef PORT
+#include "platform/mario_bros.h"
+#define CLEAR_TRACK(track)   mario_bros_clear(track, OFFSET_OF(struct MusicTrack, command))
+#define CLEAR_PLAYER(player) mario_bros_clear(player, sizeof(*(player)))
+#else
+#define CLEAR_TRACK(track)   call_clear_64_bytes(track)
+#define CLEAR_PLAYER(player) call_clear_64_bytes(player)
+#endif
+
 u32 midi_key_to_freq(struct WaveData *wave, u8 key, u8 fineAdjust);
 void m4a_unused(void);
 void mplay_continue(struct MusicPlayer *player);
@@ -92,7 +101,11 @@ void m4a_sound_init(void)
 {
     s32 i;
 
+#ifdef PORT
+    m4a_place_players();
+#else
     cpu_set((void *)((s32)sound_main_ram & ~1), gSoundMainRam, CPU_SET_32BIT | (0x400 / 4));
+#endif
 
     sound_init(&gSoundInfo);
     mplay_extender(gCgbChannels);
@@ -239,7 +252,7 @@ void m4a_mplay_immediate_init(struct MusicPlayer *player)
         {
             if (track->flags & TRACK_START)
             {
-                call_clear_64_bytes(track);
+                CLEAR_TRACK(track);
                 track->flags = TRACK_ON;
                 track->bendRange = 2;
                 track->volumeX = 64;
@@ -384,10 +397,12 @@ void sample_freq_set(u32 freq)
     REG_TM0CNT_L = -(280896 / info->samplesPerFrame); /* cycles in a frame */
     m4a_sound_vsync_on();
 
+#ifndef PORT
     while (REG_VCOUNT_L == 159)
         ;
     while (REG_VCOUNT_L != 159)
         ;
+#endif
     REG_TM0CNT_H = TIMER_ENABLE;
 }
 
@@ -519,7 +534,7 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
         return;
     info->ident++;
 
-    call_clear_64_bytes(player);
+    CLEAR_PLAYER(player);
     player->tracks = tracks;
     player->trackCount = trackCount;
     player->status = PLAYER_PAUSED;

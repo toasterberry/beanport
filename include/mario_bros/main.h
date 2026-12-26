@@ -9,6 +9,10 @@
 #include "mario_bros/player.h"
 #include "mario_bros/scene.h"
 #include "mario_bros/sprite.h"
+#ifdef PORT
+#include "agb/libagbsyscall.h"
+#include "struct/reset_info.h"
+#endif
 
 /* The variables of Mario Bros., a program of its own inside the ROM (config/mario_bros): the version for one
  * to four players that also starts on consoles without the cartridge. */
@@ -71,6 +75,12 @@ enum MbSleepState
     SLEEP_WOKEN = 3 /* waits until the keys that woke it are released */
 };
 
+#ifdef PORT
+#define MB_HEAP_SIZE 0x7000 /* pointers can be larger */
+#else
+#define MB_HEAP_SIZE 0x3800
+#endif
+
 struct MbMain
 {
     /* 0000 */ u32 irqHandlerCode[0x200]; /* copy of mb_irq_handler */
@@ -123,7 +133,7 @@ struct MbMain
     /* 0C76 */ s16 sleepState;     /* enum MbSleepState */
     /* 0C78 */ struct MbHeap heap; /* players, actors, effects and the game */
 
-    /* 0C84 */ u8 heapMemory[0x3800 - sizeof(struct MbHeap)];
+    /* 0C84 */ u8 heapMemory[MB_HEAP_SIZE - sizeof(struct MbHeap)];
     /* 4478 */ u8 sleepOptions : 2; /* RESET_SLEEP_OPTIONS are kept here during a scene */
     /* 4478 */ u8 soundOff     : 1; /* the link menu has stopped the sound driver */
     /* 447C */ struct MbGame *game;
@@ -157,9 +167,15 @@ struct MbMain
 extern struct MbMain gMb;
 
 /* What the game and Mario Bros. pass to each other over a reset: struct ResetInfo of the game */
+#ifdef PORT
+#define RESET_TOP_SCORE     gResetInfo.score
+#define RESET_TOP_LEVEL     gResetInfo.phase
+#define RESET_FLAGS         (((u8 *)&gResetInfo)[7])
+#else
 #define RESET_TOP_SCORE     (*(u32 *)0x0203FFF8)
 #define RESET_TOP_LEVEL     (*(u8 *)0x0203FFFC)
 #define RESET_FLAGS         (*(u8 *)0x0203FFFF)
+#endif
 #define RESET_BOOT_MODE     3 /* enum BootMode */
 #define RESET_SLEEP_OPTIONS (RESET_FLAGS >> 2)
 #define SLEEP_OPTION_KEYS   1 /* L + R + Select */
@@ -179,7 +195,34 @@ extern u8 gMbNoCartridge; /* the program came over the link cable */
 extern u8 gMbFigureMask;
 extern const u8 gFigureMaskTable[PLAYER_COUNT]; /* 1 << player */
 
+/* A routine that is called often is copied into RAM, where it runs faster. The size is the distance to the
+ * function that follows it; the 1 marks Thumb code. */
+#ifdef PORT
+#define COPY_TO_RAM(pointer, routine, next, size) pointer = routine;
+#define FREE_RAM_COPY(pointer)
+#else
+#define COPY_TO_RAM(pointer, routine, next, size) \
+    if (pointer == NULL)                          \
+    {                                             \
+        size = (uptr)next - (uptr)routine;          \
+        pointer = mb_heap_alloc(&gMb.heap, size); \
+        DmaCopy16(3, routine, pointer, size);     \
+        pointer = (void *)((uptr)pointer + 1);     \
+    }
+
+#define FREE_RAM_COPY(pointer)                \
+    pointer = (void *)((uptr)pointer - 1);    \
+    mb_heap_free(&gMb.heap, pointer);
+#endif
+
 typedef void MbFn(void);
+
+/* The ports have interrupts only while they show a frame. */
+#ifdef PORT
+#define LET_INTERRUPTS_COME() vblank_intr_wait()
+#else
+#define LET_INTERRUPTS_COME()
+#endif
 
 extern MbFn *const gIrqHandlers[14];
 extern MbFn *gIrqHandlerTable[14];

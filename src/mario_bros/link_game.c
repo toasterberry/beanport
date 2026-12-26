@@ -33,6 +33,7 @@ static inline void wait_for_vblank(void)
 
     while (1)
     {
+        LET_INTERRUPTS_COME();
         if (gMb.vblankFlag & 1)
             break;
     }
@@ -89,11 +90,13 @@ void mb_link_game_init(void)
 
     register_ram_reset(RESET_SIO_REGS);
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
+#ifndef PORT
     DmaCopy16(3, mb_irq_handler_no_timers, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
     INTR_VECTOR = gMb.irqHandlerCode;
+#endif
 
     DmaFill32(3, 0, OAM, 0x400);
-    mb_heap_init(&gMb.heap, 0x3800);
+    mb_heap_init(&gMb.heap, MB_HEAP_SIZE);
     mb_game_init();
     mb_reset_players();
     gMb.linkGame = true;

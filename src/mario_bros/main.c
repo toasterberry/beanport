@@ -156,10 +156,14 @@ void mb_sleep_control(void)
 void mb_agb_main(void)
 {
     DmaFill32(3, 0, IWRAM_START, 0x7C00);
-    mb_heap_init(&gMb.heap, 0x3800);
+    mb_heap_init(&gMb.heap, MB_HEAP_SIZE);
+#ifndef PORT
     CpuCopy16(mb_irq_handler, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
+#endif
     CpuCopy16(gIrqHandlers, gIrqHandlerTable, sizeof(gIrqHandlerTable));
+#ifndef PORT
     INTR_VECTOR = gMb.irqHandlerCode;
+#endif
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
     m4a_sound_init();
 
@@ -199,6 +203,7 @@ void mb_agb_main(void)
 
         while (1)
         {
+            LET_INTERRUPTS_COME();
             if (gMb.vblankFlag & 1)
                 break;
         }

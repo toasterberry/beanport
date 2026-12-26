@@ -18,7 +18,7 @@ INCLUDES = "-Iplatform/common/include -Iinclude -I. -nostdinc -Itools/agbcc/incl
 CFLAGS = ("-std=gnu89 -O2 -g -gdwarf-4 -w -DPORT -mno-ms-bitfields -fno-strict-aliasing -fwrapv -fno-builtin -fno-delete-null-pointer-checks "
           "-fpermissive -Wno-packed-bitfield-compat")
 LINK = "-Wl,--image-base=0x40000000,--disable-dynamicbase,--disable-high-entropy-va"
-SKIP = ("src/libc/", "src/libgcc/", "src/mario_bros/")
+SKIP = ("src/libc/", "src/libgcc/")
 
 RULES = """ninja_required_version = 1.8
 builddir = {out}
@@ -75,11 +75,12 @@ def main():
         lines.append(f"build {gba}: layout {src} | tools/port/layout.py\n")
         objects.append(obj)
         rows.append((mario_bros.name if is_mb else game.name, gba, obj))
-    for src in [p.replace("\\", "/") for p in sorted(glob.glob("platform/common/*.c"))]:
+    for src in [p.replace("\\", "/") for p in sorted(glob.glob("platform/common/**/*.c", recursive=True))]:
+        is_mb = src.startswith("platform/common/mario_bros/")
         obj = f"{OUT}/{src[:-2]}.o"
-        lines.append(f"build {obj}: cc {src}\n")
+        lines.append(f"build {obj}: cc {src}\n" + (f"  flags = {renames}\n" if is_mb else ""))
         objects.append(obj)
-        rows.append((game.name, "-", obj))
+        rows.append((mario_bros.name if is_mb else game.name, "-", obj))
     with open(f"{OUT}/objects.txt", "w", newline="\n") as f:
         f.writelines(" ".join(r) + "\n" for r in rows)
 

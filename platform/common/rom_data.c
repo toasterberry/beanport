@@ -154,8 +154,8 @@ static void *copied(u32 address, u32 type)
         if ((address - symbol->address) % size == 0)
             start = symbol->address;
         count = (symbol->address + symbol->size - start) / size;
-        if (count == 0)
-            count = 1;
+        if (count <= (address - start) / size)
+            count = (address - start) / size + 1;
     }
 
     copy = copy_of(start, type, count, NULL);

@@ -54,6 +54,7 @@ void mb_link_start_init(void)
 
     while (1)
     {
+        LET_INTERRUPTS_COME();
         if (gMb.vblankFlag & 1)
             break;
     }

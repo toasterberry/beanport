@@ -202,6 +202,9 @@ void sound_driver_init(void)
         for (k = 0; k < sizeof(struct MixerVoice); k++)
             ((u8 *)&gSndVoiceSlots[i])[k] = 0;
 
+    for (i = 0; i < sizeof(sOutput); i++)
+        ((u8 *)sOutput)[i] = 0;
+
     sHalfMixed[0] = sHalfMixed[1] = 1;
     sHalfPlaying = 0;
 

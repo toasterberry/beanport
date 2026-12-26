@@ -57,7 +57,8 @@ void mb_actor_remove(struct MbActor *actor)
     }
 
     gMb.actorKinds[index] = ACTOR_NONE;
-    *gMb.actors[index] = gActorTemplate;
+    if (EXISTS(gMb.actors[index]))
+        *gMb.actors[index] = gActorTemplate;
 }
 
 void mb_actors_remove_all(void)

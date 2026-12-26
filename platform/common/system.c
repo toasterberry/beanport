@@ -3,6 +3,7 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "platform/draw_routines.h"
+#include "platform/mario_bros.h"
 #include "platform/rom_data.h"
 #include "platform/system.h"
 #include "platform/video.h"
@@ -25,6 +26,8 @@ extern u8 gUnpackQueueHead;
 static u16 sPixels[SCREEN_HEIGHT][SCREEN_WIDTH];
 static void *sRestart[5];
 
+bool8 gMarioBrosRuns;
+
 /* ==========================================================================
  * Frames and interrupts
  * ========================================================================== */
@@ -32,7 +35,12 @@ static void *sRestart[5];
 static void interrupt(u32 slot, u32 source, u32 enabled)
 {
     if ((REG_DISPSTAT & enabled) && (REG_IE & source) && (REG_IME & 1))
-        gIrqHandlerTable[slot]();
+    {
+        if (gMarioBrosRuns)
+            mario_bros_interrupt(source);
+        else
+            gIrqHandlerTable[slot]();
+    }
 }
 
 static void start_line(u32 line)
@@ -96,6 +104,7 @@ void intr_wait(u32 discardOld, u32 flags)
 void system_run(void)
 {
     __builtin_setjmp(sRestart);
+    gMarioBrosRuns = FALSE;
     agb_main();
 }
 
@@ -113,7 +122,9 @@ void system_clear_ram(void)
 
 void __mario_bros_start_from_thumb(void)
 {
-    gResetInfo.bootMode = BOOT_RESTARTED;
+    system_clear_ram();
+    gMarioBrosRuns = TRUE;
+    mario_bros_run();
 }
 
 /* ==========================================================================

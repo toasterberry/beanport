@@ -189,17 +189,6 @@ void mb_place_coins(const u8 *coins)
     gMb.game->hasCoins = true;
 }
 
-/* A routine that is called often is copied into RAM, where it runs faster. The size is the distance to the
- * function that follows it; the 1 marks Thumb code. */
-#define COPY_TO_RAM(pointer, routine, next, size) \
-    if (pointer == NULL)                          \
-    {                                             \
-        size = (uptr)next - (uptr)routine;          \
-        pointer = mb_heap_alloc(&gMb.heap, size); \
-        DmaCopy16(3, routine, pointer, size);     \
-        pointer = (void *)((uptr)pointer + 1);     \
-    }
-
 /* Everything a stage of the kind scene needs before its cells are loaded; counts the stage as well. */
 void mb_field_setup(const struct MbSceneRecord *scene)
 {

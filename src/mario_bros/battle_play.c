@@ -222,6 +222,7 @@ void mb_battle_load(void)
 
     while (true)
     {
+        LET_INTERRUPTS_COME();
         if (gMb.vblankFlag & 1)
             break;
     }

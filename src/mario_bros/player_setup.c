@@ -393,7 +393,7 @@ void mb_player_hit(struct MbPlayer *player)
         {
             struct MbPlayer *other = player->held.player;
 
-            if (other->state <= PLAYER_CARRIED)
+            if (EXISTS(other) && other->state <= PLAYER_CARRIED)
             {
                 other->holds = HOLDS_NOTHING;
                 if (!other->helpless)
