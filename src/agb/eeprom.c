@@ -5,6 +5,9 @@
 #include "global.h"
 #include "struct/eeprom_type.h"
 #include "agb/eeprom.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
 #define EEPROM_ADDR ((u16 *)0x0D000000)
@@ -35,6 +38,7 @@ u16 eeprom_select_type_kbits(u16 kbits)
     return result;
 }
 
+#ifndef PORT
 /* Copies count halfwords with DMA3 and waits for the end, with interrupts off and the save chip's
    wait states set. */
 void dma3_copy(const void *src, void *dst, u16 count)
@@ -50,7 +54,47 @@ void dma3_copy(const void *src, void *dst, u16 count)
         ;
     REG_IME = ime;
 }
+#endif
 
+#ifdef PORT
+u8 gHwEeprom[EEPROM_SIZE];
+
+/* The bytes are in the order in which the chip sends them, as in the save files of emulators. */
+u16 eeprom_read_block(u16 idx, u16 *dst)
+{
+    const u8 *block = gHwEeprom + idx * 8;
+    u32 i;
+
+    if (idx >= gEepromType->blocks)
+        return 0x80FF;
+
+    for (i = 0; i < 4; i++)
+        dst[3 - i] = block[i * 2] << 8 | block[i * 2 + 1];
+    return 0;
+}
+
+u16 eeprom_write_block(u16 idx, u16 *src, u8 wait)
+{
+    u8 *block = gHwEeprom + idx * 8;
+    u32 i;
+
+    if (idx >= gEepromType->blocks)
+        return 0x80FF;
+
+    for (i = 0; i < 4; i++)
+    {
+        block[i * 2] = src[3 - i] >> 8;
+        block[i * 2 + 1] = src[3 - i];
+    }
+    platform_save(gHwEeprom, EEPROM_SIZE);
+    return 0;
+}
+
+u16 eeprom_write_block_wait(u16 idx, u16 *src)
+{
+    return eeprom_write_block(idx, src, 1);
+}
+#else
 /* Reads block idx (four halfwords) into dst. Returns 0, or 0x80FF when idx is out of range. */
 u16 eeprom_read_block(u16 idx, u16 *dst)
 {
@@ -164,6 +208,8 @@ u16 eeprom_write_block(u16 idx, u16 *src, u8 wait)
     }
     return result;
 }
+
+#endif
 
 /* Compares block idx with the four halfwords at data. Returns 0 when equal, 0x8000 when not, or
    0x80FF when idx is out of range. */

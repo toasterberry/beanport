@@ -14,8 +14,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern u8 gPaletteTestClass[];
-extern u8 gPaletteTestViewClass[];
+extern struct TaskDesc gPaletteTestClass[];
+extern struct TaskDesc gPaletteTestViewClass[];
 extern const u8 gHeapTagPaletteTestView[];
 extern const u8 gTaskTagPaletteTestView[];
 extern const u8 gHeapTagPaletteTestFader[];

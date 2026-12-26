@@ -6,7 +6,7 @@
 #include "system/hardware.h"
 #include "system/task.h"
 
-extern const u8 gFadeTaskClass[];
+extern const struct TaskDesc gFadeTaskClass[];
 
 void fade_task_set_blend(struct FadeTask *fade, s32 mode, s32 elapsed, s32 total)
 {

@@ -191,7 +191,11 @@ extern const u16 gToneProgramOffsets[];
 extern struct TrackClass gTrackClassSilent; /* does nothing */
 
 /* The BIOS keeps this word for the sound driver. */
+#ifdef PORT
+#define SOUND_INFO (*(struct SoundInfo **)(IWRAM_START + 0x7FF0))
+#else
 #define SOUND_INFO (*(struct SoundInfo **)0x03007FF0)
+#endif
 
 /* ==========================================================================
  * LFOs for volume and pitch
@@ -199,6 +203,12 @@ extern struct TrackClass gTrackClassSilent; /* does nothing */
 
 static inline struct SoundInfo *sound_info(void)
 {
+#ifdef PORT
+    static struct SoundInfo unused;
+
+    if (SOUND_INFO == NULL)
+        return &unused; /* save_init comes before sound_init: what it does goes to address 0 on the GBA */
+#endif
     return SOUND_INFO;
 }
 

@@ -1009,7 +1009,7 @@ s32 stache_star_step(struct StacheStar *star, struct MiniObjList *list, struct S
  * The game
  * ========================================================================== */
 
-extern const u8 gClassStacheGame[];
+extern const struct TaskClass gClassStacheGame[];
 extern const u8 gHeapTagStacheObjs[];
 extern const u8 gHeapTagStacheWindow[];
 extern const u8 gHeapTagStacheScroller[];
@@ -1021,7 +1021,7 @@ extern const u8 gStachePalettes[];
 extern const u16 gStacheLabelPlaces[][6];
 
 extern const u8 gHeapTagStacheDrawTask[];
-extern const u8 gClassStacheDrawTask[];
+extern const struct TaskClass gClassStacheDrawTask[];
 extern const u8 gHeapTagStacheBar[];
 extern const u8 gHeapTagStacheLeftMouth[];
 extern const u8 gHeapTagStacheRightMouth[];

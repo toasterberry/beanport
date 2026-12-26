@@ -105,7 +105,7 @@ struct ViewModel
 /* Where the sprite of a face is drawn: by the height of the model (y), over all that is not a model */
 #define MODEL_DRAW_KEY(depth) (((depth) << 14) | OAM_KEY_PRIORITY(2))
 
-extern const u8 gCellVtable[];
+extern const struct TaskDesc gCellVtable[];
 extern const u8 gTagObj3A[];
 extern const u8 gTagObj3B[];
 

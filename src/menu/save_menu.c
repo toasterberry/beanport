@@ -137,8 +137,8 @@ static inline const u8 *track_at(u8 **tracks, s32 n, s32 i)
     return tracks[n] + i;
 }
 
-extern const u8 gSaveMenuClass[];
-extern const u8 gSaveMenuDrawTaskClass[];
+extern const struct TaskDesc gSaveMenuClass[];
+extern const struct TaskDesc gSaveMenuDrawTaskClass[];
 extern const u8 gHeapTagSaveMenuDraw[];
 extern const u8 gHeapTagSaveMenuFader[];
 

@@ -13,7 +13,7 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-extern const u8 gPaletteFaderClass[];
+extern const struct TaskDesc gPaletteFaderClass[];
 extern const u8 gHeapTagFaderPalettes[];
 extern const u8 gHeapTagFaderRoutines[];
 extern const u8 gHeapTagFaderSlots[];
@@ -101,7 +101,7 @@ struct PaletteAnimTables
     const struct PaletteAnim *const *table[11];
 };
 
-extern const u8 gPaletteAnimTables[];
+extern const struct PaletteAnimTables gPaletteAnimTables[];
 extern const u8 gHeapTagPaletteAnim[];
 extern const u8 gHeapTagPaletteAnimAlt[];
 extern const u8 gHeapTagPaletteAnimAlt2[];
@@ -111,7 +111,7 @@ extern const u8 gHeapTagPaletteAnimAlt2[];
 u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5)
 {
     struct PaletteSlot *walk = fader->slots;
-    struct PaletteAnimTables tables = *((const struct PaletteAnimTables *)gPaletteAnimTables);
+    struct PaletteAnimTables tables = *gPaletteAnimTables;
     u8 slot;
     s32 i;
     u32 tbl;

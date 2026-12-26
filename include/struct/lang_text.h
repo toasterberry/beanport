@@ -13,7 +13,11 @@ struct LangText
 extern const u8 gText[];
 
 /* The text of a language at gText + off; LANG_TEXT: of the language that is chosen (needs struct/sys.h) */
+#ifdef PORT
+#define TEXT_IN(lang, off) ((u8 *)(uptr)((const u32 *)(gText + (off)))[lang])
+#else
 #define TEXT_IN(lang, off) (((const struct LangText *)(gText + (off)))->text[lang])
+#endif
 #define LANG_TEXT(off)     TEXT_IN(gSys.lang, off)
 
 #endif /* GUARD_STRUCT_LANG_TEXT_H */

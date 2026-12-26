@@ -180,7 +180,7 @@ struct ShopGoods
 #define FLAG_SHOP_STAGE(stage)    (0x227 + (stage))
 #define FLAG_SHOP_NEW_GOODS(shop) (0x237 + (shop))
 
-extern const u8 gClassShopMenu[];
+extern const struct TaskDesc gClassShopMenu[];
 extern const u8 gHeapTagShopDrawTask[];
 extern const u8 gHeapTagShopFader[];
 extern const u8 gHeapTagShopHandPath[];

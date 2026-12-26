@@ -56,7 +56,7 @@ extern const u8 gHeapTagWaveLinesShown[];
 extern const struct MapWave gMapWaves[];
 extern struct MapBlendEntry gMapBlendAnims[];
 extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
-extern const u8 gMapGradientClass[];
+extern const struct TaskDesc gMapGradientClass[];
 extern const u8 gHeapTagGradientColors[];
 extern const u8 gHeapTagGradientLines[];
 

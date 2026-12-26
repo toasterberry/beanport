@@ -154,7 +154,7 @@
 03001A70 monitor_stdout ram
 03001A74 monitor_stderr ram
 03001A78 openfiles ram
-03001B50 gSndVoiceSlots ram
+03001B50 gSndVoiceSlots ram size=80
 03001B5A gSndVoicePitchBase ram
 03001BD0 gEepromType ram
 03001BD4 errno ram

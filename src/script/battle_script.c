@@ -37,7 +37,7 @@
 
 extern const u8 gHeapTagBattleEmoteList[];
 
-extern const u8 gBattleScriptClass[];
+extern const struct TaskDesc gBattleScriptClass[];
 extern const u8 gHeapTagBattleScriptState[];
 
 /* ==========================================================================

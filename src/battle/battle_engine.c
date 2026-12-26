@@ -1759,7 +1759,11 @@ void battle_fade_start_background(u32 kind, u16 colour, u32 frames)
 /* Nonzero during the HBlank. */
 s32 in_hblank(void)
 {
+#ifdef PORT
+    return 1; /* waiting for it would never end */
+#else
     return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
+#endif
 }
 
 void raster_frame_nop(void)

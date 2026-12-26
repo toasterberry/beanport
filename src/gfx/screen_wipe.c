@@ -28,7 +28,7 @@ typedef u8 WipeCountFn(s32 frame);
 
 #define WIPE_VERTS(task) ((struct Vec2 *)(task)->buffer)
 
-extern const u8 gWipeTaskClass[];
+extern const struct TaskDesc gWipeTaskClass[];
 
 /* wipe_destroy for the functions of this file */
 static inline void shape_task_release(struct WipeTask *obj, u32 freeMem)

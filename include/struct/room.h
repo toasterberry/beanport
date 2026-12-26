@@ -629,8 +629,8 @@ static inline u32 room_saved_camera_follows(struct Room *room)
     return room->savedCameraFollows;
 }
 
-extern const u8 gRoomTriggerTaskClass[];
-extern const u8 gRoomSpriteTaskClass[];
+extern const struct TaskDesc gRoomTriggerTaskClass[];
+extern const struct TaskDesc gRoomSpriteTaskClass[];
 extern u8 gRunningScreen; /* enum RunningScreen; nothing reads it */
 
 #endif /* GUARD_STRUCT_ROOM_H */

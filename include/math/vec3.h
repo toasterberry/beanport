@@ -3,8 +3,9 @@
 
 #include "global.h"
 #include "math/matrix.h"
+#include "struct/vtable.h"
 
-extern const u8 gVectorClass[];
+extern const struct BaseObjClass gVectorClass[];
 
 /* A vector as an object, for the 3D models */
 struct Vector

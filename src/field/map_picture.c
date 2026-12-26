@@ -11,7 +11,7 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern const u8 gMapPictureClass[];
+extern const struct TaskDesc gMapPictureClass[];
 extern const u8 gHeapTagMapPictureTilemap[];
 extern const u8 gHeapTagMapPictureMetatiles[];
 extern const u8 gHeapTagMapPictureBg[];

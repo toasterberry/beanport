@@ -32,8 +32,8 @@
 #include "text/text_printer.h"
 
 /* The format screen */
-extern const u8 gFormatScreenSpriteTaskClass[];
-extern const u8 gFormatScreenClass[];
+extern const struct TaskDesc gFormatScreenSpriteTaskClass[];
+extern const struct TaskDesc gFormatScreenClass[];
 extern const u8 gHeapTagFormatSprites[];
 extern const u8 gHeapTagFormatBarMap[];
 extern const u8 gHeapTagFormatText[];
@@ -56,7 +56,7 @@ extern const u8 gHeapTagFormatNextScene[];
 #define TEXT_SAVE_ERROR 0x110DD0 /* "Failed to save MARIO BROS. data" */
 
 /* The save error screen */
-extern const u8 gSaveErrorScreenClass[];
+extern const struct TaskDesc gSaveErrorScreenClass[];
 extern const u16 gSaveErrorScreenSizes[];
 
 /* Opens the format screen and draws its five pages. */

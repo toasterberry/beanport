@@ -91,7 +91,7 @@ extern struct GbPlayerLink gGbPlayerLink;
 extern struct SerialHandshake gGbPlayerHandshake;
 extern struct RumbleTimer gRumbleTimer;
 
-extern const u8 gGbPlayerLogoTaskDesc[];
+extern const struct TaskDesc gGbPlayerLogoTaskDesc[];
 extern const u8 gGbPlayerLogoPalette[];
 extern const u8 gGbPlayerLogoTiles[];
 extern const u8 gGbPlayerLogoTilemap[];

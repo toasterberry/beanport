@@ -55,7 +55,7 @@
 #include "system/unpack.h"
 #include "text/text_system.h"
 
-extern const u8 gRoomClass[];
+extern const struct TaskDesc gRoomClass[];
 extern const u8 gTagTask[];
 extern const u8 gTagEffect[];
 extern const u8 gHeapTagRoomGfx[];

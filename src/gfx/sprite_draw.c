@@ -136,7 +136,9 @@ void sprite_routines_free(void)
 {
     s32 i;
 
+#ifndef PORT
     heap_free(gSortOamNodes);
+#endif
     gSortOamNodes = NULL;
     gWriteOamNodes = NULL;
     gClearOamNodes = NULL;

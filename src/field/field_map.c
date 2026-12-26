@@ -17,7 +17,7 @@
 #define MAP_GRID_SIZE       0x1000
 #define MAP_GRID_TILES_SIZE 0x400
 
-extern u8 gFieldMapClass[];
+extern struct TaskDesc gFieldMapClass[];
 extern const u8 gHeapTagFieldMapTiles[];
 extern const u32 gMapChangeMetatileSets[];
 extern const u8 gHeapTagFieldMapBg[];

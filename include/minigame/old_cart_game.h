@@ -195,7 +195,7 @@ struct OldCartFinalBanner
 
 extern struct OldCartLines *gOldCartLines;
 
-extern const u8 gOldCartDrawTaskClass[];
+extern const struct TaskDesc gOldCartDrawTaskClass[];
 extern const struct CartLevel gOldCartLevels[];
 
 static inline struct CartStep *old_setup_step_init(struct CartStep *step)

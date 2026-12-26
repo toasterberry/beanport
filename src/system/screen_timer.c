@@ -10,7 +10,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const u8 gScreenTimerClass[];
+extern const struct TaskDesc gScreenTimerClass[];
 
 extern const u8 gScreenTimerGlyphs[];
 extern const u8 gHeapTagScreenTimer[];

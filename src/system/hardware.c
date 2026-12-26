@@ -26,7 +26,13 @@ void copy_shadow_to_io(void)
     u32 *dst = (u32 *)REG_BASE;
 
     COPY_REG16(dst, src); /* DISPCNT */
+#ifdef PORT
+    REG_DISPSTAT = (REG_DISPSTAT & 7) | (REG_BUF_DISPSTAT & ~7); /* the hardware keeps its flags */
+    dst++;
+    src++;
+#else
     COPY_REG16(dst, src); /* DISPSTAT */
+#endif
 
     COPY_REG32(dst, src); /* BG0CNT, BG1CNT */
     COPY_REG32(dst, src); /* BG2CNT, BG3CNT */

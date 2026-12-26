@@ -35,7 +35,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const u8 gCartGameClass[];
+extern const struct TaskDesc gCartGameClass[];
 
 /* Saves the level reached and the diamonds, and the records when they are beaten. */
 void cart_save_results(void)

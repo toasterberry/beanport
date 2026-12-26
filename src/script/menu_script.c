@@ -30,7 +30,7 @@
 #include "text/text_printer.h"
 #include "text/text_system.h"
 
-extern u8 gMenuScriptClass[];
+extern struct TaskDesc gMenuScriptClass[];
 extern u8 gHeapTagMenuScriptState[];
 extern const u8 gHeapTagMenuText[];
 extern const u8 gHeapTagMenuEmotes[];

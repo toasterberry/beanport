@@ -359,6 +359,6 @@ struct MapPlace
 };
 
 extern u16 *gCircleWindowNext;
-extern const u8 gPauseMenuViewClass[];
+extern const struct TaskDesc gPauseMenuViewClass[];
 
 #endif /* GUARD_STRUCT_PAUSE_MENU_H */

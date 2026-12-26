@@ -8,8 +8,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern const u8 gChoiceScreenClass[];
-extern const u8 gChoiceScreenViewClass[];
+extern const struct TaskDesc gChoiceScreenClass[];
+extern const struct TaskDesc gChoiceScreenViewClass[];
 extern const u8 gHeapTagChoiceScreenView[];
 extern const u8 gTaskTagChoiceScreenView[];
 

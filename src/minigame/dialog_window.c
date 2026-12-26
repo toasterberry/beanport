@@ -143,11 +143,15 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
     canvas->scrollY = -16;
     SET_UP_LAYER(canvas, layer, screenBlock, charBlock, vu16);
 
+#ifdef PORT
+    canvas->codeBlock = heap_alloc_block(0, 4, gHeapTagTileCanvasCode);
+#else
     size = (uptr)tile_canvas_routines_end - (uptr)tile_canvas_routines;
     canvas->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTileCanvasCode);
     code = (u8 *)ALIGN_UP(canvas->codeBlock, 4);
     CpuCopy32(tile_canvas_routines, code, size);
     canvas->code = code;
+#endif
 
     return canvas;
 }

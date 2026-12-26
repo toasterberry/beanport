@@ -40,7 +40,7 @@ static inline bool light_is_off(struct OldCartLight *light)
     return !(light->flags & OLD_CART_LIGHT_ON);
 }
 
-extern const u8 gOldCartGameClass[];
+extern const struct TaskDesc gOldCartGameClass[];
 extern const u8 gHeapTagOldCartDrawTask[];
 extern const u8 gHeapTagOldCartUnpack[];
 extern const u8 gHeapTagOldCartLight[];

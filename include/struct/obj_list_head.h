@@ -85,7 +85,11 @@ struct ObjListHead
 };
 
 /* gObjLists where the code has its address as a number */
+#ifdef PORT
+#define OBJ_LISTS (&gObjLists)
+#else
 #define OBJ_LISTS ((struct ObjListHead *)0x0203FFB8)
+#endif
 
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */

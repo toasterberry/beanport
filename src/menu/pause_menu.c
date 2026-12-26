@@ -55,7 +55,7 @@ struct PauseMenuScript
     u8 fillerD[0x10 - 0xD];
 };
 
-extern const u8 gPauseMenuClass[];
+extern const struct TaskDesc gPauseMenuClass[];
 extern const u8 gHeapTagPauseMenuView[];
 extern const u8 gHeapTagPauseMenuFader[];
 extern const u8 gHeapTagPauseMenuSpline[];

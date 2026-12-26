@@ -14,7 +14,7 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern const u8 gMenuMapClass[];
+extern const struct TaskDesc gMenuMapClass[];
 extern const u8 gHeapTagMenuMapBg[];
 extern const u8 gHeapTagMenuMapTilemap[];
 extern const u8 gHeapTagMenuMapMetatiles[];

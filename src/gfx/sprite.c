@@ -74,12 +74,18 @@ struct PartFormat4
 /* The next part of a cell, in the given format */
 #define PART(parts, format) ((struct PartFormat##format *)(parts))
 
+#ifdef PORT
+struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst);
+void oam_nodes_sort(struct OamNode *list, struct OamNode *stop);
+void oam_nodes_clear(struct OamNode *first, s32 nodeCount);
+#else
 extern u8 oam_nodes_sort_arm[];
 extern u8 oam_nodes_sort_arm_end[];
 extern u8 oam_nodes_write_arm[];
 extern u8 oam_nodes_write_arm_end[];
 extern u8 oam_nodes_clear_arm[];
 extern u8 oam_nodes_clear_arm_end[];
+#endif
 extern u8 gHeapTagOamRoutines[];
 
 /* the drawing routines in the ROM, by the format they draw */
@@ -97,6 +103,13 @@ void sprite_routines_init(u8 mask)
 {
     s32 i;
 
+#ifdef PORT
+    gSortOamNodes = oam_nodes_sort;
+    gWriteOamNodes = (void *)oam_nodes_write;
+    gClearOamNodes = (void *)oam_nodes_clear;
+    for (i = 0; i < PART_FORMAT_COUNT; i++)
+        gDrawPartsRoutines[i] = gDrawPartsRomRoutines[i];
+#else
     gSortOamNodes = heap_alloc_block(0,
                                      ROUTINE_SIZE(oam_nodes_sort_arm, oam_nodes_sort_arm_end) +
                                          ROUTINE_SIZE(oam_nodes_write_arm, oam_nodes_write_arm_end) +
@@ -127,6 +140,7 @@ void sprite_routines_init(u8 mask)
     }
 
     gDrawPartsInRam = mask;
+#endif
 }
 
 /* ==========================================================================

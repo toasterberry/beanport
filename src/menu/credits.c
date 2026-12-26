@@ -106,7 +106,7 @@ enum CreditsCommand
 
 #define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
 
-extern const u8 gClassCredits[];
+extern const struct TaskDesc gClassCredits[];
 
 extern struct CreditsBands *gCreditsBands;
 
@@ -132,7 +132,7 @@ extern u16 gCreditsPaletteSprites[];
 extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times struct CreditsSpriteDef */
 
 extern const u8 gHeapTagCreditsDrawTask[];
-extern const u8 gClassCreditsDrawTask[];
+extern const struct TaskDesc gClassCreditsDrawTask[];
 extern const u8 gHeapTagCreditsFader[];
 extern const u8 gHeapTagCreditsMap[];
 

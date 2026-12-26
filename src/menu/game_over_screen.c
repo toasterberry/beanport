@@ -52,8 +52,8 @@ struct GameOverChoice
     u8 **text;            /* one per language */
 };
 
-extern const u8 gGameOverClass[];
-extern const u8 gGameOverDrawTaskClass[];
+extern const struct TaskDesc gGameOverClass[];
+extern const struct TaskDesc gGameOverDrawTaskClass[];
 extern struct GameOverChoice *gGameOverChoices[];
 extern const u8 gHeapTagGameOverDrawTask[];
 extern const u8 gHeapTagGameOverUnpack[];

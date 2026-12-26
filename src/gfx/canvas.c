@@ -2,6 +2,9 @@
  * screen. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/draw_routines.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "gfx/canvas.h"
 #include "gfx/sprite.h"
@@ -95,6 +98,10 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
     canvas->spans = NEW(heap_new_array(SCREEN_HEIGHT * 2 * sizeof(s16), 0, gHeapTagCanvasSpans, 1));
 
+#ifdef PORT
+    canvas->makeTiles = canvas_bitmap_to_tiles;
+    canvas->clearSpans = canvas_empty_spans;
+#else
     {
         u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
 
@@ -110,6 +117,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
         canvas->clearSpans = buf;
         CpuCopy32(canvas_clear_spans_arm, buf, size);
     }
+#endif
 
     canvas->tilesVram = tilesVram;
     canvas->mapVram = mapVram;
@@ -842,10 +850,12 @@ void canvas_destroy(struct Canvas *canvas, u32 flags)
     CANCEL_CHUNK(canvas, 2);
     CANCEL_CHUNK(canvas, 3);
 
+#ifndef PORT
     if (canvas->clearSpans != NULL)
         heap_delete_array(canvas->clearSpans);
     if (canvas->makeTiles != NULL)
         heap_delete_array(canvas->makeTiles);
+#endif
     if (canvas->spans != NULL)
         heap_delete_array(canvas->spans);
     if (canvas->bitmap != NULL)

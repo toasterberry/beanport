@@ -92,7 +92,7 @@ enum FileSelectState
         (obj)->cursor->y = 96 - (yes) * 13; \
     }
 
-extern const u8 gFileSelectClass[];
+extern const struct TaskDesc gFileSelectClass[];
 extern const u8 gHeapTagFileSelectDraw[];
 extern const u8 gHeapTagFileSelectFader[];
 
@@ -584,7 +584,7 @@ struct Quad
 
 extern const struct Quad gFileSelectCoverX;
 extern const struct Quad gFileSelectCoverY;
-extern const u8 gFileSelectDrawTaskClass[];
+extern const struct TaskDesc gFileSelectDrawTaskClass[];
 
 /* The keys, while the slots or the menu of a slot are shown. Returns 1 when a slot is to be erased or copied,
  * 2 when the screen is to be left (action says how). */

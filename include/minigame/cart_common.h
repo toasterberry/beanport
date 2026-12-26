@@ -180,6 +180,6 @@ extern const u8 gCartLevel0MapB[]; /* Luigi's ground */
 extern const u16 gCartPalette[];
 extern const u8 gCartDarknessMap[];
 extern const u8 gHeapTagWindowObj[];
-extern const u8 gCartDrawTaskClass[];
+extern const struct TaskDesc gCartDrawTaskClass[];
 
 #endif /* GUARD_MINIGAME_CART_COMMON_H */

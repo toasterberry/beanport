@@ -12,13 +12,14 @@
 #include "struct/obj_list.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
+#include "struct/task.h"
 #include "struct/vtable.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
 extern const struct ObjListClass gNodeListClass;
-extern const u8 gShadowSpriteClass[];
-extern const u8 gScreenFadeClass[];
+extern const struct TaskClass gShadowSpriteClass[];
+extern const struct BaseObjClass gScreenFadeClass[];
 extern const u8 gShadowSpriteFrames[];
 extern const u8 gShadowSpriteRecordBases[];
 extern const u16 gScreenFadeBlendModes[];

@@ -174,6 +174,6 @@ struct ShopMenu
     u8 fillerC7;
 };
 
-extern const u8 gClassShopDrawTask[];
+extern const struct TaskDesc gClassShopDrawTask[];
 
 #endif /* GUARD_STRUCT_SHOP_MENU_H */

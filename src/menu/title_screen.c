@@ -46,7 +46,7 @@ struct TitleScroll
 
 extern struct TitleScroll *gTitleScroll;
 
-extern u8 gTitleClass[];
+extern struct TaskDesc gTitleClass[];
 extern u8 gHeapTagTitleScroll[];
 extern u8 gTitleSkyCopyright[];
 extern u8 gTitleLogoTiles[];
@@ -990,7 +990,7 @@ void title_update(struct TitleScreen *title)
 
 extern const s16 gTitleScoreY[];
 extern const s16 gTitlePhaseY[];
-extern u8 gTitleRecordClass[];
+extern struct TaskDesc gTitleRecordClass[];
 
 /* Draws the title's sprites, and the record on the picture of Mario Bros. while the cursor is on it. */
 void title_record_update(struct TitleRecord *record)

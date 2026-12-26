@@ -13,8 +13,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-extern const u8 gDebugMenuClass[];
-extern const u8 gDebugMenuViewClass[];
+extern const struct TaskDesc gDebugMenuClass[];
+extern const struct TaskDesc gDebugMenuViewClass[];
 extern const u8 gHeapTagDebugMenuView[];
 extern const u8 gHeapTagDebugMenuFader[];
 extern const u8 gHeapTagPaletteTest[];

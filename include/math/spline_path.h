@@ -18,7 +18,7 @@ struct MovingSprite
     u8 priority;
 };
 
-extern const u8 gMovingSpriteClass[];
+extern const struct TaskDesc gMovingSpriteClass[];
 
 struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 prio, const u8 *tag, u16 y,
                                           u16 tileOffset, u8 colour, u8 priority);

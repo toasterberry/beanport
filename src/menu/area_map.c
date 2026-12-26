@@ -35,8 +35,8 @@ struct Pos16
 /* The area map */
 extern struct Pos16 gAreaMapArrowPos[];
 extern s8 gAreaMapScrollSteps[];
-extern u8 gAreaMapClass[];
-extern u8 gAreaMapSpriteTaskClass[];
+extern struct TaskDesc gAreaMapClass[];
+extern struct TaskDesc gAreaMapSpriteTaskClass[];
 extern u8 gHeapTagAreaMapSprites[];
 extern u8 gHeapTagAreaMapFader[];
 extern u8 gHeapTagAreaMapMap[];

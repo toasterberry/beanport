@@ -25,8 +25,8 @@ extern const u8 gHeapTagTextMap[];
 extern const u8 gOptionsBgTiles[];
 extern const u8 gOptionsBgPalette[];
 extern const u8 gOptionsBgPaletteGbPlayer[];
-extern const u8 gOptionsMenuClass[];
-extern const u8 gOptionsMenuSpriteTaskClass[];
+extern const struct TaskDesc gOptionsMenuClass[];
+extern const struct TaskDesc gOptionsMenuSpriteTaskClass[];
 
 /* Fills a tile map with the tiles of a text (16 rows, from tile 1 on), in the middle of the screen. */
 #define CENTRE_TEXT_MAP(map, width)             \

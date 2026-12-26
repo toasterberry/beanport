@@ -106,11 +106,13 @@ void multi_link_open(void)
     gMultiLinkBuf = NEW(heap_new(sizeof(struct LinkBuf), 0, HEAP_TAG_MULTI_LINK_BUF, 0));
     CpuFillFrom(zero, 0, gMultiLinkBuf, sizeof(struct LinkBuf));
 
+#ifndef PORT
     gMultiLink->code =
         NEW(heap_new_array((TAKE_PACKETS_SIZE + SERIAL_IRQ_SIZE) / 4 * 4, 0, HEAP_TAG_MULTI_LINK_CODE, 0));
     gMultiLink->code2 = gMultiLink->code + TAKE_PACKETS_SIZE / 4;
     CpuCopy32(multi_link_take_packets, gMultiLink->code, TAKE_PACKETS_SIZE);
     CpuCopy32(multi_link_serial_irq, gMultiLink->code2, SERIAL_IRQ_SIZE);
+#endif
 
     gMultiLink->sendPos = LINK_POS_IDLE;
     gMultiLink->recvPos = LINK_POS_IDLE;
@@ -134,7 +136,9 @@ void multi_link_close(void)
     REG_IME = 1;
 
     heap_free(gMultiLinkBuf);
+#ifndef PORT
     heap_free(gMultiLink->code);
+#endif
     heap_free(gMultiLink);
 
     REG_IME = 0;
@@ -240,7 +244,11 @@ u8 multi_link_receive(u8 *base)
     u32 sum;
     u8 ready;
 
+#ifdef PORT
+    ready = 0; /* there is no cable */
+#else
     ready = ((u8 (*)(void))gMultiLink->code)();
+#endif
     gMultiLink->received = 0;
 
     if (ready)

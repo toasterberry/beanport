@@ -3,8 +3,9 @@
 
 #include "global.h"
 #include "struct/map_units.h"
+#include "struct/vtable.h"
 
-extern const u8 gMat4Class[];
+extern const struct BaseObjClass gMat4Class[];
 
 struct Mat4
 {

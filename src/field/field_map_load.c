@@ -19,7 +19,7 @@
 struct MapTile;
 
 extern struct RoomExit *const gRoomExits[];
-extern const u8 gRingWipeTaskClass[];
+extern const struct TaskDesc gRingWipeTaskClass[];
 extern struct MapTile gMapTileOutside[];
 extern const u32 gCollisionGrids[];
 extern const struct MapTile *const gMapGridTiles[];

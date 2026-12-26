@@ -38,8 +38,8 @@ struct Logos
 extern u8 gHeapTagTitleRecord[];
 extern u8 gHeapTagTitleUnpack[];
 
-extern u8 gLogosClass[];
-extern u8 gLogosDrawTaskClass[];
+extern struct TaskDesc gLogosClass[];
+extern struct TaskDesc gLogosDrawTaskClass[];
 
 /* logos_destroy, inlined where the logos end. */
 static inline void logos_tear_down(struct Logos *logos, u32 flags)

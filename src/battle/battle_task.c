@@ -35,7 +35,7 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-extern const u8 gBattleTaskClass[];
+extern const struct TaskDesc gBattleTaskClass[];
 extern const u8 gRoomBattleBackgrounds[];
 
 extern void (*gBattleFrameFunc)(void);

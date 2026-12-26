@@ -1,6 +1,9 @@
 /* The start of the game and the frame: memory, interrupts, the main loop, what a VBlank does. */
 
 #include "global.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 #include "agb/libagbsyscall.h"
 #include "math/mt19937.h"
 #include "menu/format_screen.h"
@@ -61,9 +64,13 @@ void agb_main(void)
 
     register_ram_reset(RESET_ALL_BUT_RAM);
     REG_WAITCNT = WAITCNT_ROM_FAST;
+#ifdef PORT
+    system_clear_ram();
+#else
     CpuFillFrom(fill, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
     CpuFillFrom(fill, 0, (void *)EWRAM_START,
                 EWRAM_END - EWRAM_START - sizeof(gResetInfo)); /* all but gResetInfo */
+#endif
 
     gSys.gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = false;
@@ -73,11 +80,18 @@ void agb_main(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
 
+#ifdef PORT
+    for (i = 0; i < 14; i++)
+        gIrqHandlerTable[i] = irq_nop;
+#else
     CpuFillFrom(fill, (uptr)irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
     CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
+#endif
     gIrqHandlerTable[IRQ_SLOT_VBLANK] = vblank_irq_callback;
     gSys.irqCallback = irq_nop;
+#ifndef PORT
     INTR_VECTOR = gIrqHandlerCode;
+#endif
 
     init_heaps();
     gSys.dmaQueue = queue = heap_new_array(DMA_QUEUE_SIZE, 1, HEAP_TAG_DMA_QUEUE, 0);
