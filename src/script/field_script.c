@@ -211,6 +211,9 @@ void field_script_update_sprites(struct FieldScript *script)
     s32 x;
     s32 y;
 
+    if (!EXISTS(gFieldEmotes))
+        return;
+
     for (i = 0, slot = gFieldEmotes->entries; i < EMOTE_COUNT; i++, slot++)
     {
         if (emote_countdown(gFieldEmotes, i))
@@ -445,7 +448,8 @@ void field_script_update_waits(struct FieldScript *script)
                 {
                     field_script_start_on_free(script->base, obj, watch->mode, watch->script);
                     gFieldScript->watchMask &= ~(1 << i);
-                    obj->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE | FIELD_SCRIPT_ENEMY_MOVES);
+                    if (EXISTS(obj))
+                        obj->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE | FIELD_SCRIPT_ENEMY_MOVES);
                 }
             }
         }

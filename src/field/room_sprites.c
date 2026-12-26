@@ -307,10 +307,20 @@ void room_step_battle_star(struct Room *room)
             /* the longer the picture took, the further it goes on */
             canvas_make_tiles(gBattleStarGfx);
             canvas_upload_tiles(gBattleStarGfx);
+#ifdef PORT
+            {
+                s32 step = gBattleStarScale < 48 ? 2 : 3; /* the speed that it has on the GBA */
+
+                gBattleStarScale += step;
+                gBattleStarAngleY += step;
+                gBattleStarAngleZ += step;
+            }
+#else
             gBattleStarVblankSnap = gSys.vblankCount;
             gBattleStarScale += gBattleStarVblankSnap * 4;
             gBattleStarAngleY += gBattleStarVblankSnap * 4;
             gBattleStarAngleZ += gBattleStarVblankSnap * 4;
+#endif
         }
         break;
 

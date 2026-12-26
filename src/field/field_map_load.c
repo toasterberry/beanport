@@ -143,7 +143,7 @@ struct MapTile *field_map_tile_at(struct FieldMap *map, s16 x, s16 y)
 {
     u16 cellIndex;
 
-    if (x < 0 || x >= map->mapCols[MAP_MAIN] || y < 0 || y >= map->mapRows[MAP_MAIN])
+    if (!EXISTS(map) || x < 0 || x >= map->mapCols[MAP_MAIN] || y < 0 || y >= map->mapRows[MAP_MAIN])
         return gMapTileOutside;
 
     cellIndex = x + y * map->gridCols;

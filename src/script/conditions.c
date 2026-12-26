@@ -190,7 +190,7 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 /* Whether other is within reach of self: reach holds how far that is to each side (enum BoxEdge). */
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
-    if (TO_PIXELS(self->posX) - reach[BOX_LEFT] <= TO_PIXELS(other->posX) &&
+    if (EXISTS(self) && EXISTS(other) && TO_PIXELS(self->posX) - reach[BOX_LEFT] <= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posX) + reach[BOX_RIGHT] >= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posY) - reach[BOX_TOP] <= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posY) + reach[BOX_BOTTOM] >= TO_PIXELS(other->posY) &&

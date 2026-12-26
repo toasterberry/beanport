@@ -164,6 +164,9 @@ void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance
 /* Changes what the sprite shows; the old state is kept for obj_undo_override_0 and _1. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {
+    if (!EXISTS(obj))
+        return;
+
     obj->prevState = obj->state;
     obj->state = state;
     if (obj->state >= OBJ_STATE_TURN_WALK)

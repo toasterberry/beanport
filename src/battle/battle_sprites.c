@@ -66,7 +66,7 @@ void battle_update_sprites(void)
     {
         struct Sprite *sprite = gWorld->sprites[i];
 
-        if (!sprite->flags.hidden)
+        if (EXISTS(sprite) && !sprite->flags.hidden)
         {
             if (sprite->flags.animDone)
                 sprite_release_palettes(sprite);
@@ -1328,7 +1328,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     u16 *row;
     u16 coord;
 
-    if (x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
+    if (!EXISTS(cursor->node) || x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
         return;
 
     row = gWorkBuf->oamRows[0];

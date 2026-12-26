@@ -477,12 +477,19 @@ void battle_setup_load_sprites(struct TaskNode *task)
     }
 }
 
+/* This is not the start of a block: on the GBA it takes NULL for the block, and nothing happens. */
+#ifdef PORT
+#define FREE_JOB_TILES(sprite) ((void)0)
+#else
+#define FREE_JOB_TILES(sprite) sprite_block_free((sprite)->tileJob->dst)
+#endif
+
 /* Sets the text layer up and starts the script of the battle. */
 void battle_setup_start_script(struct TaskNode *task)
 {
     if (!(u8)is_unpacking())
     {
-        sprite_block_free(gWorld->screen.sprite->tileJob->dst);
+        FREE_JOB_TILES(gWorld->screen.sprite);
         task_resume(&gWorld->cur->task);
         gWorld->tileWindow->tileHeaps[0] =
             battle_script_create_text(gWorld->cur, 0, (uptr)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
@@ -1111,7 +1118,7 @@ void battle_setup_swap_sprite(struct TaskNode *task)
     {
         struct Sprite *node = gWorld->screen.sprite;
 
-        sprite_block_free(node->tileJob->dst);
+        FREE_JOB_TILES(node);
         node = sprite_new(0, SPRITE_WEIGHT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screen.sprite = node;

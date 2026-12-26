@@ -27,6 +27,9 @@ struct SpriteNode
     s16 turn; /* for the movement routine's own use: outward speed or random factor */
     u8 filler1A;
     struct SpriteNodeFlags flags;
+#ifdef PORT
+    u32 filler20[2]; /* a number popup must fit in, too */
+#endif
 };
 
 /* An entry of the world's draw list (World.nodeUsed; draw_node_take takes it from World.nodeFree):

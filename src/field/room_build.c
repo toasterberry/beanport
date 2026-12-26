@@ -219,15 +219,23 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
 
     if (kind >= DROP_MUSHROOM && kind <= DROP_GREEN_PEPPER)
     {
+#ifdef PORT
+        name = *gItemTable[id].names[gSys.lang];
+#else
         /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
         offset = id * sizeof(struct ItemEntry);
         names = (uptr)gItemTable;
         names += 12;
         name = *(*(u8 ****)(offset + names))[gSys.lang];
+#endif
     }
     else if ((s32)kind >= DROP_BEAN)
     {
+#ifdef PORT
+        name = *gBeanTable[id].names[gSys.lang];
+#else
         name = *(&gBeanTable->names)[id * 3][gSys.lang];
+#endif
     }
 
     if (name != NULL)

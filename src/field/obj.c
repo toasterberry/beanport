@@ -784,7 +784,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
 
         if (x >= -16 && x <= SCREEN_WIDTH + 16 && y >= -16 && y <= SCREEN_HEIGHT + 16)
         {
-            if (obj->linkIndex >= 0)
+            if (obj->linkIndex >= 0 && EXISTS(list[obj->linkIndex]))
                 below = list[obj->linkIndex]->sprite;
             else
                 below = NULL;
@@ -1008,7 +1008,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     {
         struct FieldObj *other = *list;
 
-        if (obj->index != other->index && (buried == 0 || other->stopsBuried) && other->active &&
+        if (EXISTS(other) && obj->index != other->index && (buried == 0 || other->stopsBuried) && other->active &&
             (!other->disabled || other->index == obj->prev.standingOn) &&
             other->prev.standingOn != obj->index)
         {

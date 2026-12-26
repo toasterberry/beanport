@@ -279,7 +279,7 @@ void sprites_draw(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.hidden &&
+                            if (EXISTS(earlier->tileJob) && earlier->tileJob->state == UNPACK_DONE && !earlier->flags.hidden &&
                                 earlier->banks.bank == obj->banks.bank && earlier->tilesId == obj->tilesId &&
                                 earlier->animSetId == obj->animSetId && earlier->cell == obj->cell)
                             {

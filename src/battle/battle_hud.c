@@ -383,7 +383,8 @@ void command_ring_close(struct CommandRing *ring)
             slot = gWorld->commandBlocks[i];
             if (slot != NULL)
             {
-                BLOCK_FLIGHT(slot)->fn = NULL;
+                if (EXISTS(BLOCK_FLIGHT(slot)))
+                    BLOCK_FLIGHT(slot)->fn = NULL;
                 actor_release(slot);
                 gWorld->commandBlocks[i] = NULL;
             }
@@ -1675,6 +1676,9 @@ void list_window_draw_sprites(struct ListWindow *list)
     }
 }
 
+#define HINT_PANEL_Y \
+    (EXISTS(gWorld->hintWindow) ? gWorld->hintWindow->windowLine->scroll : REG_BUF_BG2VOFS)
+
 /* The window of the text and the one of its frame lie side by side: WIN0V and WIN1V in one write, the bottom
  * edge in the low byte, the top edge in the high byte. */
 #define HINT_WINDOW_SET_EDGES(line)                                                   \
@@ -1720,7 +1724,7 @@ void hint_window_slide_out(struct RasterNode *line)
         line->handler = hint_window_slid_out;
     }
 
-    panelY = gWorld->hintWindow->windowLine->scroll;
+    panelY = HINT_PANEL_Y;
     REG_BG2VOFS = panelY - ((h = line->slide) + 6);
     REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
     HINT_WINDOW_SET_EDGES(line);
@@ -1785,7 +1789,7 @@ void hint_window_slide_in(struct RasterNode *line)
     }
     else
     {
-        bgBase = gWorld->hintWindow->windowLine->scroll;
+        bgBase = HINT_PANEL_Y;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
         HINT_WINDOW_SET_EDGES(line);
@@ -2676,7 +2680,7 @@ void hint_window_set_registers(struct RasterNode *line)
 {
     s32 scroll;
 
-    if (gWorld->hintWindow->scroll < 64)
+    if (!EXISTS(gWorld->hintWindow) || gWorld->hintWindow->scroll < 64)
         scroll = 8;
     else
         scroll = gWorld->hintWindow->scroll / 256;

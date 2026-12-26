@@ -1366,7 +1366,7 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
 
     button = bro->u.bro.button;
     actions = button->actionLists[list][button->actionSet];
-    if (actions[0] == -1)
+    if (!EXISTS(actions) || actions[0] == -1)
         return;
 
     prevAction = button->action;

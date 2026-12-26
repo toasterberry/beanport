@@ -241,6 +241,9 @@ u8 field_map_aim_camera(struct FieldMap *map, s16 x, s16 y)
     u8 edges = 0;
     u32 layer = MAP_MAIN;
 
+    if (!EXISTS(map))
+        return 0;
+
     if (cameraX <= 0)
     {
         cameraX = 0;

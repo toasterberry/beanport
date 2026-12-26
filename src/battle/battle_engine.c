@@ -1837,6 +1837,16 @@ void number_popup_wait_right(struct TaskNode *task)
     }
 }
 
+/* A sprite that was not drawn yet has no nodes */
+#define HIDE_ROW(out)          \
+    {                          \
+        *(out)++ = 0;          \
+        *(out)++ = OAM_HIDDEN; \
+        *(out)++ = 0;          \
+        *(out)++ = 0;          \
+        *(out)++ = 0;          \
+    }
+
 /* Writes a list of OAM nodes to BattleWork.oamRows, five halfwords each with the position from the middle
  * of the screen, as sprites with affine slot `layer`. The nodes count as drawn then. */
 void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
@@ -1850,6 +1860,12 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     layerBits = layer << 9;
     while (--count != -1)
     {
+        if (!EXISTS(row))
+        {
+            HIDE_ROW(out);
+            continue;
+        }
+
         yAttr = row->attr0;
         *out++ = (u8)row->attr0 - 80;
         *out++ = OAM_WITHOUT_Y(yAttr) | OAM_AFFINE_ON;
@@ -1871,6 +1887,12 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
     dst = (u16 *)gWorkBuf->oamRows;
     while (--count != -1)
     {
+        if (!EXISTS(row))
+        {
+            HIDE_ROW(dst);
+            continue;
+        }
+
         attr = row->attr0;
         *dst++ = (u8)attr - 80;
         *dst++ = OAM_WITHOUT_Y(attr);

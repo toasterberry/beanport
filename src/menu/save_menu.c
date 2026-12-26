@@ -1094,8 +1094,12 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
 
 /* The question about the chosen row. The address is added up by hand: texts[...] has the operands the
  * other way round. */
+#ifdef PORT
+#define QUESTION_TEXT(view, texts) ((texts)[((view)->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS])
+#else
 #define QUESTION_TEXT(view, texts) \
     *(u8 **)((uptr)(texts) + ((((view)->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2))
+#endif
 
 /* prints a row of the menu and adds its line breaks to lines (p is not used) */
 #define BOX_PRINT_ROW(view, n, y, texts, lines)                                                          \

@@ -546,7 +546,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->moveDestX = left;
         enemy->moveDestY = 0;
         enemy->speedX = enemy->moveDestX - enemy->moveStartX;
-        enemy->speedX /= DIV(step, speed);
+        enemy->speedX = QUOTIENT(enemy->speedX, DIV(step, speed));
         enemy->speedY = 0;
         break;
 
@@ -555,14 +555,14 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->moveDestY = up;
         enemy->speedX = 0;
         enemy->speedY = enemy->moveDestY - enemy->moveStartY;
-        enemy->speedY /= DIV(step, speed);
+        enemy->speedY = QUOTIENT(enemy->speedY, DIV(step, speed));
         break;
 
     case GO_RIGHT:
         enemy->moveDestX = right;
         enemy->moveDestY = 0;
         enemy->speedX = enemy->moveDestX - enemy->moveStartX;
-        enemy->speedX /= DIV(step, speed);
+        enemy->speedX = QUOTIENT(enemy->speedX, DIV(step, speed));
         enemy->speedY = 0;
         break;
 
@@ -571,7 +571,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->moveDestY = down;
         enemy->speedX = 0;
         enemy->speedY = enemy->moveDestY - enemy->moveStartY;
-        enemy->speedY /= DIV(step, speed);
+        enemy->speedY = QUOTIENT(enemy->speedY, DIV(step, speed));
         break;
     }
 
@@ -648,9 +648,9 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
     }
 
     enemy->speedX = enemy->moveDestX - enemy->posX;
-    enemy->speedX /= DIV(reach, speed);
+    enemy->speedX = QUOTIENT(enemy->speedX, DIV(reach, speed));
     enemy->speedY = enemy->moveDestY - enemy->posY;
-    enemy->speedY /= DIV(reach, speed);
+    enemy->speedY = QUOTIENT(enemy->speedY, DIV(reach, speed));
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     enemy->moveTime = DIV(reach, speed);
 

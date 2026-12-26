@@ -467,7 +467,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
         bottom += bro->zOffset;
 
     /* how far below him the object is that he would land on */
-    nearestBelow = bro->linkIndex != -1 ? OBJ_Z(bro) - OBJ_Z(list[bro->linkIndex]) : 0;
+    nearestBelow = bro->linkIndex != -1 && EXISTS(list[bro->linkIndex]) ? OBJ_Z(bro) - OBJ_Z(list[bro->linkIndex]) : 0;
     {
         s32 remaining = bro->stoppedByObjs ? count : 2;
         struct FieldObj *other;

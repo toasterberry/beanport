@@ -9,6 +9,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
 #include "struct/items.h"
+#include "struct/lang_text.h"
 #include "struct/party.h"
 #include "struct/script.h"
 #include "struct/sys.h"
@@ -136,9 +137,9 @@ u8 *hint_text_next(void)
             text = gHintControlsOneBlock[gSys.lang];
 
         if (gWorld->active->id == ~1)
-            text = ((void **)text)[gWorld->hintMode + 8];
+            text = ROM_TEXT((void **)text, gWorld->hintMode + 8);
         else
-            text = ((void **)text)[gWorld->hintMode];
+            text = ROM_TEXT((void **)text, gWorld->hintMode);
     }
 
     return text;

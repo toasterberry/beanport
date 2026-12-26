@@ -229,7 +229,7 @@ void battle_frame(void)
         gWorld->status.confirm = confirm;
         gWorld->status.cancel = (gSys.keys[1].pressed >> 1) & 1; /* B */
 
-        if (gWorld->active->id == PART_ID_LUIGI)
+        if (EXISTS(gWorld->active) && gWorld->active->id == PART_ID_LUIGI)
         {
             u32 marioConfirm = gWorld->status.confirm;
 

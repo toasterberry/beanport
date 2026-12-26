@@ -45,6 +45,13 @@ typedef enum
 #define EXISTS(object) 1
 #endif
 
+/* For divisors that can be 0, by which the GBA's division gives 0 */
+#ifdef PORT
+#define QUOTIENT(num, den) ((den) != 0 ? (num) / (den) : 0)
+#else
+#define QUOTIENT(num, den) ((num) / (den))
+#endif
+
 /* The tests of the lowest bit, and of bit n */
 static inline bool is_even(u32 number)
 {
