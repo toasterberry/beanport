@@ -89,7 +89,7 @@ extern u8 glyph_routines_end[];
 /* The room text_printer_init needs for its copy of them */
 #define GLYPH_ROUTINES_SIZE ((uptr)glyph_routines_end - (uptr)glyph_routines)
 #else
-#define GLYPH_ROUTINES_SIZE 4 /* no copy is needed */
+#define GLYPH_ROUTINES_SIZE 32 /* no copy is needed, but some clear it with CpuFastFill */
 #endif
 
 #endif /* GUARD_STRUCT_TEXT_PRINTER_H */

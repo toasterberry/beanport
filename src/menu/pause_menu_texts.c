@@ -30,6 +30,15 @@ static inline s32 status_row_shift(u8 set)
     return set * 6 - 6;
 }
 
+/* The name (0) or the description (1) of what the chosen bro wears there */
+#define WORN_GEAR(menu, place) gParty->bros[(menu)->gearBro].gear[place]
+#ifdef PORT
+#define WORN_TEXT(table, menu, place, text) \
+    (IS_GEAR(WORN_GEAR(menu, place)) ? (table)[WORN_GEAR(menu, place)].names[gSysLang][text] : NULL)
+#else
+#define WORN_TEXT(table, menu, place, text) (table)[WORN_GEAR(menu, place)].names[gSysLang][text]
+#endif
+
 /* The texts of a page are drawn in two frames. */
 #define REDRAW_NEXT_STEP(menu)                              \
     if ((menu)->redrawStep == 0 || (menu)->redrawStep == 2) \
@@ -265,14 +274,14 @@ void pause_texts_redraw(struct PauseMenu *menu)
                               gBadgeTable[gParty->bros[menu->gearBro].gear[WORN_BADGE]].stat2,
                               gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]].stat };
             u8 *names[3] = {
-                gPantsTable[gParty->bros[menu->gearBro].gear[WORN_PANTS]].names[gSysLang][0],
-                gBadgeTable[gParty->bros[menu->gearBro].gear[WORN_BADGE]].names[gSysLang][0],
-                gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]].names[gSysLang][0]
+                WORN_TEXT(gPantsTable, menu, WORN_PANTS, 0),
+                WORN_TEXT(gBadgeTable, menu, WORN_BADGE, 0),
+                WORN_TEXT(gAccessoryTable, menu, WORN_ACCESSORY, 0)
             };
             u8 *descs[3] = {
-                gPantsTable[gParty->bros[menu->gearBro].gear[WORN_PANTS]].names[gSysLang][1],
-                gBadgeTable[gParty->bros[menu->gearBro].gear[WORN_BADGE]].names[gSysLang][1],
-                gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]].names[gSysLang][1]
+                WORN_TEXT(gPantsTable, menu, WORN_PANTS, 1),
+                WORN_TEXT(gBadgeTable, menu, WORN_BADGE, 1),
+                WORN_TEXT(gAccessoryTable, menu, WORN_ACCESSORY, 1)
             };
             u8 *lists[3];
 

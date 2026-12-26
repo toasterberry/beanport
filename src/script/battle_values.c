@@ -670,6 +670,9 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
+    if (!EXISTS(part))
+        return;
+
     part->homeX = actor->posX = PIXELS(x);
     part->homeY = actor->posY = PIXELS(y);
     part->homeZ = actor->posZ = PIXELS(z);
