@@ -75,8 +75,8 @@ def target(name):
     sdl = os.environ.get("SDL", "").replace("\\", "/")
     return "build/port", {
         "cc": "gcc", "nm": "nm", "objdump": "objdump", "tables": "8 little", "machine": "", "cflags": f"{CFLAGS} -mno-ms-bitfields",
-        "link": "g++ -Wl,--image-base=0x40000000,--disable-dynamicbase,--disable-high-entropy-va", "dol": "",
-    }, f"-I{sdl}/include", f"-L{sdl}/lib -lSDL3" if sdl else "", "mlss.exe"
+        "link": "g++ -static -mwindows -Wl,--image-base=0x40000000,--disable-dynamicbase,--disable-high-entropy-va", "dol": "",
+    }, f"-I{sdl}/include", f"-L{sdl}/lib -l:libSDL3.dll.a" if sdl else "", "mlss.exe"
 
 
 def main():

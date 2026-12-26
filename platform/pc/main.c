@@ -1,6 +1,8 @@
 /* The PC version: a window, the keyboard or a gamepad, sound, and the save file next to the ROM.
  *
- *   mlss ROM [--save FILE] [--export FILE] [--set NAME=VALUE]... [--play INPUTS OUT [--window WIDTHxHEIGHT]]
+ *   mlss [ROM] [--save FILE] [--export FILE] [--set NAME=VALUE]... [--play INPUTS OUT [--window WIDTHxHEIGHT]]
+ *
+ * Without ROM it looks for one next to the program.
  *
  * Save files are .sav or .srm, as emulators have them. Without --save it is the .sav next to the ROM; if there is
  * none, the game starts with the .srm there, which stays as it is. --export only copies the save into another file.
@@ -56,19 +58,50 @@ static void fail(const char *text)
  * Files
  * ========================================================================== */
 
-static const u8 *load_rom(const char *path)
+static bool read_rom(const char *path, u8 *rom)
 {
     FILE *file = fopen(path, "rb");
+    bool isRight = file != NULL && fread(rom, 1, ROM_SIZE, file) == ROM_SIZE && checksum(rom, ROM_SIZE) == ROM_CHECKSUM;
+
+    if (file != NULL)
+        fclose(file);
+    return isRight;
+}
+
+/* path: empty, or the place of the ROM; then it is that of the one that was found */
+static const u8 *load_rom(char *path, size_t size)
+{
+    const char *folder = SDL_GetBasePath();
     u8 *rom = VirtualAlloc((void *)(uintptr_t)ROM_ADDRESS, ROM_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     DWORD before;
 
-    if (file == NULL)
-        fail("The ROM can't be opened.");
     if (rom == NULL)
         fail("The memory for the ROM is not free. Please start the game again.");
-    if (fread(rom, 1, ROM_SIZE, file) != ROM_SIZE || checksum(rom, ROM_SIZE) != ROM_CHECKSUM)
-        fail("This is not the ROM this game needs: Mario & Luigi - Superstar Saga (Europe).");
-    fclose(file);
+    if (path[0] != 0)
+    {
+        if (!read_rom(path, rom))
+            fail("This is not the ROM this game needs: Mario & Luigi - Superstar Saga (Europe).");
+    }
+    else
+    {
+        WIN32_FIND_DATAA found;
+        bool isRight = false;
+        HANDLE search;
+
+        snprintf(path, size, "%s*.gba", folder);
+        search = FindFirstFileA(path, &found);
+        if (search != INVALID_HANDLE_VALUE)
+        {
+            do
+            {
+                snprintf(path, size, "%s%s", folder, found.cFileName);
+                isRight = read_rom(path, rom);
+            } while (!isRight && FindNextFileA(search, &found));
+            FindClose(search);
+        }
+        if (!isRight)
+            fail("Please put your ROM of Mario & Luigi - Superstar Saga (Europe), a .gba file, next to this program.");
+    }
     VirtualProtect(rom, ROM_SIZE, PAGE_READONLY, &before);
     return rom;
 }
@@ -275,6 +308,14 @@ static LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
             found++;
         }
     fprintf(stderr, "\n");
+    if (sOutDir == NULL)
+    {
+        char text[160];
+
+        snprintf(text, sizeof(text), "The game has crashed (%08lX at %llx, frame %u). What you have saved is still there.",
+                 record->ExceptionCode, info->ContextRecord->Rip, gFrame);
+        MessageBoxA(NULL, text, "Superstar Saga", MB_ICONERROR);
+    }
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -328,7 +369,7 @@ void host_use_setting(enum Setting setting)
 int main(int argc, char **argv)
 {
     struct RomLoadStats stats = {0};
-    const char *romPath = NULL;
+    static char romPath[1024];
     const char *savePath = NULL;
     const char *exportPath = NULL;
     char otherPath[sizeof(sSavePath)] = "";
@@ -372,15 +413,12 @@ int main(int argc, char **argv)
         }
         else
         {
-            romPath = argv[i];
+            snprintf(romPath, sizeof(romPath), "%s", argv[i]);
         }
     }
 
-    if (romPath == NULL)
-        fail("Give the path of the ROM.");
-
     use_settings();
-    rom = load_rom(romPath);
+    rom = load_rom(romPath, sizeof(romPath));
     if (savePath != NULL)
     {
         snprintf(sSavePath, sizeof(sSavePath), "%s", savePath);

@@ -1,103 +1,83 @@
-# Mario & Luigi: Superstar Saga (GBA) – decompilation
+<!-- The sticker goes here: ![](...) -->
 
-A matching decompilation of *Mario & Luigi: Superstar Saga* for the Game Boy Advance, European
-release (`A88P`, English/French/German/Spanish/Italian). The C code here compiles, with the
-same compiler the game was built with (agbcc, from Nintendo's GBA SDK), to a ROM that is
-byte-for-byte identical to the original.
+# Superstar Saga, for PC and Wii
 
-![Code](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-code.svg) ![Functions](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-functions.svg) ![Complete units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-complete.svg)
+*Mario & Luigi: Superstar Saga* (Game Boy Advance, 2003) as a program of its own: no emulator, and room on
+the screen for both brothers. The PC version is playable. The Wii version plays the whole game too, but so far
+only in an emulator, which rather misses the point.
 
-![Progress: the share of the code that matches the original, and a map of all source files](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/progress.svg)
+There is **no game in here**: no ROM, graphics, music or text. You bring your own copy, and the port reads
+everything from it.
 
-![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
+## Playing
 
-The code is complete: all of it is C, or assembly where the original was assembly. The work now is to make it read
-the way its developers would have written it. What still comes from the ROM is data. CI rebuilds the ROM and redraws
-the pictures after every push; every block of the map is one source file, its area the size of its code.
+You need the European ROM, `Mario & Luigi - Superstar Saga (Europe) (En,Fr,De,Es,It)`, SHA-1
+`fa2314c2fbe0db1ab17175f8be7cceb0ab084efc`. No other version works, however nicely you ask.
 
-The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
-at the end of the ROM (08F50000 to 08FDF73C) and has its own start code, heap, sound driver and link library. It is
-started like a cartridge of its own and is also what the console sends to others over the link cable. The build
-links it first and puts it into the ROM of the main game.
+Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no download yet, so
+[build it](#building) first.
 
-This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
-its code. The original assembly that the C is compared against is generated from your own copy
-of the game when you configure the build.
+| Game Boy | Keyboard | Gamepad |
+|---|---|---|
+| D-pad | arrow keys | D-pad or left stick |
+| A, B | X, Z | right, bottom face button |
+| L, R | A, S | shoulders or triggers |
+| Start, Select | Enter, Backspace | Start, Back |
+| *hold to skip a cutscene* | Tab | left face button |
 
-| ROM | SHA-1 |
-|---|---|
-| `baserom.gba` (Mario & Luigi - Superstar Saga (Europe) (En,Fr,De,Es,It)) | `fa2314c2fbe0db1ab17175f8be7cceb0ab084efc` |
+F11 is full screen. Your save lies next to the ROM as a `.sav`. If there is only a `.srm` from an emulator, the
+game carries on from that and leaves the file alone.
+
+## What's new
+
+- **Widescreen:** rooms, battles and the mine cart fill the whole window. The game itself doesn't notice, so
+  enemies, cameras and jumps behave as they always did.
+- **Text at your speed**, and cutscenes you have seen before can be skipped.
+- **Better sound**, mixed at full quality from the game's own samples. Or the original's, crunch included.
+- **Less delay** between button and picture than on the Game Boy, so a missed jump is now officially your fault.
+- **The colours the game kept for TVs**, or those for the Game Boy, or how they looked on its screen. With
+  scanlines if you miss those.
+- **Autosave**, for people who trust themselves less than Luigi does.
+- **What was left on the cartridge:** an older mine cart game that nothing started, the debug menu and a sound test.
+- *Mario Bros.* is here as well, for one player.
+
+It is all in the game's options menu (L and R turn the pages). Keys and the finer things are in `mlss.ini`,
+which appears next to the program. Nearly everything can be set back to how it was in 2003.
 
 ## Building
 
-Linux (x86-64) with a C compiler, `make`, `curl`, `git`, `xz`, `unzip` and Python 3.
+**For PC**, on Windows, in an [MSYS2](https://www.msys2.org) UCRT64 shell, with SDL3's development files for
+MinGW from [its releases](https://github.com/libsdl-org/SDL/releases):
 
 ```sh
-tools/setup.sh                 # agbcc, binutils, ninja, objdiff, capstone into tools/ (a few minutes, once)
-cp /path/to/your/rom.gba baserom.gba
-python3 configure.py           # the first time also disassembles the ROM into asm/ (up to a minute)
-tools/bin/ninja                # builds mlss.gba and checks it: "mlss.gba: OK (fa2314c2…)"
+sh tools/setup_windows.sh                                  # once, a few minutes
+export SDL=/path/to/SDL3/x86_64-w64-mingw32
+python3 tools/port/configure.py
+ninja -f build/port/build.ninja                            # build/port/mlss.exe
+cp $SDL/bin/SDL3.dll build/port/
 ```
 
-Other targets: `tools/bin/ninja expected` links the original assembly alone (also has to be
-OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
-`tools/progress.py` summarises it.
+**For the Wii**, the same with devkitPPC and libogc from devkitPro:
 
-## How it is put together
+```sh
+export DEVKITPRO=/path/to/devkitPro
+python3 tools/port/configure.py wii
+ninja -f build/wii/build.ninja                             # build/wii/mlss.dol
+```
 
-| Path | Contents |
-|---|---|
-| `src/battle/` | The battles: their task and turns, the HUD, damage and statuses, backgrounds, results and level ups |
-| `src/battle/bros/` | What the bros do in a battle: dodging, solo attacks, bros attacks, items, running away |
-| `src/battle/enemies/` | The attacks of the enemies and bosses, one file for each or for a few related ones |
-| `src/field/` | The field: rooms, maps, objects, blocks, the camera |
-| `src/field/bros/` | Mario and Luigi on the map: walking, jumping, their hands and hammers, the moves they make together |
-| `src/field/enemies/` | The enemies that walk about on the map |
-| `src/effect/` | Effects made of points and models: stars, dust, flames, flashes |
-| `src/gfx/` | Sprites, the canvas, palettes, screen wipes, tiles, 3D models |
-| `src/menu/` | Title screen, file select, pause menu, shops, options, save menu, credits, debug menu |
-| `src/text/` | Text boxes and layers, emotes, the text printer |
-| `src/script/` | The script interpreters of field, battle and menu, and their commands |
-| `src/minigame/` | The mine cart game (and an older version nothing starts), Barrel, Border Jump, Chuckola Bounce, The Star 'Stache Smash |
-| `src/system/` | Start, main loop, interrupts, hardware, heap, tasks, link cable, saving, sound as the game uses it |
-| `src/math/` | Fixed point, vectors and matrices, splines, random numbers |
-| `src/sound/` | The sound driver |
-| `src/agb/`, `src/libc/`, `src/libgcc/` | Libraries: BIOS calls, newlib, the compiler's helpers |
-| `src/mario_bros/` | The second program: the classic game, the battle for up to four players, the link cable, Nintendo's sound driver (`m4a.c`) and multiboot library |
-| `include/` | One header per source file at the same path; `include/struct/` has the structs that many of them share, `include/gba/` the hardware. |
-| `config/units.txt` | The source files in ROM order with their address ranges. Everything between them is data (graphics, text, tables, music) and comes from `baserom.gba`. |
-| `config/symbols.txt` | Names of functions, data and RAM variables with their addresses. |
-| `config/mario_bros/` | The same two files for *Mario Bros.*, whose variables lie at the same addresses in RAM. |
-| `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` when `config/` changed. |
-| `asm/UNIT/FUNC.s` | The original assembly of every function: what the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
-| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, the disassembler that generates `asm/`. |
+The ROM goes to `sd:/apps/mlss/mlss.gba`.
 
-The original names of files, functions and variables are not known. The code lies in the ROM in the order of the
-original files, but nothing says where one ends; the borders here are drawn where the subject changes. One hint
-helps: many stretches end with their shortest functions, in the reverse order of the code they belong to. Those
-were probably inline functions, which the compiler puts at the end of a file.
+**The original ROM** still comes out of the same code, byte for byte. That is how we know that nothing was
+broken on the way: put your ROM here as `baserom.gba`, then `python3 configure.py && ninja`.
 
-## Contributing
+## Who made this
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the style, and [docs/matching.md](docs/matching.md)
-for the habits of the compiler: change something in `src/`, check it with `tools/asmdiff.py FUNC` (`MATCH`), then
-check that the ROM is still identical.
+The port was written by Claude, Anthropic's AI, with a human who said what it should become and then sensibly
+went to do something else.
 
-The numbers and pictures come from [objdiff](https://github.com/encounter/objdiff): `tools/bin/ninja report`
-writes `build/report.json`, `tools/progress.py` summarises it and `tools/progress_svg.py` draws the pictures (the
-Gitea workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
-`history.json`, the numbers of every run).
+It stands on the [Superstar Saga decompilation](https://github.com/JohnSoellnerDev/mlss-decomp), which turned the
+cartridge back into readable code. Without it there would be nothing here to port. That work in turn thanks
+[pret](https://github.com/pret) for the compiler. [CONTRIBUTING.md](CONTRIBUTING.md) and
+[docs/matching.md](docs/matching.md) come from there too.
 
-## Use of AI
-
-Most of the C code in this repository was written with the help of AI models (Claude, by
-Anthropic), working function by function under a human who coordinates the work and reviews
-what goes in. The rule for what counts as decompiled does not change with that: a function is
-only done when the compiled C is byte-for-byte identical to the original, which the build checks
-for the whole ROM. Names, comments and struct layouts are educated guesses and can be wrong;
-corrections are welcome.
-
-## Thanks
-
-[pret](https://github.com/pret) for agbcc and the conventions this project follows, encounter
-for objdiff.
+The game belongs to Nintendo and AlphaDream. This project belongs to neither of them and has nothing to do with them.
