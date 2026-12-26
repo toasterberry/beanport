@@ -23,6 +23,9 @@
 #include "system/heap.h"
 #include "system/sound.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const u8 gHeapTagBarrelObjs[];
 extern const u8 gHeapTagBarrelWindow[];
@@ -272,6 +275,9 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
 /* One frame of the game. */
 void barrel_game_step(struct BarrelGame *game)
 {
+#ifdef PORT
+    view_show_scene(1 << 1, 0);
+#endif
     rand_between(0, 2);
 
     switch (game->state)

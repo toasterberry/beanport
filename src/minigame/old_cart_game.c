@@ -30,6 +30,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 struct Sprite;
 
@@ -767,11 +770,21 @@ struct CartObj *old_cart_obj_create(struct OldCartGame *game, const struct CartS
 }
 
 /* Draws a frame: the sprites, the scrolled layers and, in a level with water, the waves below its surface. */
+#ifdef PORT
+static void show_ring(u32 bg, const struct TileRing *ring)
+{
+    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY);
+}
+#endif
+
 void old_cart_draw_task_update(struct Task *task)
 {
     struct OldCartGame *game = (struct OldCartGame *)task->parent;
     u16 *oamCur;
 
+#ifdef PORT
+    view_show_scene(0, 1 << 0 | 1 << 1 | 1 << 2 | 1 << 3);
+#endif
     sprites_step_anims();
     sprites_draw();
     oamCur = gSys.oamCur;
@@ -793,4 +806,9 @@ void old_cart_draw_task_update(struct Task *task)
     REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
                      BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
+#ifdef PORT
+    show_ring(1, &game->tileBufs[MARIO_GROUND]);
+    show_ring(3, &game->tileBufs[LUIGI_GROUND]);
+    show_ring(0, &game->tileBufs[CART_BACK]);
+#endif
 }

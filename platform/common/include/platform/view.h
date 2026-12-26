@@ -34,6 +34,7 @@ struct ViewRange
 struct ViewLayer
 {
     const u16 *metatileNumbers; /* NULL: the layer is empty */
+    const u16 *tiles;           /* in a scene: its map, larger than the one in VRAM, or NULL */
     bool8 isMap;                /* or the background shows something else */
     u8 screenBase;              /* the map in VRAM that the game uses for it */
     s32 stride;
@@ -62,8 +63,13 @@ struct View
     bool8 showsSky; /* the title screen */
     bool8 isHeld;    /* the last picture stays, with the faces in front of it */
     u8 faceCount;
+    u8 textLayers; /* in a scene: bits of the layers that don't go on around the screen, */
+    u8 wideLayers; /* and of those that go on to its sides, and the sprites with them */
     u8 backdrop; /* 0 to VIEW_LIGHT_FULL: how much of the room that was kept is seen behind a menu */
     u8 light;    /* the same for the picture itself while its palettes fade from or to black */
+    s32 lightX; /* a round light on the GBA's screen, done with window 0 */
+    s32 lightY;
+    s32 lightRadius;
     s32 left; /* the place of the GBA's screen in the view */
     s32 top;
     s32 contentLeft; /* the part of the view that shows anything */
@@ -95,6 +101,14 @@ void view_set_size(u32 width, u32 height);
 void view_show_map(const struct FieldMap *map);
 void view_show_battle(const struct BattleMap *map);
 void view_show_title(void);
+
+/* Called in every frame of a minigame or of the credits. Without wide layers the picture goes on softened and
+ * mirrored. */
+void view_show_scene(u32 textLayers, u32 wideLayers);
+
+/* A wide layer from a map of tiles, scrolled to x and y */
+void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y);
+void view_set_light(s32 x, s32 y, s32 radius);
 
 /* Called in every frame in which the star before a battle is shown: the room is gone from memory by then */
 void view_hold(void);

@@ -36,6 +36,9 @@
 #include "system/task.h"
 #include "system/unpack.h"
 #include "text/text_printer.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* A command of the credits' script: at tick `time`, run `cmd` with as many of the arguments as it takes. */
 struct CreditsCue
@@ -338,6 +341,9 @@ void credits_step(struct Credits *credits)
     s32 k;
     u32 rowDone;
 
+#ifdef PORT
+    view_show_scene(1 << 0, 1 << 1 | 1 << 2 | 1 << 3);
+#endif
     if (credits->blend != CREDITS_NO_BLEND)
     {
         u32 frac;

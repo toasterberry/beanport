@@ -59,6 +59,9 @@ static void show_screen_only(struct View *view)
     view->isBattle = FALSE;
     view->isHeld = FALSE;
     view->showsSky = FALSE;
+    view->textLayers = 0;
+    view->wideLayers = 0;
+    view->lightRadius = 0;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
     view->top = ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
     view->contentLeft = view->left;
@@ -146,6 +149,7 @@ void view_show_map(const struct FieldMap *map)
     sMapShown = TRUE;
     view->showsMap = TRUE;
     view->showsSky = FALSE;
+    view->wideLayers = 0;
     view->isBattle = FALSE;
     view->isHeld = FALSE;
     view->left = map->screenX[MAP_MAIN] - startX;
@@ -221,6 +225,7 @@ void view_show_battle(const struct BattleMap *map)
     sMapShown = TRUE;
     view->showsMap = TRUE;
     view->showsSky = FALSE;
+    view->wideLayers = 0;
     view->isBattle = TRUE;
     view->isHeld = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
@@ -270,6 +275,46 @@ void view_show_title(void)
     gView.contentTop = 0;
     gView.contentRight = gViewWidth;
     gView.contentBottom = gViewHeight;
+}
+
+void view_show_scene(u32 textLayers, u32 wideLayers)
+{
+    u32 i;
+
+    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+        return;
+
+    show_screen_only(&gView);
+    sMapShown = TRUE;
+    gView.textLayers = textLayers;
+    gView.wideLayers = wideLayers;
+    for (i = 0; i < VIEW_LAYERS; i++)
+        gView.layers[i].tiles = NULL;
+    if (wideLayers != 0)
+    {
+        gView.contentLeft = 0;
+        gView.contentRight = gViewWidth;
+    }
+}
+
+void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y)
+{
+    struct ViewLayer *layer = &gView.layers[bg];
+
+    layer->tiles = tiles;
+    layer->stride = width;
+    layer->x.size = width * 8;
+    layer->y.size = height * 8;
+    layer->x.wraps = layer->y.wraps = TRUE;
+    layer->originX = x;
+    layer->originY = y;
+}
+
+void view_set_light(s32 x, s32 y, s32 radius)
+{
+    gView.lightX = x;
+    gView.lightY = y;
+    gView.lightRadius = radius;
 }
 
 void view_keep_room(void)
@@ -364,7 +409,7 @@ bool32 view_contains(s32 x, s32 y, s32 width, s32 height)
     s32 right = SCREEN_WIDTH;
     s32 bottom = SCREEN_HEIGHT;
 
-    if (gView.showsMap || gView.showsSky)
+    if (gView.showsMap || gView.showsSky || gView.wideLayers != 0)
     {
         left = -gView.left - SMOOTH_MARGIN;
         top = -gView.top - SMOOTH_MARGIN;
@@ -469,6 +514,6 @@ void view_flip(void)
     sMapShown = FALSE;
     step_backdrop();
     gViewShown = gView;
-    if (gView.showsMap || gView.showsSky)
+    if (gView.showsMap || gView.showsSky || gView.wideLayers != 0)
         sSpritesShown = sSprites[gSys.oamBank ^ gSys.oamSwap];
 }

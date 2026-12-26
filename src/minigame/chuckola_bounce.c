@@ -30,6 +30,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 struct MiniObj;
 struct Timer;
@@ -1561,6 +1564,9 @@ void chuckola_game_destroy(struct ChuckolaGame *game, u32 flags)
 /* One frame of Chuckola Bounce. */
 void chuckola_game_step(struct ChuckolaGame *game)
 {
+#ifdef PORT
+    view_show_scene(1 << 1, 0);
+#endif
     rand_between(0, 2);
 
     switch (game->stage)

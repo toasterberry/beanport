@@ -10,6 +10,9 @@
 #include "system/dma_queue.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const u8 gHeapTagCartLightRows[];
 
@@ -174,6 +177,13 @@ void cart_light_build_rows(struct CartLight *light, struct Vec2 *mario)
             light->rows[i] = 0;
     }
 }
+
+#ifdef PORT
+void cart_light_show(const struct CartLight *light)
+{
+    view_set_light(-light->scroll.x >> 8, -light->scroll.y >> 8, light->radius);
+}
+#endif
 
 /* Lets the light shrink and grow, or keeps its size. */
 void cart_light_allow_change(struct CartLight *light, s32 on)

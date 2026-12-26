@@ -27,4 +27,8 @@ struct Vec2 *cart_light_get_offset(struct CartLight *light);
 void cart_light_move_by_keys(struct CartLight *light);
 void cart_light_destroy(struct CartLight *light, u32 flags);
 
+#ifdef PORT
+void cart_light_show(const struct CartLight *light);
+#endif
+
 #endif /* GUARD_MINIGAME_CART_LIGHT_H */

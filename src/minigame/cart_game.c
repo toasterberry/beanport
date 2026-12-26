@@ -34,6 +34,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 extern const struct TaskDesc gCartGameClass[];
 
@@ -870,6 +873,13 @@ void cart_game_set_stopped(struct CartGame *game, u32 stopped)
     }
 }
 
+#ifdef PORT
+static void show_ring(u32 bg, const struct TileRing *ring)
+{
+    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY);
+}
+#endif
+
 /* Draws a frame: the sprites, the scrolled layers and, in a level with water, the waves below its surface. */
 void cart_draw_task_update(struct Task *task)
 {
@@ -880,6 +890,9 @@ void cart_draw_task_update(struct Task *task)
     u16 phase;
     s32 row;
 
+#ifdef PORT
+    view_show_scene(game->flags & CART_FLAG_BG0 ? 0 : 1 << 0, 1 << 1 | 1 << 2 | 1 << 3 | (game->flags & CART_FLAG_BG0 ? 1 << 0 : 0));
+#endif
     sprites_step_anims();
     sprites_draw();
     oam = gSys.oamCur;
@@ -904,6 +917,15 @@ void cart_draw_task_update(struct Task *task)
     REG_BUF_BG2VOFS = 0;
     REG_BUF_BG3HOFS = (game->bg3OffsetX + game->scroll.pos.x) >> 8;
     REG_BUF_BG3VOFS = (game->bg3OffsetY + game->scroll.pos.y) >> 8;
+
+#ifdef PORT
+    show_ring(1, &game->tileBufs[MARIO_GROUND]);
+    show_ring(3, &game->tileBufs[LUIGI_GROUND]);
+    if (game->flags & CART_FLAG_BG0)
+        show_ring(0, &game->tileBufs[CART_BACK]);
+    if (game->light != NULL)
+        cart_light_show(game->light);
+#endif
 
     waterLine = game->waterLine;
     scrollX = game->scroll.pos.x >> 8;

@@ -31,6 +31,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* The colors of the canvas the rope is drawn on */
 #define ROPE_COLOR_SHADOW 1
@@ -497,6 +500,9 @@ void border_jump_destroy(struct BorderJump *game, u32 flags)
 
 void border_jump_step(struct BorderJump *game)
 {
+#ifdef PORT
+    view_show_scene(1 << 1, 0);
+#endif
     switch (game->phase)
     {
     case BORDER_JUMP_START:

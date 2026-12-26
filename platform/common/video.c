@@ -225,7 +225,30 @@ static void draw_sky(s32 line, u16 *out)
     }
 }
 
-static void draw_text_bg(u32 bg, u32 line, u16 *out)
+/* The pixels of a scene's layer beyond the GBA's screen, from a map larger than the one in VRAM */
+static void draw_tiles(u32 bg, u32 line, u16 *out)
+{
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
+    u32 cnt = IO(IO_BGCNT + bg * 2);
+    s32 startX = layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->originX, 9) - gViewShown.left;
+    s32 y = place_on_layer(line + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->originY, 8),
+                           &layer->y, FALSE);
+    const u16 *tiles = layer->tiles + (y >> 3) * layer->stride;
+    u32 i;
+
+    for (i = 0; i < gViewWidth; i++)
+    {
+        s32 x;
+
+        if (i - gViewShown.left < SCREEN_WIDTH)
+            continue;
+        x = place_on_layer(startX + i, &layer->x, FALSE);
+        out[i] = tile_pixel(cnt, tiles[x >> 3], x & 7, y & 7);
+    }
+}
+
+/* out: the pixels from to to, where 0 is the left edge of the GBA's screen */
+static void draw_text_bg(u32 bg, u32 line, s32 from, s32 to, u16 *out)
 {
     u32 cnt = IO(IO_BGCNT + bg * 2);
     u32 mosaic = IO(IO_MOSAIC);
@@ -235,18 +258,18 @@ static void draw_text_bg(u32 bg, u32 line, u16 *out)
     u32 scrollX = IO(IO_BGHOFS + bg * 4) & 0x1FF;
     u32 y = (line - line % mosaicY + IO(IO_BGVOFS + bg * 4)) & (cnt & 0x8000 ? 0x1FF : 0xFF);
     u32 width = cnt & 0x4000 ? 0x1FF : 0xFF;
-    u32 x;
+    s32 x;
 
     if (y & 0x100)
         map += cnt & 0x4000 ? 0x1000 : 0x800;
     map += (y >> 3 & 31) * 64;
 
-    for (x = 0; x < SCREEN_WIDTH; x++)
+    for (x = from; x < to; x++)
     {
-        u32 px = (x - x % mosaicX + scrollX) & width;
+        u32 px = (x - (u32)(x + MOSAIC_PERIOD) % mosaicX + scrollX) & width;
         u32 entry = VRAM16((map + (px & 0x100 ? 0x800 : 0) + (px >> 3 & 31) * 2) & 0xFFFF);
 
-        out[x] = tile_pixel(cnt, entry, px & 7, y & 7);
+        out[x - from] = tile_pixel(cnt, entry, px & 7, y & 7);
     }
 }
 
@@ -480,6 +503,16 @@ static bool32 within(u32 value, u32 range, u32 limit)
     return start <= stop ? value >= start && value < stop : value >= start || value < stop;
 }
 
+/* Whether window 0 goes on at a place beyond the sides of the GBA's screen, or in its outermost columns, which the
+ * game leaves dark */
+static bool32 in_light(s32 x, s32 line)
+{
+    s32 dx = x - gViewShown.lightX;
+    s32 dy = line - gViewShown.lightY;
+
+    return IO(IO_WINH) != 0 && dx * dx + dy * dy < gViewShown.lightRadius * gViewShown.lightRadius;
+}
+
 /* What a window or an effect does at the edge of the GBA's screen goes on to the edge of the view. */
 static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
 {
@@ -521,7 +554,11 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
 
         if (windows != 0)
         {
-            if (inWindow0 && within(screenX, IO(IO_WINH), SCREEN_WIDTH))
+            bool32 isLit = within(screenX, IO(IO_WINH), SCREEN_WIDTH);
+
+            if (gViewShown.lightRadius != 0 && (screenX == 0 || screenX == SCREEN_WIDTH - 1) && gViewWidth != SCREEN_WIDTH)
+                isLit = in_light(x - gViewShown.left, line);
+            if (inWindow0 && isLit)
                 mask = IO(IO_WININ);
             else if (inWindow1 && within(screenX, IO(IO_WINH + 2), SCREEN_WIDTH))
                 mask = IO(IO_WININ) >> 8;
@@ -881,7 +918,7 @@ static void draw_sprites(u32 row, u32 dispcnt)
     const struct ViewSprite *places = NULL;
     u32 i;
 
-    bool32 hasPlaces = gViewShown.showsMap || gViewShown.showsSky;
+    bool32 hasPlaces = gViewShown.showsMap || gViewShown.showsSky || gViewShown.wideLayers != 0;
 
     if (hasPlaces)
         places = view_shown_sprites(&first, &count);
@@ -913,6 +950,30 @@ static bool32 is_map_layer(u32 bg)
     const struct ViewLayer *layer = &gViewShown.layers[bg];
 
     return gViewShown.showsMap && layer->isMap && (IO(IO_BGCNT + bg * 2) >> 8 & 31) == layer->screenBase;
+}
+
+static u16 sScene[SCREEN_HEIGHT * VIEW_WIDTH_MAX]; /* without its sprites and text */
+
+/* A minigame, the credits, the logos and so on */
+static bool32 is_scene(void)
+{
+    const struct View *view = &gViewShown;
+
+    return !view->showsMap && !view->showsSky && view->backdrop == 0 &&
+           (gViewWidth != SCREEN_WIDTH || gViewHeight != SCREEN_HEIGHT);
+}
+
+static void clear_sprites(void)
+{
+    u32 i;
+
+    for (i = 0; i < gViewWidth; i++)
+    {
+        sObjLine[i].colour = CLEAR;
+        sObjLine[i].priority = 4;
+        sObjLine[i].blends = 0;
+        sObjLine[i].window = 0;
+    }
 }
 
 static void draw_row(u32 row, u16 *pixels)
@@ -974,12 +1035,20 @@ static void draw_row(u32 row, u16 *pixels)
                 continue;
             }
 
+            if (view->wideLayers >> bg & 1 && (mode == 0 || (mode == 1 && bg < 2)))
+            {
+                draw_text_bg(bg, line, -view->left, gViewWidth - view->left, sBgLine[bg]);
+                if (view->layers[bg].tiles != NULL)
+                    draw_tiles(bg, line, sBgLine[bg]);
+                continue;
+            }
+
             clear_pixels(sBgLine[bg], 0, view->left, CLEAR);
             clear_pixels(sBgLine[bg], view->left + SCREEN_WIDTH, gViewWidth, CLEAR);
             if (line < 0 || line >= SCREEN_HEIGHT)
                 clear_pixels(sBgLine[bg], view->left, view->left + SCREEN_WIDTH, CLEAR);
             else if (mode == 0 || (mode == 1 && bg < 2))
-                draw_text_bg(bg, line, sBgLine[bg] + view->left);
+                draw_text_bg(bg, line, 0, SCREEN_WIDTH, sBgLine[bg] + view->left);
             else
                 draw_affine_bg(bg, mode, line, 0, 0, SCREEN_WIDTH, sBgLine[bg] + view->left);
         }
@@ -987,13 +1056,9 @@ static void draw_row(u32 row, u16 *pixels)
         if (view->isBattle && mode == 0 && line >= 0 && line < SCREEN_HEIGHT)
             move_windows_out(shown, line, view->left);
 
-        for (i = 0; i < gViewWidth; i++)
-        {
-            sObjLine[i].colour = CLEAR;
-            sObjLine[i].priority = 4;
-            sObjLine[i].blends = 0;
-            sObjLine[i].window = 0;
-        }
+        clear_sprites();
+        if (is_scene())
+            compose(row, shown & ~view->textLayers, sScene + line * gViewWidth, isClear);
         if (dispcnt & 0x1000 && !(view->showsSky && sHidesIcons))
             draw_sprites(row, dispcnt);
         if (view->showsMap)
@@ -1094,6 +1159,76 @@ static bool32 has_plain_edge(const u16 *screen)
     return TRUE;
 }
 
+static bool32 is_plain_row(const u16 *pixels)
+{
+    u32 i;
+
+    for (i = 1; i < gViewWidth; i++)
+        if (pixels[i] != *pixels)
+            return FALSE;
+    return TRUE;
+}
+
+#define SCENE_SOFT_TIMES 3
+
+/* Around a scene its picture goes on mirrored and softened, except to the sides of a wide one. */
+static void surround_scene(u16 *picture)
+{
+    static u16 sSoft[SCREEN_HEIGHT * VIEW_WIDTH_MAX];
+    const struct View *view = &gViewShown;
+    s32 stride = gViewWidth;
+    s32 from = view->contentLeft;
+    s32 width = view->contentRight - from;
+    u16 colours[2];
+    bool32 isPlain[2];
+    s32 row;
+    s32 x;
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+    {
+        const u16 *edge = picture + (view->top + i * (SCREEN_HEIGHT - 1)) * stride;
+
+        isPlain[i] = width == stride && is_plain_row(edge);
+        colours[i] = *edge;
+    }
+
+    for (i = 0; i < SCENE_SOFT_TIMES; i++)
+    {
+        for (row = 0; row < SCREEN_HEIGHT; row++)
+            for (x = 0; x < width; x++)
+                sSoft[row * stride + x] = soften(&sScene[row * stride + from + x], x, width, 1, 16);
+        for (row = 0; row < SCREEN_HEIGHT; row++)
+            for (x = 0; x < width; x++)
+                sScene[row * stride + from + x] = soften(&sSoft[row * stride + x], row, SCREEN_HEIGHT, stride, 16);
+    }
+
+    for (row = 0; row < (s32)gViewHeight; row++)
+    {
+        u16 *pixels = picture + row * stride;
+        s32 y = row - view->top;
+        bool32 isInside = y >= 0 && y < SCREEN_HEIGHT;
+
+        if (!isInside && isPlain[y > 0])
+        {
+            clear_pixels(pixels, 0, stride, colours[y > 0]);
+            continue;
+        }
+
+        y = y < 0 ? -1 - y : y >= SCREEN_HEIGHT ? 2 * SCREEN_HEIGHT - 1 - y : y;
+        for (x = 0; x < stride; x++)
+        {
+            s32 at = x - from;
+
+            if (isInside && at >= 0 && at < width)
+                continue;
+            at = at < 0 ? -1 - at : at >= width ? 2 * width - 1 - at : at;
+            pixels[x] = sScene[y * stride + from + at];
+        }
+        draw_ends(row, pixels);
+    }
+}
+
 /* A screen with a plain edge, such as the logos or the flash before a battle, goes on to the edge of the view. */
 void video_end_picture(u16 *picture)
 {
@@ -1106,8 +1241,14 @@ void video_end_picture(u16 *picture)
         draw_shadow(picture);
     if (view->showsMap && !view->isBattle && !view->isHeld)
         look_at_ends(picture);
-    if (view->backdrop != 0 || view->showsMap || view->showsSky || !has_plain_edge(screen))
+    if (!is_scene())
         return;
+    if (view->wideLayers != 0 || !has_plain_edge(screen))
+    {
+        look_at_ends(picture);
+        surround_scene(picture);
+        return;
+    }
 
     for (y = 0; y < (s32)gViewHeight; y++)
     {

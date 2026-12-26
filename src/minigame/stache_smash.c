@@ -25,6 +25,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "system/task.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* What is said in the game: offsets for LANG_TEXT */
 #define TEXT_STACHE_WELCOME         0x11C824 /* "our most popular machine" */
@@ -1179,6 +1182,9 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
 
 void stache_game_step(struct StacheGame *game)
 {
+#ifdef PORT
+    view_show_scene(1 << 1, 0);
+#endif
     rand_between(0, 2); /* only keeps the random numbers going */
 
     switch (game->stage)
