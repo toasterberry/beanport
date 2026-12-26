@@ -1210,6 +1210,9 @@ void turn_aim_solo_attack(void)
     if (target_pick_by_dpad(hero, SIDE_ENEMY))
     {
         target = first_target();
+        if (!EXISTS(target))
+            return;
+
         gWorld->target = &target->body;
         hero->body.target = &target->body;
         info_line_show_centered(*target->template->names[gSys.lang]);

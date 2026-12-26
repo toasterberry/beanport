@@ -59,7 +59,9 @@ struct PopupNode
     u8 *out; /* 1 while the number shows, then 0; may be NULL */
     s16 vx;  /* speed per frame, 8.8 fixed point */
     s16 vy;
+#ifndef PORT /* not to be larger than a struct SpriteNode */
     u8 filler14[2];
+#endif
     u16 life; /* frames left in the current step */
     s16 kind; /* OBJ palette (POPUP_PAL_*) */
 };

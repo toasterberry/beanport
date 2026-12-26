@@ -334,8 +334,9 @@ void sister_roll_run(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_BLAST, -1);
-        effect_spawn_at(EFFECT_SISTER_BUMP, 0, TO_PIXELS(obj->child->child->baseY),
-                        TO_PIXELS(obj->child->child->baseZ) - 48, obj);
+        if (EXISTS(obj->child) && EXISTS(obj->child->child))
+            effect_spawn_at(EFFECT_SISTER_BUMP, 0, TO_PIXELS(obj->child->child->baseY),
+                            TO_PIXELS(obj->child->child->baseZ) - 48, obj);
         obj->state = sister_roll_toss_hero;
     }
 }
