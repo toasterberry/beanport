@@ -725,6 +725,9 @@ s8 cmd_change_room(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs
 
     if (args->script == -1)
         args->script = 0;
+#ifdef PORT
+    flags = args->flags; /* the call below sets it in one argument and reads it in a later one */
+#endif
     room_change_room(SCRIPT_ROOM(owner), args->room, (u8)((flags = args->flags) & 1), args->dir, args->x,
                      args->y, args->z, 0, args->script, args->music, (u8)((flags >> 1) & 1));
     return 0;
@@ -741,6 +744,9 @@ s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRo
 
     if (args->script == -1)
         args->script = 0;
+#ifdef PORT
+    flags = args->flags; /* the call below sets it in one argument and reads it in a later one */
+#endif
     room_change_room(SCRIPT_ROOM(owner), args->room, (u8)((flags = args->flags) & 1), args->dir, args->x,
                      args->y, args->z, 0, args->script, args->music, (u8)((flags >> 1) & 1));
     return 0;
