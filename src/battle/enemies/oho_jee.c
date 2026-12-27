@@ -53,7 +53,8 @@ enum OhoJeeEffect
             PLAY(obj, OHO_JEE_WALKS);                                                  \
                                                                                        \
             mario = &gWorld->slots[SLOT_MARIO]->body;                                  \
-            if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0) \
+            if (!EXISTS(gWorld->slots[SLOT_LUIGI]->body.part) || !EXISTS(mario->part) ||   \
+                gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)     \
             {                                                                          \
                 obj->u.dx = 1;                                                         \
                 WALK_TO(obj, aloneX, PIXELS(108), obj->baseZ, FIXED(2));               \

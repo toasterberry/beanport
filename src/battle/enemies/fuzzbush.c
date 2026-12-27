@@ -87,11 +87,11 @@ void fuzzbush_throw_release(struct Actor *obj)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
-    if (luigiPart->id >= 0 || mario->part->id >= 0)
+    if (!EXISTS(luigiPart) || !EXISTS(mario->part) || luigiPart->id >= 0 || mario->part->id >= 0)
     {
         struct ActorPart *part = mario->part;
 
-        if (part->id < 0)
+        if (EXISTS(part) && part->id < 0)
         {
             dx = part->homeX + PIXELS(40) - PIXELS(child->u.dx);
             dy = part->homeY - PIXELS(child->dy);
