@@ -810,7 +810,7 @@ void room_step(struct Room *room)
                         if (!obj_move_running(room->back))
                             break;
 #ifdef PORT
-                        /* the original hangs here if his box, which stays behind, is inside a barrel */
+                        /* endless without this if the leader's own place counts as stuck, as on a slope */
                         if (room->back->moveTime > 600)
                         {
                             room->back->posX = room->front->posX;
