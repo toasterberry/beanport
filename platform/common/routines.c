@@ -8,7 +8,7 @@ void iwram_fill(u32 value, void *dst, u32 size)
 {
     u32 *word = dst;
 
-    for (; size != 0; size -= 4)
+    for (size /= 4; size != 0; size--)
         *word++ = value;
 }
 
@@ -17,6 +17,8 @@ void iwram_copy(const void *src, void *dst, u32 size)
 {
     const u32 *from = src;
     u32 *to = dst;
+
+    size &= ~3; /* text boxes ask for half words too */
 
     while (size != 0)
     {
