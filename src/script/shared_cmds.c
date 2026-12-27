@@ -996,6 +996,10 @@ u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread,
     struct Emote *entry;
     s16 slot;
 
+    /* a script may still run while the room closes */
+    if (!EXISTS(table))
+        return 1;
+
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
     {
         if (entry->inUse != 0 && (entry->object == *id || *id == SCRIPT_ANY_OBJECT))
@@ -1017,6 +1021,9 @@ u32 cmd_hide_emote(void *ctx, struct Emotes *table, void *unused, u32 *id)
 {
     struct Emote *entry;
     s16 slot;
+
+    if (!EXISTS(table))
+        return 1;
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
     {

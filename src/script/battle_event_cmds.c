@@ -803,6 +803,10 @@ u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args)
         args[5] = gEmoteDurations[args[1]];
     slot = battle_emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
 
+#ifdef PORT
+    if (slot == NO_EMOTE)
+        return 1;
+#endif
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
