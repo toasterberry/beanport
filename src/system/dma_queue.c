@@ -11,6 +11,11 @@
 /* Copies len bytes, 16 or 32 bits at a time. Returns 0 if the queue is full. */
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
 {
+#ifdef PORT /* 0 would be the most, 0x10000 units */
+    if (len == 0)
+        return 1;
+#endif
+
     if (when == DMA_AT_ONCE)
     {
         if (bits == 32)

@@ -58,6 +58,11 @@ struct CellTable
 #define ANIM_SET_CELLS(set) ((const struct CellTable *)((const u8 *)(set) - READ_U16((set)->cellsOffset)))
 
 /* The data of an animation and of a cell */
+#ifdef PORT
+#define ANIM_SET_HAS(set, id) ((id) < (set)->animCount)
+#else
+#define ANIM_SET_HAS(set, id) 1
+#endif
 #define ANIM_SET_ANIM(set, id) ((u8 *)(set) + READ_U16(*((set)->anims + (id))))
 #define CELL_DATA(table, cell) ((u8 *)(table) + READ_U16(*((table)->cells + (cell))))
 

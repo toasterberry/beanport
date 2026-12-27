@@ -166,7 +166,7 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
     s32 time;
     s32 step;
 
-    if (!EXISTS(set))
+    if (!EXISTS(set) || !ANIM_SET_HAS(set, id))
         return;
 
     table = ANIM_SET_CELLS(set);
