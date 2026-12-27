@@ -925,7 +925,7 @@ s8 cmd_branch_if_entry_jumping(struct ScriptTask *script, struct ScriptThread *t
 /* Script command: the same for the thread's own object. */
 s8 cmd_branch_if_jumping(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
-    u32 jumping = (u32)~obj->jumpFrame >> 31;
+    u32 jumping = EXISTS(obj) ? (u32)~obj->jumpFrame >> 31 : 0;
     u32 expect = *args++;
 
     if (jumping == expect)

@@ -317,14 +317,44 @@ bool field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, 
 
 #ifdef PORT
 /* Some room scripts run commands meant for an object's script; the GBA ignores what they write at address 0 */
-static u8 sets_own_object(u8 command)
+static bool changes_own_object(u8 command, const u32 *args)
 {
     switch (command)
     {
+    case FIELD_CMD_SET_PALETTE_SLOT:
+    case FIELD_CMD_FLIP_OBJECT:
+        return args[0] == ENTRY_OWN;
+
+    case CMD_MOVE_IN_DIRECTION:
+    case CMD_MOVE_TO:
+    case CMD_PLACE_AT:
+    case CMD_PLAY_ANIM:
+    case CMD_SHOW_ANIM:
+    case FIELD_CMD_SET_OBJECT_FLAG:
+    case FIELD_CMD_SET_OBJECT_VALUE:
     case FIELD_CMD_SET_MOVE_STOPS:
     case FIELD_CMD_SET_BOX_SIZE:
+    case FIELD_CMD_USE_UP_BLOCK:
     case FIELD_CMD_SET_PRIORITY:
     case FIELD_CMD_SET_AUTO_PRIORITY:
+    case FIELD_CMD_RESTORE_SPRITE:
+    case FIELD_CMD_SET_STATE:
+    case FIELD_CMD_PLAY_SPRITE_ANIM:
+    case FIELD_CMD_SHOW_SPRITE_ANIM:
+    case FIELD_CMD_PLAY_ANIM_THEN_IDLE:
+    case FIELD_CMD_PLAY_SPRITE_ANIM_THEN_IDLE:
+    case FIELD_CMD_LOAD_SPRITE:
+    case FIELD_CMD_CONTROL_SPRITE:
+    case FIELD_CMD_MOVE_OBJECT:
+    case FIELD_CMD_SWING_TO_POINT:
+    case FIELD_CMD_SWING_TO_ENTRY:
+    case FIELD_CMD_PLACE_AT_POINT:
+    case FIELD_CMD_MOVE_BESIDE_ENTRY:
+    case FIELD_CMD_JUMP:
+    case FIELD_CMD_TURN_OBJECT:
+    case FIELD_CMD_TWEEN_SCALE:
+    case FIELD_CMD_TWEEN_ROTATION:
+    case FIELD_CMD_CONTROL_TWEENS:
     case FIELD_CMD_SET_WANDER_AREA:
     case FIELD_CMD_SET_PATH_POINT:
     case FIELD_CMD_SET_WANDER_LENGTHS:
@@ -334,9 +364,10 @@ static u8 sets_own_object(u8 command)
     case FIELD_CMD_SET_MOVE_POINTS:
     case FIELD_CMD_SET_BEHAVIOUR:
     case FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR:
-        return 1;
+        return true;
+
     default:
-        return 0;
+        return false;
     }
 }
 #endif
@@ -349,7 +380,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     u8 noOffset = 0;
 
 #ifdef PORT
-    if (obj == NULL && sets_own_object(thread->command))
+    if (obj == NULL && changes_own_object(thread->command, args))
         return 1;
 #endif
 

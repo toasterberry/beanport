@@ -124,7 +124,7 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
 
     {
         u8 *lists[3] = { gParty->items, gParty->keyItems, gParty->beans };
-        u8 *end = out + counts[bag];
+        u8 *end = EXISTS(out) ? out + counts[bag] : out;
 
         for (i = 0; i < counts[bag]; i++)
         {

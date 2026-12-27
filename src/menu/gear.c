@@ -85,7 +85,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     s32 i;
 
     memcpy(entryCounts, gGearListSizes, sizeof entryCounts);
-    end = out + entryCounts[kind];
+    end = EXISTS(out) ? out + entryCounts[kind] : out;
 
     for (i = 0; i < entryCounts[kind]; i++)
     {
