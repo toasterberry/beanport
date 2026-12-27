@@ -16,6 +16,7 @@ from tables import MARIO_BROS_PREFIX, renamed  # noqa: E402
 
 INCLUDES = "-Iplatform/common/include -Iinclude -I. -nostdinc -Itools/agbcc/include"
 CFLAGS = ("-std=gnu89 -O2 -g -gdwarf-4 -w -DPORT -fno-strict-aliasing -fwrapv -fno-builtin -fno-delete-null-pointer-checks "
+          "-fno-aggressive-loop-optimizations " # some loops run over a 2D array as if it had one row
           "-fpermissive -Wno-packed-bitfield-compat")
 SKIP = ("src/libc/", "src/libgcc/")
 
