@@ -60,7 +60,8 @@ enum YoBroSound
 };
 
 /* The action (or the sprite) for the bro it attacks. */
-#define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
+#define FOR_BRO(obj, mario, luigi) \
+    (!EXISTS((obj)->target->part) || -(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
 
 #define YOYO_STRING_NODES 5
 
