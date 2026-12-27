@@ -659,8 +659,16 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
+#ifdef PORT
     if (!EXISTS(part))
+    {
+        /* an actor without a part is moved all the same: the GBA loses only the writes to the part */
+        actor->posX = PIXELS(x) + actor->baseX;
+        actor->posY = PIXELS(y) + actor->baseY;
+        actor->posZ = PIXELS(z) + actor->baseZ;
         return;
+    }
+#endif
 
     part->homeX = actor->posX = PIXELS(x) + actor->baseX;
     part->homeY = actor->posY = PIXELS(y) + actor->baseY;
@@ -673,8 +681,16 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
+#ifdef PORT
     if (!EXISTS(part))
+    {
+        /* an actor without a part is moved all the same: the GBA loses only the writes to the part */
+        actor->posX = PIXELS(x);
+        actor->posY = PIXELS(y);
+        actor->posZ = PIXELS(z);
         return;
+    }
+#endif
 
     part->homeX = actor->posX = PIXELS(x);
     part->homeY = actor->posY = PIXELS(y);
