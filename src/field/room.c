@@ -809,6 +809,15 @@ void room_step(struct Room *room)
                         obj_step_move(room->back, room->entries);
                         if (!obj_move_running(room->back))
                             break;
+#ifdef PORT
+                        /* the original hangs here if his box, which stays behind, is inside a barrel */
+                        if (room->back->moveTime > 600)
+                        {
+                            room->back->posX = room->front->posX;
+                            room->back->posY = room->front->posY;
+                            break;
+                        }
+#endif
                     }
 
                     obj_end_move(room->back);
