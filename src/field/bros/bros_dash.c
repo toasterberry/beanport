@@ -370,7 +370,13 @@ void bros_step_dash(struct Room *room)
                         if (room->front->posX == room->front->prev.posX &&
                             room->front->posY == room->front->prev.posY)
                         {
+#ifdef PORT
+                            /* with no object the GBA reads junk before the list, which is no rock */
+                            if (room->front->u.bro.contactIndex >= 0 &&
+                                room->entries[room->front->u.bro.contactIndex]->type == FIELD_OBJ_ROCK)
+#else
                             if (room->entries[room->front->u.bro.contactIndex]->type == FIELD_OBJ_ROCK)
+#endif
                             {
                                 BROS_SET_ACTION(room, BRO_DASH_CRASH);
                             }
