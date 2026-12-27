@@ -446,6 +446,11 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, *args++);
 
+#ifdef PORT
+    if (args[-1] >= SCRIPT_ROOM(script)->entryCount) /* a script names one the room lacks */
+        return 1;
+#endif
+
     switch (*args++)
     {
     case ENTRY_VISIBLE:
