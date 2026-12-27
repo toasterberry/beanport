@@ -1004,6 +1004,13 @@ s8 cmd_start_object_script(struct ScriptTask *script, struct FieldObj *own, stru
     u32 flags = SCRIPT_RUNNING;
     u8 idle;
 
+    if (!EXISTS(obj)) /* nothing to start, but what follows here is the object's */
+    {
+        if (!(args[0] & START_AT_ADDRESS))
+            thread->pc = args[2];
+        return 1;
+    }
+
     if (own != NULL)
         caller = own->index + FIELD_THREAD_OBJECT;
 
