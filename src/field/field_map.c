@@ -374,6 +374,11 @@ void field_map_move_layer(struct FieldMap *map, u8 layer, s16 dx, s16 dy)
 {
     s16 *pos;
 
+#ifdef PORT
+    if (!EXISTS(map)) /* a script may still move a layer while the room has none; the GBA writes nowhere */
+        return;
+#endif
+
     switch (layer)
     {
     case MAP_BG1:
