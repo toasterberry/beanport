@@ -31,6 +31,7 @@
 #include "../host/save_file.h"
 #include "../host/settings.h"
 #include "controls.h"
+#include "divide.h"
 #include "window.h"
 
 #define WAKE_KEYS    0x304 /* L, R and Select */
@@ -417,6 +418,7 @@ int main(int argc, char **argv)
     int i;
 
     SetUnhandledExceptionFilter(report_crash);
+    AddVectoredExceptionHandler(1, divide_fault);
     for (i = 1; i < argc && strcmp(argv[i], "--play") != 0; i++)
         ;
     if (i < argc)
