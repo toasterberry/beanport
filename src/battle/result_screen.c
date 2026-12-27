@@ -171,7 +171,12 @@ void result_draw_rewards(struct TaskNode *owner)
 
         draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
         row++;
+#ifdef PORT
+        (void)vcount; /* there is always time for the next row */
+        if (rowCount <= row)
+#else
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 140)
+#endif
         {
             tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 15 * 32, firstTile * 15,
                                   ((row * 11 + 8) / 8 - firstTile) * 15);

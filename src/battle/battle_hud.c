@@ -1556,11 +1556,13 @@ void list_window_fill(struct ListWindow *list)
             break;
         }
 
+#ifndef PORT /* there is always time for the next row */
         if (vcount_store((u8 *)&line) > 70)
         {
             list->row = row;
             break;
         }
+#endif
     }
 
     list_window_draw_sprites(list);
