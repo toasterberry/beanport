@@ -39,14 +39,15 @@
         PLAY_SPRITE_ONCE(bro, action, picture); \
     }
 
-#define BRO_ANSWER(bro, action, luigiPicture)                                         \
-    if (((bro)->part->status & STATUS_NO_TURN) == 0 && (bro)->mode.side == SIDE_HERO) \
-    {                                                                                 \
-        s32 picture = luigiPicture;                                                   \
-                                                                                      \
-        if ((bro) == mario)                                                           \
-            picture -= LUIGI_PICTURES;                                                \
-        PLAY_SPRITE_ONCE(bro, action, picture);                                       \
+#define BRO_ANSWER(bro, action, luigiPicture)                                        \
+    if (EXISTS((bro)->part) && ((bro)->part->status & STATUS_NO_TURN) == 0 &&        \
+        (bro)->mode.side == SIDE_HERO)                                               \
+    {                                                                                \
+        s32 picture = luigiPicture;                                                  \
+                                                                                     \
+        if ((bro) == mario)                                                          \
+            picture -= LUIGI_PICTURES;                                               \
+        PLAY_SPRITE_ONCE(bro, action, picture);                                      \
     }
 
 /* A bro says thanks for something that heals. */
