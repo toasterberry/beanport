@@ -571,6 +571,10 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     s32 angle;
     s32 facing;
 
+#ifdef PORT
+    if (!EXISTS(partner)) /* the GBA reads junk at address 0, which never matches */
+        return CONTACT_HITS;
+#endif
     if (partner != partner->part->body.child)
         return CONTACT_HITS;
 
