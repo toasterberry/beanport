@@ -160,10 +160,16 @@ void room_step_battle_transition(struct Room *room)
     {
         struct FieldObj *enemy = room->entries[room->battleEntry];
 
-        if (room->battleBody)
-            enemy = enemy->u.enemy.body;
-        enemyX = enemy->sprite->x;
-        enemyY = enemy->sprite->y;
+#ifdef PORT
+        /* a battle that a script starts may have no enemy in the room */
+        if (room->battleStart != BATTLE_START_TOUCH)
+#endif
+        {
+            if (room->battleBody)
+                enemy = enemy->u.enemy.body;
+            enemyX = enemy->sprite->x;
+            enemyY = enemy->sprite->y;
+        }
 
         switch (room->battleStart)
         {
