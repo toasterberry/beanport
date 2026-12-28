@@ -16,14 +16,13 @@ struct SettingInfo
 };
 
 static const struct SettingInfo sInfos[SETTING_COUNT] = {
-    [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "enhanced"}, 1, 0},
+    [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "clean"}, 1, 0},
     [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "4-tap", "8-tap"}, 0, 0},
     [SETTING_SOUND_RATE] = {"sound_rate", {"32000", "44100", "48000", "96000"}, 2, 2},
     [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "480x270", "560x240", "auto"}, 7, 0},
     [SETTING_TV] = {"tv", {"auto", "240p", "480i", "480p"}, 0, 0},
     [SETTING_SCALING] = {"scaling", {"integer", "sharp", "smooth"}, 1, 0},
     [SETTING_COLOURS] = {"colours", {"tv", "handheld", "lcd"}, 0, 1},
-    [SETTING_FILTER] = {"filter", {"none", "crt"}, 0, 0},
     [SETTING_WINDOW] = {"window", {"normal", "fullscreen"}, 0, 0},
     [SETTING_TEXT_SPEED] = {"text_speed", {"original", "fast", "instant"}, 0, 0},
     [SETTING_AUTOSAVE] = {"autosave", {"off", "on"}, 0, 0},

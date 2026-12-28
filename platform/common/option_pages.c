@@ -41,8 +41,6 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                              {{"Whole", "Enti\350re", "Ganzzahlig", "Intera", "Entera"},
                               {"Sharp", "Nette", "Scharf", "Nitida", "N\355tida"},
                               {"Smooth", "Douce", "Weich", "Morbida", "Suave"}}},
-    [PORT_OPTION_FILTER] = {{"Filter", "Filtre", "Filter", "Filtro", "Filtro"},
-                            {{"None", "Aucun", "Keiner", "Nessuno", "Ninguno"}, {"CRT", "CRT", "CRT", "CRT", "CRT"}}},
     [PORT_OPTION_TV] = {{"TV Mode", "Mode TV", "TV-Modus", "Modo TV", "Modo TV"}},
     [PORT_OPTION_COLOURS] = {{"Colours", "Couleurs", "Farben", "Colori", "Colores"},
                              {{"TV", "T\351l\351", "TV", "TV", "TV"},
@@ -60,9 +58,9 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
     [PORT_OPTION_BUG_FIXES] = {{"Bug Fixes", "Corrections", "Bugfixes", "Correzioni", "Correcciones"},
                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
-    [PORT_OPTION_SOUND_MIXING] = {{"Sound", "Son", "Klang", "Audio", "Sonido"},
+    [PORT_OPTION_SOUND_MIXING] = {{"Mixer", "Mixage", "Mixer", "Mixer", "Mezcla"},
                                   {{"Original", "Original", "Original", "Originale", "Original"},
-                                   {"Enhanced", "Am\351lior\351", "Verbessert", "Migliorato", "Mejorado"}}},
+                                   {"Clean", "Net", "Klar", "Pulito", "Limpio"}}},
     [PORT_OPTION_SOUND_INTERPOLATION] = {{"Instruments", "Instruments", "Instrumente", "Strumenti", "Instrumentos"},
                                          {{"Raw", "Bruts", "Roh", "Grezzi", "Puros"},
                                           {"Linear", "Lin\351aires", "Linear", "Lineari", "Lineales"},
@@ -79,7 +77,7 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
 /* Those a platform does not have are left out, and so is a page without any. No platform has more than
  * OPTION_ITEMS of a page. */
 static const u8 sPages[][OPTION_ITEMS + 1] = {
-    {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_FILTER},
+    {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_COUNT},
     {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
     {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
     {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_COUNT},

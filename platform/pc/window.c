@@ -15,7 +15,6 @@ static SDL_Window *sWindow;
 static SDL_Renderer *sRenderer;
 static SDL_Texture *sPicture; /* as large as the view */
 static SDL_Texture *sEnlarged; /* the picture at the next whole multiple of its size */
-static SDL_Texture *sTube;     /* the scanlines and stripes of a CRT, as large as the picture in the window */
 static u32 sColours[COLOURS];
 
 /* A texture of the given size: the one there is, or a new one. *isNew: its content is lost */
@@ -41,7 +40,6 @@ static u32 to_byte(double value)
 static void make_colours(void)
 {
     bool isGba = settings_get(SETTING_COLOURS) == COLOURS_LCD;
-    double gamma = settings_get(SETTING_FILTER) == FILTER_CRT ? 0.8 : 1; /* the scanlines take light away */
     u32 i;
 
     for (i = 0; i < COLOURS; i++)
@@ -60,43 +58,7 @@ static void make_colours(void)
             g = pow((10 * lr + 230 * lg + 30 * lb) / 255, 1 / 2.2) * 255 / 280;
             b = pow((50 * lr + 10 * lg + 220 * lb) / 255, 1 / 2.2) * 255 / 280;
         }
-        sColours[i] = to_byte(pow(r, gamma)) << 16 | to_byte(pow(g, gamma)) << 8 | to_byte(pow(b, gamma));
-    }
-}
-
-static void draw_tube(int width, int height)
-{
-    double lineHeight = (double)height / gViewHeight;
-    bool hasStripes = lineHeight >= 3;
-    bool isNew;
-    SDL_Texture *tube = fit_texture(&sTube, SDL_TEXTUREACCESS_STATIC, width, height, &isNew);
-
-    if (tube == NULL)
-        return;
-    if (isNew)
-    {
-        u32 *pixels = malloc(width * height * sizeof(u32));
-        int x;
-        int y;
-
-        for (y = 0; y < height; y++)
-        {
-            double middle = lineHeight < 3 ? 0 : 0.5; /* at 2x one row is bright and one is dark */
-            double light = lineHeight < 2 ? 1 : 0.78 - 0.22 * cos(2 * SDL_PI_D * (y + middle) / lineHeight);
-
-            for (x = 0; x < width; x++)
-            {
-                u32 bright = to_byte(light);
-                u32 dim = hasStripes ? to_byte(light * 0.82) : bright;
-
-                pixels[y * width + x] = (x % 3 == 0 ? bright : dim) << 16 | (x % 3 == 1 ? bright : dim) << 8 |
-                                        (x % 3 == 2 ? bright : dim);
-            }
-        }
-        SDL_UpdateTexture(tube, NULL, pixels, width * sizeof(u32));
-        SDL_SetTextureBlendMode(tube, SDL_BLENDMODE_MOD);
-        SDL_SetTextureScaleMode(tube, SDL_SCALEMODE_NEAREST);
-        free(pixels);
+        sColours[i] = to_byte(r) << 16 | to_byte(g) << 8 | to_byte(b);
     }
 }
 
@@ -171,14 +133,9 @@ void window_show(const u16 *pixels)
         }
     }
 
-    if (settings_get(SETTING_FILTER) == FILTER_CRT)
-        draw_tube(rect.w, rect.h);
-
     SDL_SetRenderDrawColor(sRenderer, 0, 0, 0, 255);
     SDL_RenderClear(sRenderer);
     SDL_RenderTexture(sRenderer, picture, NULL, &rect);
-    if (settings_get(SETTING_FILTER) == FILTER_CRT && sTube != NULL)
-        SDL_RenderTexture(sRenderer, sTube, NULL, &rect);
     SDL_RenderPresent(sRenderer);
 }
 

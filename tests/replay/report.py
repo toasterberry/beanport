@@ -54,6 +54,8 @@ def main():
 
     with open(args.report, encoding="utf-8") as f:
         lines = [line.strip() for line in f]
+    with open(os.path.join(ROOT, "platform", "host", "settings.c")) as f:
+        known = f.read()
     settings, save, events, ends = [], "", [], []
     for line in lines:
         if line.startswith("#"):
@@ -63,7 +65,9 @@ def main():
         elif line.startswith("save = "):
             save += line[7:]
         elif " = " in line and not line.startswith("build = "):
-            settings.append(line.split("#")[0].replace(" ", ""))
+            name, value = line.split("#")[0].replace(" ", "").split("=")
+            if re.search(rf'"{name}", .*"{value}"', known):  # or it is from an older version
+                settings.append(f"{name}={value}")
     if not events:
         sys.exit("The session ended before its first frame.")
 

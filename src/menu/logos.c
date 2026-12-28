@@ -25,6 +25,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* The bros have landed on the logo and strike a pose. */
 #define BRO_SPRITE_MARIO_POSE 0x100D
@@ -147,6 +150,12 @@ extern const u8 gHeapTagTitle[];
  * on to the title screen, or to the choice of the language when there is none yet. */
 void logos_update(struct Logos *logos)
 {
+#ifdef PORT
+    s32 above;
+
+    if (logos->task.state < DEVELOPER_FADE_IN)
+        view_show_logos();
+#endif
     switch (logos->task.state)
     {
     case LOGO_FALL:
@@ -302,6 +311,12 @@ void logos_update(struct Logos *logos)
         logos->mario->y = TO_PIXELS(logos->marioY);
         logos->luigi->x = TO_PIXELS(logos->luigiX);
         logos->luigi->y = TO_PIXELS(logos->luigiY);
+#ifdef PORT /* they come from above the view */
+        above = (s32)(gViewHeight - SCREEN_HEIGHT) / 2 * logos->logoY / PIXELS(99);
+        REG_BUF_BG0VOFS += above;
+        logos->mario->y -= above;
+        logos->luigi->y -= above;
+#endif
     }
 
     sprites_step_anims();

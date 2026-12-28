@@ -1149,27 +1149,17 @@ static u32 empty_colour(void)
     return colour;
 }
 
-/* A row of the room that was kept; it covers the view if that has got another size. */
+/* A row of the room that was kept. If the view has got larger since, it goes on mirrored. */
 static const u16 *find_kept_row(s32 row)
 {
     static u16 sRow[VIEW_WIDTH_MAX];
-    s32 width = gViewWidth;
-    s32 height = gViewHeight;
-    s32 over = sKeptWidth;
-    s32 under = width;
+    struct ViewRange columns = {sKeptWidth, 0, sKeptWidth, FALSE, TRUE};
+    struct ViewRange rows = {sKeptHeight, 0, sKeptHeight, FALSE, TRUE};
+    const u16 *kept = sKeptRoom + place_on_layer(row + (sKeptHeight - (s32)gViewHeight) / 2, &rows, FALSE) * sKeptWidth;
     s32 x;
 
-    if (width == sKeptWidth && height == sKeptHeight)
-        return sKeptRoom + row * width;
-
-    if (sKeptWidth * height > sKeptHeight * width)
-    {
-        over = sKeptHeight;
-        under = height;
-    }
-    row = (sKeptHeight + (2 * row + 1 - height) * over / under) / 2;
-    for (x = 0; x < width; x++)
-        sRow[x] = sKeptRoom[row * sKeptWidth + (sKeptWidth + (2 * x + 1 - width) * over / under) / 2];
+    for (x = 0; x < (s32)gViewWidth; x++)
+        sRow[x] = kept[place_on_layer(x + (sKeptWidth - (s32)gViewWidth) / 2, &columns, FALSE)];
     return sRow;
 }
 
@@ -1236,10 +1226,9 @@ static void draw_shadow(u16 *picture)
 
 #define SOFT_RADIUS 2
 #define SOFT_COUNT  (2 * SOFT_RADIUS + 1)
-#define KEPT_LIGHT  8 /* of 16 */
 
 /* The mean of a pixel and its neighbours in one direction */
-static u16 soften(const u16 *pixel, s32 at, s32 size, s32 stride, u32 light)
+static u16 soften(const u16 *pixel, s32 at, s32 size, s32 stride)
 {
     u32 sums[3] = {0, 0, 0};
     s32 i;
@@ -1254,7 +1243,7 @@ static u16 soften(const u16 *pixel, s32 at, s32 size, s32 stride, u32 light)
         sums[2] += colour >> 10 & 31;
     }
     for (i = 0; i < 3; i++)
-        sums[i] = (sums[i] * light + SOFT_COUNT * 8) / (SOFT_COUNT * 16);
+        sums[i] = (sums[i] + SOFT_COUNT / 2) / SOFT_COUNT;
     return sums[0] | sums[1] << 5 | sums[2] << 10;
 }
 
@@ -1534,7 +1523,7 @@ static void find_sprites(void)
     u32 first = 0;
     u32 count = 0;
     const struct ViewSprite *places = NULL;
-    bool32 hasPlaces = gViewShown.showsMap || gViewShown.showsSky || gViewShown.wideLayers != 0;
+    bool32 hasPlaces = gViewShown.showsMap || gViewShown.isWhole || gViewShown.wideLayers != 0;
     u32 i;
 
     if (hasPlaces)
@@ -1594,7 +1583,7 @@ static bool32 is_scene(void)
 {
     const struct View *view = &gViewShown;
 
-    return !view->showsMap && !view->showsSky && view->backdrop == 0 &&
+    return !view->showsMap && !view->isWhole && view->backdrop == 0 &&
            (gViewWidth != SCREEN_WIDTH || gViewHeight != SCREEN_HEIGHT);
 }
 
@@ -1739,6 +1728,11 @@ static u32 circle_cover(void)
     return IO(IO_DISPCNT) >> 8 & IO(IO_WINOUT) & ~IO(IO_WININ) & 0xF;
 }
 
+static bool32 within_screen(s32 line)
+{
+    return line >= 0 && line < SCREEN_HEIGHT;
+}
+
 static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
@@ -1783,7 +1777,7 @@ static void draw_row(u32 row, u16 *pixels)
     {
         sBgsFrom = view->left;
         sBgsTo = view->left + SCREEN_WIDTH;
-        if (view->showsMap || view->showsSky || view->wideLayers != 0)
+        if (view->showsMap || view->isWhole || view->wideLayers != 0)
         {
             sBgsFrom = 0;
             sBgsTo = gViewWidth;
@@ -1791,6 +1785,8 @@ static void draw_row(u32 row, u16 *pixels)
 
         for (bg = 0; bg < 4; bg++)
         {
+            bool32 isInside = within_screen(line);
+
             if (!(shown >> bg & 1))
                 continue;
 
@@ -1824,9 +1820,11 @@ static void draw_row(u32 row, u16 *pixels)
                 continue;
             }
 
+            if (view->isWhole && !view->showsSky)
+                isInside = within_screen(line + IO(IO_BGVOFS + bg * 4));
             clear_pixels(sBgLine[bg], 0, view->left, CLEAR);
             clear_pixels(sBgLine[bg], view->left + SCREEN_WIDTH, gViewWidth, CLEAR);
-            if (line < 0 || line >= SCREEN_HEIGHT)
+            if (!isInside)
             {
                 clear_pixels(sBgLine[bg], view->left, view->left + SCREEN_WIDTH, CLEAR);
                 sBgShows[bg] = FALSE;
@@ -1884,29 +1882,21 @@ static void draw_row(u32 row, u16 *pixels)
         add_backdrop(row, from, to, isClear, pixels);
 }
 
+#define KEPT_LIGHT 128 /* of 256 */
+
 void video_keep_room(void)
 {
-    static u16 sPicture[VIEW_HEIGHT_MAX * VIEW_WIDTH_MAX];
-    s32 width = gViewWidth;
-    s32 height = gViewHeight;
-    s32 x;
-    s32 y;
+    u32 row;
+    u32 i;
 
-    sKeptWidth = width;
-    sKeptHeight = height;
+    sKeptWidth = gViewWidth;
+    sKeptHeight = gViewHeight;
     sHidesIcons = TRUE;
-    for (y = 0; y < height; y++)
-        draw_row(y, sPicture + y * width);
+    for (row = 0; row < gViewHeight; row++)
+        draw_row(row, sKeptRoom + row * gViewWidth);
     sHidesIcons = FALSE;
-
-    for (y = 0; y < height; y++)
-        for (x = 0; x < width; x++)
-            sKeptRoom[y * width + x] = soften(&sPicture[y * width + x], x, width, 1, 16);
-    for (y = 0; y < height; y++)
-        for (x = 0; x < width; x++)
-            sPicture[y * width + x] = soften(&sKeptRoom[y * width + x], y, height, width, KEPT_LIGHT);
-    for (x = 0; x < width * height; x++)
-        sKeptRoom[x] = sPicture[x];
+    for (i = 0; i < gViewWidth * gViewHeight; i++)
+        sKeptRoom[i] = scale_light(sKeptRoom[i], KEPT_LIGHT);
 }
 
 static void draw_face(const struct ViewFace *face, s32 row, u16 *pixels)
@@ -2015,10 +2005,10 @@ static void surround_scene(u16 *picture)
     {
         for (row = 0; row < SCREEN_HEIGHT; row++)
             for (x = 0; x < width; x++)
-                sSoft[row * stride + x] = soften(&sScene[row * stride + from + x], x, width, 1, 16);
+                sSoft[row * stride + x] = soften(&sScene[row * stride + from + x], x, width, 1);
         for (row = 0; row < SCREEN_HEIGHT; row++)
             for (x = 0; x < width; x++)
-                sScene[row * stride + from + x] = soften(&sSoft[row * stride + x], row, SCREEN_HEIGHT, stride, 16);
+                sScene[row * stride + from + x] = soften(&sSoft[row * stride + x], row, SCREEN_HEIGHT, stride);
     }
 
     for (row = 0; row < (s32)gViewHeight; row++)

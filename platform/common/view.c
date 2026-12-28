@@ -72,6 +72,7 @@ static void show_screen_only(struct View *view)
     view->showsMap = FALSE;
     view->isBattle = FALSE;
     view->isHeld = FALSE;
+    view->isWhole = FALSE;
     view->showsSky = FALSE;
     view->textLayers = 0;
     view->wideLayers = 0;
@@ -179,6 +180,7 @@ void view_show_map(const struct FieldMap *map)
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
+    view->isWhole = FALSE;
     view->showsSky = FALSE;
     view->wideLayers = 0;
     view->isBattle = FALSE;
@@ -257,6 +259,7 @@ void view_show_battle(const struct BattleMap *map)
 
     sMapShown = TRUE;
     view->showsMap = TRUE;
+    view->isWhole = FALSE;
     view->showsSky = FALSE;
     view->wideLayers = 0;
     view->isBattle = TRUE;
@@ -296,18 +299,24 @@ void view_show_battle(const struct BattleMap *map)
     }
 }
 
-void view_show_title(void)
+void view_show_logos(void)
 {
     if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
         return;
 
     show_screen_only(&gView);
     sMapShown = TRUE;
-    gView.showsSky = TRUE;
+    gView.isWhole = TRUE;
     gView.contentLeft = 0;
     gView.contentTop = 0;
     gView.contentRight = gViewWidth;
     gView.contentBottom = gViewHeight;
+}
+
+void view_show_title(void)
+{
+    view_show_logos();
+    gView.showsSky = gView.isWhole;
 }
 
 void view_show_scene(u32 textLayers, u32 wideLayers)
@@ -455,7 +464,7 @@ bool32 view_contains(s32 x, s32 y, s32 width, s32 height)
     s32 right = SCREEN_WIDTH;
     s32 bottom = SCREEN_HEIGHT;
 
-    if (gView.showsMap || gView.showsSky || gView.wideLayers != 0)
+    if (gView.showsMap || gView.isWhole || gView.wideLayers != 0)
     {
         left = -gView.left - SMOOTH_MARGIN;
         top = -gView.top - SMOOTH_MARGIN;
@@ -776,7 +785,7 @@ void view_flip(void)
     if (gMotionIsSmooth)
         keep_moment(&sLast);
     gViewShown = gView;
-    if (gView.showsMap || gView.showsSky || gView.wideLayers != 0)
+    if (gView.showsMap || gView.isWhole || gView.wideLayers != 0)
     {
         u32 i;
 

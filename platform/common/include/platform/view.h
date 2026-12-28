@@ -62,7 +62,8 @@ struct View
 {
     bool8 showsMap;
     bool8 isBattle;
-    bool8 showsSky; /* the title screen */
+    bool8 isWhole;  /* a screen that goes on over the whole view, with its sprites: the logos and the title */
+    bool8 showsSky; /* the title */
     bool8 hasBars;  /* a room with black bars above and below, which go on */
     bool8 isHeld;    /* the last picture stays, with the faces in front of it */
     u8 faceCount;
@@ -117,6 +118,7 @@ void view_set_size(u32 width, u32 height);
 void view_show_map(const struct FieldMap *map);
 void view_show_battle(const struct BattleMap *map);
 void view_show_title(void);
+void view_show_logos(void);
 
 /* Called in every frame of a minigame or of the credits. Without wide layers the picture goes on softened and
  * mirrored. */

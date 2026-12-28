@@ -39,8 +39,7 @@ every key you pressed, so that the whole session can be played again, mistakes i
 - **Text at your speed**, and cutscenes you have seen before can be skipped.
 - **Better sound**, mixed at full quality from the game's own samples. Or the original's, crunch included.
 - **Less delay** between button and picture than on the Game Boy, so a missed jump is now officially your fault.
-- **The colours the game kept for TVs**, or those for the Game Boy, or how they looked on its screen. With
-  scanlines if you miss those.
+- **The colours the game kept for TVs**, or those for the Game Boy, or how they looked on its screen.
 - **Autosave**, for people who trust themselves less than Luigi does.
 - **Bug fixes** for a few mistakes of the original, if you turn them on. They had tenure, so they stay by default.
 - **What was left on the cartridge:** an older mine cart game that nothing started, the debug menu and a sound test.

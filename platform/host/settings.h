@@ -16,7 +16,6 @@ enum Setting
     SETTING_TV,                  /* of the Wii: enum TvMode */
     SETTING_SCALING,             /* enum Scaling */
     SETTING_COLOURS,             /* enum Colours */
-    SETTING_FILTER,              /* enum Filter */
     SETTING_WINDOW,              /* enum WindowKind */
     SETTING_TEXT_SPEED,          /* enum TextSpeed */
     SETTING_AUTOSAVE,            /* bool */
@@ -50,12 +49,6 @@ enum Colours
     COLOURS_TV,       /* those the game has for the Game Boy Player */
     COLOURS_HANDHELD, /* those for the GBA: brighter, as its screen was dark */
     COLOURS_LCD       /* the same as they looked on that screen */
-};
-
-enum Filter
-{
-    FILTER_NONE,
-    FILTER_CRT
 };
 
 enum WindowKind
