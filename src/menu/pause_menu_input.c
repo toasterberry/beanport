@@ -510,6 +510,13 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
         (obj)->reelMode = STAT_REEL_ROLLS;                                                                  \
     }
 
+/* L or R right after Up or Down: the original then looks for the picture with an entry of another list. */
+#ifdef PORT
+#define LISTS_KEY_ITEMS(menu) ((menu)->itemList == BAG_KEY_ITEMS)
+#else
+#define LISTS_KEY_ITEMS(menu) 1
+#endif
+
 /* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and
  * then the bro it is for, B goes back. An item that raises a random stat shows a reel with the stats, which
  * stops when the item is used; the stat stays for 60 frames. Returns 2 when the page closes. */
@@ -559,7 +566,7 @@ u8 pause_items_input(struct PauseMenu *menu)
     }
 
     /* the picture of the key item changes once the texts are drawn */
-    if (menu->rebuildItem != 0 && menu->redraw == 0)
+    if (menu->rebuildItem != 0 && menu->redraw == 0 && LISTS_KEY_ITEMS(menu))
     {
         sprite_change(menu->item, 7, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite, 1,
                       -1, -1, -1, -1);
