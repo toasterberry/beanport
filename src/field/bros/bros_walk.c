@@ -1398,8 +1398,9 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
         icons = room->gfx->tiles[4];
         iconTiles = gButtonIconTiles;
         icon = bro->u.bro.button->action;
-        dma_copy_or_queue((u8 *)icons->dst + iconTiles[icon] * TILE_SIZE_4BPP, BUTTON_ICON_TILES(bro),
-                          gButtonIconSizes[icon] * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+        if (EXISTS(icons))
+            dma_copy_or_queue((u8 *)icons->dst + iconTiles[icon] * TILE_SIZE_4BPP, BUTTON_ICON_TILES(bro),
+                              gButtonIconSizes[icon] * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 
         if (advanced)
         {

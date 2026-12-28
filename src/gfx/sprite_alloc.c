@@ -76,7 +76,7 @@ void sprite_turn_on(struct Sprite *obj)
 {
     s32 result;
 
-    if (obj->flags.hidden)
+    if (EXISTS(obj) && obj->flags.hidden)
     {
         obj->flags.hidden = 0;
         obj->flags.mode = ANIM_LOOP;
@@ -940,7 +940,7 @@ void sprite_enlist(struct Sprite *obj)
 /* Hides a sprite that stays on the list; sprite_turn_on brings it back. */
 void sprite_turn_off(struct Sprite *obj)
 {
-    if (!obj->flags.hidden)
+    if (EXISTS(obj) && !obj->flags.hidden)
         SPRITE_HIDE(obj)
 }
 
