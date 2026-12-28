@@ -305,17 +305,20 @@
         s32 centerZ;                                                                       \
                                                                                            \
         hammer = bro->child;                                                               \
-        hammer->mode.side = SIDE_HERO;                                                     \
-        hammer->work.swing.angle += hammer->work.swing.spin;                               \
-        turn = DIV(hammer->work.swing.angle, 360);                                         \
-        hammer->posX = bro->baseX + COSINE(turn) * (radius);                               \
-        centerZ = bro->baseZ + PIXELS(height);                                             \
-        hammer->posZ = centerZ + SINE(turn) * (radius);                                    \
+        if (EXISTS(hammer))                                                                \
+        {                                                                                  \
+            hammer->mode.side = SIDE_HERO;                                                 \
+            hammer->work.swing.angle += hammer->work.swing.spin;                           \
+            turn = DIV(hammer->work.swing.angle, 360);                                     \
+            hammer->posX = bro->baseX + COSINE(turn) * (radius);                           \
+            centerZ = bro->baseZ + PIXELS(height);                                         \
+            hammer->posZ = centerZ + SINE(turn) * (radius);                                \
                                                                                            \
-        if (bro->sprite->oam.flipX)                                                        \
-            hammer->work.swing.spin += speedUp;                                            \
-        else                                                                               \
-            hammer->work.swing.spin -= speedUp;                                            \
+            if (bro->sprite->oam.flipX)                                                    \
+                hammer->work.swing.spin += speedUp;                                        \
+            else                                                                           \
+                hammer->work.swing.spin -= speedUp;                                        \
+        }                                                                                  \
                                                                                            \
         if (bro->timer == (time1))                                                         \
             PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 1);                          \
@@ -330,7 +333,8 @@
             PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 5);                          \
         if (bro->timer == (time2) + 4)                                                     \
         {                                                                                  \
-            hammer->mode.side = SIDE_OUT;                                                  \
+            if (EXISTS(hammer))                                                            \
+                hammer->mode.side = SIDE_OUT;                                              \
             onEnd(bro);                                                                    \
             bro->timer = 0;                                                                \
             bro->state = endState;                                                         \

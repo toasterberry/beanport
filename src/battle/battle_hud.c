@@ -2327,7 +2327,7 @@ void dodge_sign_shrink(struct TaskNode *sign)
         for (k = 0; k < 8; k++)                                                        \
         {                                                                              \
             cand = gWorld->slots[k];                                                   \
-            if (cand->body.mode.side == SIDE_OUT)                                      \
+            if (cand->body.mode.side == SIDE_OUT || !EXISTS(cand->setup))              \
                 continue;                                                              \
                                                                                        \
             along = alongExpr;                                                         \

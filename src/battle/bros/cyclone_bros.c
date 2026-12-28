@@ -780,8 +780,8 @@ void cyclone_bros_mario_return(struct Actor *self)
 }
 
 /* Where an enemy stands */
-#define PLACE_X(part) (TO_PIXELS((part)->body.baseX) + (part)->setup->ofsX)
-#define PLACE_Y(part) (TO_PIXELS((part)->body.baseY) + (part)->setup->ofsY)
+#define PLACE_X(part) (TO_PIXELS((part)->body.baseX) + (EXISTS((part)->setup) ? (part)->setup->ofsX : 0))
+#define PLACE_Y(part) (TO_PIXELS((part)->body.baseY) + (EXISTS((part)->setup) ? (part)->setup->ofsY : 0))
 
 /* Adds `key` to the keys if an enemy (`cand`) lies in its direction: `ahead` is how far, `side` how far off
  * it */
