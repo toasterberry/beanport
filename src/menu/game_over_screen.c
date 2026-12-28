@@ -18,6 +18,7 @@
 #include "minigame/tile_ring.h"
 #include "struct/bro_sprite.h"
 #include "struct/bro_voice.h"
+#include "struct/field_obj.h"
 #include "struct/game_over.h"
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
@@ -440,6 +441,12 @@ void game_over_update(struct GameOver *screen)
             struct Room *owner = (struct Room *)screen->task.parent;
 
             music_stop(1);
+#ifdef PORT
+            /* The room's sprites are gone, but the calls below still change those of the bros. */
+            owner->front->sprite = owner->front->u.bro.attached = screen->cursorSprite;
+            owner->back->sprite = owner->back->u.bro.attached = screen->cursorSprite;
+            owner->gfx->tiles[4] = NULL;
+#endif
             if (screen != NULL)
                 game_over_tear_down(screen, 3);
 
