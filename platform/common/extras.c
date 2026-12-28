@@ -14,6 +14,7 @@
 #include "gfx/sprite_alloc.h"
 #include "system/heap.h"
 #include "system/main.h"
+#include "system/ram_routines.h"
 #include "system/session.h"
 #include "system/sound.h"
 #include "system/task.h"
@@ -185,6 +186,7 @@ static void run_old_cart(struct ExtraTask *self)
     {
         if (!(gSys.keys[0].pressed & START_BUTTON))
             return;
+        unpack_queue_run();
         old_cart_game_destroy((struct OldCartGame *)self->screen, 3);
     }
     open_title(self, TITLE_AT_ENTRY(TITLE_MENU_OPTIONS));
