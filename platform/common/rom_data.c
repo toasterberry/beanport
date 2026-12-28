@@ -304,11 +304,29 @@ static void fix_script_class(struct TaskDesc *klass)
 }
 
 /* Magikoopa makes a random enemy stronger: slot 1 + random(5), until there is one. Alone in slot 0 it went on for
- * ever; now it is slot random(6). */
+ * ever. After a miss this looks whether slots 1 to 5 are empty, and only then takes slot 0. */
+#define SPELL_MISS 0xCE0000 /* unused space in the ROM */
+
+static const u8 sSpellMiss[] = {
+    0x36, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x50, 0x00, 0x00, 0x00, 0x00, /* s0 = 5 */
+    0x64, 0x40, 0x00, 0x83, 0x40, /* loop: t0 = is there an enemy in slot s0 */
+    0x3F, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0xD0, 0x57, 0x29, 0x08, /* yes: pick again */
+    0x36, 0x40, 0x10, 0x20, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x10, /* s0 -= 1 */
+    0x3F, 0x10, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x00, 0xCE, 0x08, /* s0 != 0: loop */
+    0x02, 0x00, 0xF7, 0x57, 0x29, 0x08, /* go on with slot 0 */
+};
+
 void rom_data_fix_scripts(u8 *rom)
 {
-    rom[0x2957D6] = 6 << 2;
-    rom[0x2957E2] = 0 << 4;
+    u32 i;
+
+    for (i = 0; i < sizeof(sSpellMiss); i++)
+        rom[SPELL_MISS + i] = sSpellMiss[i];
+
+    /* where the script goes after a miss */
+    rom[0x2957F3] = (u8)SPELL_MISS;
+    rom[0x2957F4] = (u8)(SPELL_MISS >> 8);
+    rom[0x2957F5] = SPELL_MISS >> 16;
 }
 
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats)
