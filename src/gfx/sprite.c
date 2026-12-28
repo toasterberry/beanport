@@ -494,6 +494,13 @@ static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprit
     }
 }
 
+/* A sprite gets no palettes when all are taken (the popups of room 0x1BD); the original hangs on it. */
+#ifdef PORT
+#define ANY_PALETTE(mask) ((mask) != 0)
+#else
+#define ANY_PALETTE(mask) 1
+#endif
+
 /* Loads the sprite's colours into the palettes of its palMask. */
 static inline void load_palettes(struct Sprite *obj)
 {
@@ -501,7 +508,7 @@ static inline void load_palettes(struct Sprite *obj)
     s32 mask = obj->palMask;
     u32 j;
 
-    for (j = 0; j < obj->loadFlags.paletteCount; j++)
+    for (j = 0; j < obj->loadFlags.paletteCount && ANY_PALETTE(mask); j++)
     {
         while ((u8)(mask ^ 1) & 1)
         {
@@ -580,7 +587,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                 sprite->vramSize = 0;
         }
 
-        if (!sprite->flags.hidden)
+        if (!sprite->flags.hidden && ANY_PALETTE(sprite->palMask))
         {
             /* the affine matrix for each mirroring, or NO_MATRIX */
             s8 slots[4];
