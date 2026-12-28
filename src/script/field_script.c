@@ -348,7 +348,7 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
 
     text_layer_set_bg(gFieldText, 0, 15, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE,
                       &state->vars[SCRIPT_VAR(VAR_TEXT_NUMBER)],
-                      (u16 *)&state->vars[SCRIPT_VAR(FIELD_VAR_TEXT_ITEM)],
+                      SMALL_ARGS(u16, &state->vars[SCRIPT_VAR(FIELD_VAR_TEXT_ITEM)]),
                       &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
 

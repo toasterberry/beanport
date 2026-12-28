@@ -979,7 +979,7 @@ u32 cmd_set_timer_direction(void *ctx, void *unused, u32 *args)
 /* Minutes, seconds and frames. */
 u32 cmd_set_timer_time(void *ctx, void *unused, u32 *args)
 {
-    s8 *bytes = (s8 *)args;
+    s8 *bytes = SMALL_ARGS(s8, args);
 
     screen_timer_set_time(gScreenTimer, bytes[0], bytes[4], bytes[8]);
     return 1;

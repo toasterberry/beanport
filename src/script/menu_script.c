@@ -370,7 +370,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
     case CMD_BRANCH_IF_CHOICE:
         return cmd_branch_if_choice(script->ctx, thread, args);
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(script->ctx, thread, (s16 *)args, script->state->vars);
+        return cmd_set_var_choice(script->ctx, thread, SMALL_ARGS(s16, args), script->state->vars);
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(script->ctx, script->emotes, thread, args);
     case CMD_SHOW_EMOTE:

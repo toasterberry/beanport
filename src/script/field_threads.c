@@ -494,7 +494,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_branch_if_choice(script->ctx, thread, args);
 
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(script->ctx, thread, (s16 *)args, gFieldScript->vars);
+        return cmd_set_var_choice(script->ctx, thread, SMALL_ARGS(s16, args), gFieldScript->vars);
 
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(script->ctx, gFieldEmotes, thread, args);

@@ -628,7 +628,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_BRANCH_IF_CHOICE:
         return cmd_branch_if_choice(script->ctx, &thread->thread, args);
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(script->ctx, &thread->thread, (s16 *)args, script->state->vars);
+        return cmd_set_var_choice(script->ctx, &thread->thread, SMALL_ARGS(s16, args), script->state->vars);
     case CMD_HIDE_EMOTE:
         return cmd_battle_hide_emote(script, &thread->thread, args);
     case CMD_SHOW_EMOTE:
