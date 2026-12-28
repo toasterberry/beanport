@@ -203,6 +203,17 @@ static void *copy_sharpea_box(u32 address)
     return copy;
 }
 
+/* A Lakipea has no boxes: the ROM reads on into the parameters of its Sharpeas, which are of another type. */
+static void *copy_lakipea_params(u32 address)
+{
+    static struct LakipeaParams sCopies[16];
+    static u32 sNext;
+    struct LakipeaParams *copy = &sCopies[sNext++ % ARRAY_COUNT(sCopies)];
+
+    rom_data_convert_as(copy, address, gRomTypeOf_LakipeaParams);
+    return copy;
+}
+
 void enemy_params_convert(struct FieldObjAi *ai)
 {
     /* The hidden Blooper has the parameters of the other one, but reads them as another type. */
@@ -226,6 +237,12 @@ void enemy_params_convert(struct FieldObjAi *ai)
         {
             rom_data_convert_as(sHiddenBlooper, params, *data->params);
             ai->rec = sHiddenBlooper;
+            return;
+        }
+
+        if (ai->state == lakipea_start)
+        {
+            ai->rec = copy_lakipea_params(params);
             return;
         }
 
