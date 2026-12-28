@@ -907,7 +907,15 @@ struct Actor
     union
     {
         s16 start;
+#ifdef BIG_ENDIAN_PORT
+        struct
+        {
+            u8 filler;
+            u8 shown;
+        };
+#else
         u8 shown; /* 1 while number_popup shows the number */
+#endif
     } __attribute__((packed)) popupY;
 
     s16 popupZ;
