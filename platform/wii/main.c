@@ -144,13 +144,19 @@ static void reverse_blocks(u8 *data)
         }
 }
 
+static bool sSaveIsForeign; /* mlss.sav isn't one of this game: it is kept under another name */
+
 static void load_save(void)
 {
     u8 saved[EEPROM_SIZE];
 
-    /* mlss.new is alone when the power went out in write_save. */
-    if (!save_file_read(FOLDER "/mlss.sav", saved) && !save_file_read(FOLDER "/mlss.new", saved))
-        save_file_read(FOLDER "/mlss.srm", saved);
+    if (!save_file_read(FOLDER "/mlss.sav", saved))
+    {
+        sSaveIsForeign = access(FOLDER "/mlss.sav", F_OK) == 0;
+        /* mlss.new is alone when the power went out in write_save. */
+        if (!save_file_read(FOLDER "/mlss.new", saved))
+            save_file_read(FOLDER "/mlss.srm", saved);
+    }
     reverse_blocks(saved);
     save_convert(gHwEeprom, saved, false);
     reverse_blocks(gHwEeprom);
@@ -180,6 +186,11 @@ static void write_save(void)
     written = fwrite(saved, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
     if (fclose(file) == 0 && written)
     {
+        if (sSaveIsForeign)
+        {
+            rename(FOLDER "/mlss.sav", FOLDER "/mlss.old");
+            sSaveIsForeign = false;
+        }
         if (gAutosaves && !isBackedUp)
         {
             remove(FOLDER "/mlss.bak");

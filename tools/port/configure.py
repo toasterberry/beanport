@@ -50,6 +50,9 @@ rule tables
 rule as
   command = {cc} -c $in -o $out
 
+rule resource
+  command = windres $in $out
+
 rule link
   command = {link} @$out.rsp -o $out $libs
   rspfile = $out.rsp
@@ -112,6 +115,10 @@ def main():
         obj = f"{out}/{src[:-2]}.o"
         lines.append(f"build {obj}: platform {src}\n  flags = -Iplatform/common/include -iquote include {includes}\n")
         objects.append(obj)
+
+    if name == "pc":
+        lines.append(f"build {out}/resource.o: resource platform/pc/mlss.rc\n")
+        objects.append(f"{out}/resource.o")
 
     layouts = " ".join(r[1] for r in rows if r[1] != "-")
     config = "tools/port/tables.py tools/port/debuginfo.py config/symbols.txt config/mario_bros/symbols.txt"

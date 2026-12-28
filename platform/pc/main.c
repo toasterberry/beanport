@@ -138,23 +138,19 @@ void platform_save(const u8 *data, u32 size)
 }
 
 /* Written to a new file first, so that the old one stays whole if anything goes wrong */
-static void write_save(void)
+static bool replace_save(void)
 {
     char path[sizeof(sSavePath) + 4];
     FILE *file;
     bool written;
 
-    sSaveChanged = false;
-    if (sSavePath[0] == 0)
-        return;
-
     snprintf(path, sizeof(path), "%s.new", sSavePath);
     file = fopen(path, "wb");
     if (file == NULL)
-        return;
+        return false;
     written = save_file_write(file, sSavePath, gHwEeprom) && fflush(file) == 0 && _commit(_fileno(file)) == 0;
     if (fclose(file) != 0 || !written)
-        return;
+        return false;
 
     if (sSaveIsForeign)
     {
@@ -162,7 +158,7 @@ static void write_save(void)
 
         snprintf(other, sizeof(other), "%s.old", sSavePath);
         if (!MoveFileExA(sSavePath, other, MOVEFILE_WRITE_THROUGH))
-            return;
+            return false;
         sSaveIsForeign = false;
     }
     if (gAutosaves && !sIsBackedUp)
@@ -173,7 +169,22 @@ static void write_save(void)
         CopyFileA(sSavePath, backup, FALSE);
         sIsBackedUp = true;
     }
-    MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    return MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+}
+
+static void write_save(void)
+{
+    static bool isTold;
+
+    sSaveChanged = false;
+    if (sSavePath[0] == 0 || replace_save() || isTold)
+        return;
+
+    isTold = true;
+    fprintf(stderr, "The save file can't be written: %s\n", sSavePath);
+    if (sOutDir == NULL)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Superstar Saga",
+                                 "Your progress can't be saved: the save file next to the ROM can't be written.", NULL);
 }
 
 /* ==========================================================================
