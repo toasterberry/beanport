@@ -16,6 +16,7 @@
 #define KEY_SKIP     0x400
 
 extern u32 gFrame;
+extern const char *const gKeyNames[KEY_COUNT];
 
 u32 checksum(const u8 *data, u32 size);
 

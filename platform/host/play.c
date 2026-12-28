@@ -7,12 +7,22 @@
 #include "host.h"
 #include "platform/view.h"
 
-static const char *const sKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "SKIP"};
+const char *const gKeyNames[KEY_COUNT] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "SKIP"};
+
+enum EventKind
+{
+    EVENT_CAPTURE,
+    EVENT_KEYS,
+    EVENT_VIEW
+};
 
 struct Event
 {
     u32 frame;
-    s32 keys; /* -1: capture */
+    u32 kind; /* enum EventKind */
+    u32 keys;
+    u32 width; /* of the view */
+    u32 height;
 };
 
 static struct Event *sEvents;
@@ -49,7 +59,7 @@ bool play_load(const char *inputs, const char *outDir)
     sOutDir = outDir;
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        struct Event event = {0, -1};
+        struct Event event = {0};
         char kind[16];
         char keys[128] = "";
         char *name;
@@ -63,11 +73,15 @@ bool play_load(const char *inputs, const char *outDir)
         event.frame = frame;
         if (strcmp(kind, "keys") == 0)
         {
-            event.keys = 0;
+            event.kind = EVENT_KEYS;
             for (name = strtok(keys, "+"); name != NULL; name = strtok(NULL, "+"))
                 for (i = 0; i < KEY_COUNT; i++)
-                    if (strcmp(name, sKeyNames[i]) == 0)
+                    if (strcmp(name, gKeyNames[i]) == 0)
                         event.keys |= 1 << i;
+        }
+        else if (sscanf(keys, "%ux%u", &event.width, &event.height) == 2)
+        {
+            event.kind = EVENT_VIEW;
         }
 
         sEvents = realloc(sEvents, (sEventCount + 1) * sizeof(*sEvents));
@@ -131,7 +145,7 @@ bool play_captures(void)
     u32 i;
 
     for (i = 0; i < sEventCount; i++)
-        if (sEvents[i].frame == gFrame && sEvents[i].keys < 0)
+        if (sEvents[i].frame == gFrame && sEvents[i].kind == EVENT_CAPTURE)
             return true;
     return false;
 }
@@ -139,6 +153,7 @@ bool play_captures(void)
 u32 play_frame(const u16 *pixels)
 {
     static u32 keys;
+    static struct Event view;
     bool more = false;
     u32 i;
 
@@ -147,13 +162,17 @@ u32 play_frame(const u16 *pixels)
         more |= sEvents[i].frame > gFrame;
         if (sEvents[i].frame != gFrame)
             continue;
-        if (sEvents[i].keys >= 0)
+        if (sEvents[i].kind == EVENT_KEYS)
             keys = sEvents[i].keys;
+        else if (sEvents[i].kind == EVENT_VIEW)
+            view = sEvents[i];
         else if (pixels != NULL)
             save_picture(pixels);
     }
 
     if (!more)
         exit(0);
+    if (view.width != 0 && pixels != NULL)
+        view_set_size(view.width, view.height);
     return keys;
 }

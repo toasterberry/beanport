@@ -32,6 +32,7 @@
 #include "../host/settings.h"
 #include "controls.h"
 #include "divide.h"
+#include "report.h"
 #include "window.h"
 
 #define WAKE_KEYS    0x304 /* L, R and Select */
@@ -222,6 +223,7 @@ static void handle_events(void)
         {
             if (sSaveChanged)
                 write_save();
+            report_end();
             SDL_Quit();
             exit(0);
         }
@@ -278,6 +280,7 @@ static u32 show_frame(const u16 *pixels)
 {
     Uint64 now;
 
+    report_pause();
     gFrame++;
     if (sOutDir != NULL)
     {
@@ -292,7 +295,7 @@ static u32 show_frame(const u16 *pixels)
         return play_frame(pixels);
     }
     if (pixels == NULL)
-        return controls_read();
+        return report_keys(controls_read(), false);
 
     if (!show_motion(pixels))
         window_show(pixels);
@@ -306,13 +309,14 @@ static u32 show_frame(const u16 *pixels)
     handle_events();
     window_choose_view();
     controls_rumble(rumble_is_on());
-    return controls_read();
+    return report_keys(controls_read(), true);
 }
 
 void platform_frame(const u16 *pixels)
 {
     u32 keys;
 
+    report_pause();
     if (sSaveChanged)
         write_save();
     play_sound(pixels != NULL);
@@ -333,36 +337,6 @@ void platform_stop(void)
 /* ==========================================================================
  * Start
  * ========================================================================== */
-
-static LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
-{
-    const EXCEPTION_RECORD *record = info->ExceptionRecord;
-    const DWORD64 *stack = (const DWORD64 *)info->ContextRecord->Rsp;
-    DWORD64 base = (DWORD64)GetModuleHandleA(NULL);
-    int found = 0;
-    int i;
-
-    fprintf(stderr, "crash %08lX at %llx, frame %u", record->ExceptionCode, info->ContextRecord->Rip, gFrame);
-    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION)
-        fprintf(stderr, ", %s %llx", record->ExceptionInformation[0] ? "writes" : "reads", record->ExceptionInformation[1]);
-    fprintf(stderr, "\nstack:");
-    for (i = 0; i < 2000 && found < 24 && !IsBadReadPtr(&stack[i], 8); i++)
-        if (stack[i] > base && stack[i] < base + 0x400000)
-        {
-            fprintf(stderr, " %llx", stack[i]);
-            found++;
-        }
-    fprintf(stderr, "\n");
-    if (sOutDir == NULL)
-    {
-        char text[160];
-
-        snprintf(text, sizeof(text), "The game has crashed (%08lX at %llx, frame %u). What you have saved is still there.",
-                 record->ExceptionCode, info->ContextRecord->Rip, gFrame);
-        MessageBoxA(NULL, text, "Superstar Saga", MB_ICONERROR);
-    }
-    return EXCEPTION_EXECUTE_HANDLER;
-}
 
 static void use_settings(void)
 {
@@ -422,6 +396,7 @@ void host_use_setting(enum Setting setting)
 int main(int argc, char **argv)
 {
     struct RomLoadStats stats = {0};
+    ULONG crashStack = 0x10000; /* for report_crash when the stack is full */
     static char romPath[1024];
     const char *savePath = NULL;
     const char *exportPath = NULL;
@@ -429,6 +404,7 @@ int main(int argc, char **argv)
     const u8 *rom;
     int i;
 
+    SetThreadStackGuarantee(&crashStack);
     SetUnhandledExceptionFilter(report_crash);
     AddVectoredExceptionHandler(1, divide_fault);
     for (i = 1; i < argc && strcmp(argv[i], "--play") != 0; i++)
@@ -498,6 +474,10 @@ int main(int argc, char **argv)
         snprintf(sSavePath, sizeof(sSavePath), "%s/play.sav", sOutDir);
         snprintf(path, sizeof(path), "%s/play.pcm", sOutDir);
         sSound = fopen(path, "wb");
+    }
+    else
+    {
+        report_start();
     }
 
     if (!rom_data_load(rom, ROM_SIZE, &stats))

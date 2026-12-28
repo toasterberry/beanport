@@ -28,6 +28,9 @@ Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no down
 F11 is full screen. Your save lies next to the ROM as a `.sav`. If there is only a `.srm` from an emulator, the
 game carries on from that and leaves the file alone.
 
+If the game ever crashes or hangs, the newest file in the folder `reports` says where. It also holds your save and
+every key you pressed, so that the whole session can be played again, mistakes included.
+
 ## What's new
 
 - **Widescreen:** rooms, battles and the mine cart fill the whole window. The game itself doesn't notice, so
@@ -78,8 +81,9 @@ somebody to try them on a real Wii.
 broken on the way: put your ROM here as `baserom.gba`, then `python3 configure.py && ninja`.
 
 **Tests:** `tests/replay/run.py pc` or `wii` plays recordings of the whole game and compares every step of the way.
-`tests/bot/run.py` plays by itself and looks for crashes. Both explain themselves in their first lines. The recordings
-aren't here, as they are of little use without the game.
+`tests/bot/run.py` plays by itself and looks for crashes. `tests/replay/report.py` plays a session from `reports`
+again. They all explain themselves in their first lines. The recordings aren't here, as they are of little use without
+the game.
 
 ## Who made this
 
