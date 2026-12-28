@@ -77,6 +77,10 @@ somebody to try them on a real Wii.
 **The original ROM** still comes out of the same code, byte for byte. That is how we know that nothing was
 broken on the way: put your ROM here as `baserom.gba`, then `python3 configure.py && ninja`.
 
+**Tests:** `tests/replay/run.py pc` or `wii` plays recordings of the whole game and compares every step of the way.
+`tests/bot/run.py` plays by itself and looks for crashes. Both explain themselves in their first lines. The recordings
+aren't here, as they are of little use without the game.
+
 ## Who made this
 
 The port was written by Claude, Anthropic's AI, with a human who said what it should become and then sensibly
