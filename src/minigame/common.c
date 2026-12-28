@@ -1062,7 +1062,7 @@ extern const struct MiniObjClass gMiniObjListBaseClass[];
 extern const struct MiniObjClass gMiniObjBaseClass[];
 extern const s16 gMiniObjEndScript[];
 extern const s16 gMissMarkTakeScript[];
-extern const void *gNumberLabelFlashScripts[];
+extern const s16 *gNumberLabelFlashScripts[];
 extern const s16 gBannerClearScript[];
 extern const s16 gNumberLabelHideScript[];
 extern const s16 gBannerClearRecords[];

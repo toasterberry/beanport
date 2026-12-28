@@ -382,7 +382,7 @@ extern u16 gStatBarPictureId; /* gBattlePictureIds[PICTURE_STAT_BARS] */
 #define ROULETTE_FRAME_MASK  0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 
-extern const u8 gBonusDigitTable[];
+extern const s32 gBonusDigitTable[4][20];
 
 /* The number of the level below the signs */
 static inline struct TaskNode *level_number_add(s32 level)

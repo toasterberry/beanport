@@ -1026,10 +1026,10 @@ void border_jump_menu(struct BorderJump *game)
 extern const s8 gBorderSectorFrames[];
 extern const u8 gBorderScoreRecords[];
 extern const s16 gBorderScoreRiseScript[];
-extern const void *const gBorderFireworksScripts[];
+extern const s16 *const gBorderFireworksScripts[];
 
-extern const void *const gBorderTurner0Patterns[];
-extern const void *const gBorderTurner1Patterns[];
+extern const s16 *const gBorderTurner0Patterns[];
+extern const s16 *const gBorderTurner1Patterns[];
 
 /* border_bro_reset, inline */
 static inline void bro_reset(struct BorderBro *bro)
