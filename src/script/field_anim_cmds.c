@@ -410,6 +410,10 @@ s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, st
 
     if (rec[0] == 0)
     {
+#ifdef PORT
+        if (rec[1] >= count)
+            return 1;
+#endif
         entry += rec[1];
         count = 1;
     }

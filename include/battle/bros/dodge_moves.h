@@ -288,8 +288,11 @@
         struct Actor *hammer;                           \
                                                         \
         hammer = bro->child;                            \
-        hammer->work.swing.angle = 180 << 8;            \
-        hammer->work.swing.spin = startSpeed;           \
+        if (EXISTS(hammer))                             \
+        {                                               \
+            hammer->work.swing.angle = 180 << 8;        \
+            hammer->work.swing.spin = startSpeed;       \
+        }                                               \
         PLAY(bro, HAMMER_POSE_SWING);                   \
         bro->sprite->flags.hold = 1;                    \
                                                         \

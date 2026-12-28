@@ -1645,10 +1645,23 @@ void contact_list_remove(struct Actor *obj)
     CONTACT_LIST_UNLINK(obj, prev, cur, next)
 }
 
+/* The original takes the last actor of the list for one that is not on it. */
+static inline bool32 is_on_contact_list(struct Actor *obj)
+{
+#ifdef PORT
+    struct Actor *cur;
+
+    for (cur = gWorld->objs; cur != NULL; cur = cur->link.activeNext)
+        if (cur == obj)
+            return true;
+#endif
+    return obj->link.activeNext != NULL;
+}
+
 /* Puts an actor on the contact list; handler is called for a jump and for the tools. */
 void contact_list_add(struct Actor *obj, ContactHandler handler)
 {
-    if (obj->link.activeNext == NULL)
+    if (!is_on_contact_list(obj))
     {
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
@@ -1663,7 +1676,7 @@ void contact_list_add(struct Actor *obj, ContactHandler handler)
 /* Puts an enemy on the contact list that jumps and hammers can hit. */
 void contact_list_add_enemy(struct Actor *obj)
 {
-    if (obj->link.activeNext == NULL)
+    if (!is_on_contact_list(obj))
     {
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
