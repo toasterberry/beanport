@@ -8,6 +8,7 @@
 #endif
 
 #include "platform/host/host.h"
+#include "platform/view.h"
 #include "player.h"
 
 #ifdef BIG_ENDIAN
@@ -24,6 +25,8 @@ void SYS_Report(const char *format, ...);
 static FILE *sFile;
 static u32 sReportEvery = 10000;
 static u32 sReportFrom;
+static u32 sLookEvery;
+static u32 sShow;
 
 static u32 read_byte(void)
 {
@@ -73,6 +76,38 @@ bool __wrap_play_load(const char *inputs, const char *outDir)
     return sFile != NULL;
 }
 
+static void show(const u16 *pixels)
+{
+    u32 x;
+    u32 y;
+
+    for (y = 0; y < gViewHeight; y++)
+        for (x = 0; x < gViewWidth; x += 40)
+        {
+            char text[161] = "";
+            u32 i;
+
+            for (i = 0; i < 40 && x + i < gViewWidth; i++)
+                sprintf(text + i * 4, "%04x", pixels[y * gViewWidth + x + i] & 0x7FFF);
+            REPORT("PART %u %u %u %s\n", (unsigned)gFrame, (unsigned)x, (unsigned)y, text);
+        }
+}
+
+/* Sound takes long: only the last tenth before each picture has it. */
+static void look(const u16 *pixels)
+{
+    if (pixels != NULL && gFrame == sShow)
+        show(pixels);
+    if (sLookEvery != 0 && gFrame % sLookEvery == 0)
+    {
+        state_look(pixels);
+        REPORT("LOOK %u %08x %08x\n", (unsigned)gFrame, gPictureSum, gSoundSum);
+        gSoundSum = 0;
+    }
+    gDraws = gFrame + 1 == sShow || (sLookEvery != 0 && (gFrame + 1) % sLookEvery == 0);
+    gHears = sLookEvery != 0 && gFrame % sLookEvery >= sLookEvery - sLookEvery / 10;
+}
+
 static void read_order(void)
 {
     u32 order = read_half();
@@ -91,6 +126,10 @@ static void read_order(void)
         sReportFrom = b;
         return;
     }
+    if (order == ORDER_LOOK)
+        sLookEvery = a;
+    if (order == ORDER_SHOW)
+        sShow = a;
 #ifdef _WIN32
     if (order == ORDER_SPELL)
     {
@@ -116,6 +155,7 @@ u32 __wrap_play_frame(const u16 *pixels)
         else
             left = read_half();
     }
+    look(pixels);
     if (gFrame >= sReportFrom && gFrame % sReportEvery == 0)
         report("AT");
     left--;

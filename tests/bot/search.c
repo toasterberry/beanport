@@ -526,7 +526,7 @@ static struct Family *family_of(unsigned flags, int room)
 struct Group
 {
     struct Family *family;
-    unsigned sig;
+    unsigned sig, flags;
     int *hot, hotHead, hotTail, hotCap, hots; /* places where a technique probably leads on */
     int statue; /* wants water */
     int rocks;
@@ -779,6 +779,7 @@ static struct Group *group_of(int depth, int from)
     g = calloc(1, sizeof(*g));
     g->family = family_of(gState.flagsHash, gState.room);
     g->sig = s;
+    g->flags = gState.flagsHash;
     g->room = gState.room;
     g->progress = game_progress();
     g->depth = depth;
@@ -936,8 +937,7 @@ static const int sPad[8] = {KEY_right, KEY_right | KEY_down, KEY_down, KEY_down 
 
 static int same_group(struct Group *g)
 {
-    return !gCrashed && gState.calm && gState.room == g->room &&
-        gState.flagsHash == snap_state(snap_current())->flagsHash;
+    return !gCrashed && gState.calm && gState.room == g->room && gState.flagsHash == g->flags;
 }
 
 /* Makes the bro's button do `action`; 0 if he hasn't got it */

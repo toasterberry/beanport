@@ -2,11 +2,15 @@
 """Play recordings of the whole game on a port and compare its state with the PC version's, frame by frame.
 
     tests/replay/run.py pc|wii [NAME...] [--save]
+    tests/replay/run.py wii [NAME...] --look [WIDTHxHEIGHT]
 
 The recordings are private: RECORDINGS=path (default ../private/story) is a folder with story.mov, from power-on to the
 end, and side/NAME.mov, which leave the story at the frame that side/list.json has. NAME: story or one of those;
 default: all. pc --save makes the results of the PC version the expected ones (expected.json there). When a port
 differs, the first frame with a difference is searched for.
+
+--look compares pictures and sound instead: every 600 frames a picture and the sound of the 60 frames before it, on the
+PC and the port. The first that differ go to build/tests/replay/look, the PC's on the left.
 
 The programs are built from the working tree, without drawing and sound. The environment is that of
 tools/port/configure.py (SDL, DEVKITPRO), with DOLPHIN=path of Dolphin.exe for wii. For another port, add a class to
@@ -31,9 +35,11 @@ import card  # noqa: E402
 
 OUT = "build/tests/replay"
 MOVE = struct.Struct("<HBxiii")  # keys, or the number of an order and its arguments
-ORDER_SPELL, ORDER_OLD, ORDER_REPORT, ORDER_END = 6, 100, 101, 110  # as in player.h
+ORDER_SPELL, ORDER_OLD, ORDER_REPORT, ORDER_LOOK, ORDER_SHOW, ORDER_END = 6, 100, 101, 102, 103, 110  # as in player.h
 WRAPPED = "play_load play_frame room_update video_draw_line video_end_picture sound_render platform_save".split()
 REPORT_EVERY = 10000
+LOOK_EVERY = 600
+PICTURES_MAX = 4  # of those that differ in a recording
 SILENCE = 60  # seconds without a report
 LOW_PRIORITY = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
 
@@ -72,7 +78,7 @@ def read_moves(path):
         return list(MOVE.iter_unpack(f.read()))
 
 
-def encode(moves, old, every=REPORT_EVERY, first=0):
+def encode(moves, old, every=REPORT_EVERY, first=0, orders=()):
     """The recording as player.c reads it; the first `old` moves are played the old way"""
     out = bytearray()
 
@@ -82,6 +88,8 @@ def encode(moves, old, every=REPORT_EVERY, first=0):
     order(ORDER_REPORT, every, first)
     order(ORDER_OLD, 1)
     order(ORDER_SPELL, 1)
+    for extra in orders:
+        order(*extra)
     last, count = 0, 0
     for i, (keys, number, *args) in enumerate(moves):
         if number or keys != last or count == 0xFFFF or i == old:
@@ -232,6 +240,8 @@ PORTS = {"pc": Pc, "wii": Wii}
 # ==========================================================================
 
 REPORT = re.compile(r"(AT|END) (\d+) (\w{8}) (.*)")
+LOOK = re.compile(r"LOOK (\d+) (\w{8}) (\w{8})")
+PART = re.compile(r"PART \d+ (\d+) (\d+) (\w+)")
 TROUBLE = re.compile(r"crash|Invalid (?:read|write)|ISI exception|the recording has no end|is not the ROM|No ROM")
 
 
@@ -243,8 +253,9 @@ def remove(path):
             time.sleep(.25)
 
 
-def play(port, name, recording, expected=None):
-    """-> ({frame: [checksum, description]}, what went wrong or None). Stops at the first difference from `expected`."""
+def play(port, name, recording, expected=None, others=None):
+    """-> ({frame: [checksum, description]}, what went wrong or None). Stops at the first difference from `expected`.
+    others: a list for the lines that are neither."""
     folder = os.path.join(ROOT, OUT, port.name, "runs", name)
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
@@ -270,6 +281,9 @@ def play(port, name, recording, expected=None):
                             return found, f"different at frame {frame}"
                         if over:  # what comes after it, on the way out, is of no interest
                             break
+                    elif others is not None and line.find("LOOK ") + line.find("PART ") >= -1:
+                        others.append(line)
+                        heard = time.time()
                     elif TROUBLE.search(line):
                         trouble = trouble or line.strip()[:300]
             if trouble and "Invalid" not in trouble:
@@ -306,6 +320,54 @@ def find_difference(ports, name, moves, old, frame):
     return "  not found again in a second run"
 
 
+def write_pictures(path, pictures):
+    """A bitmap of the pictures side by side; each: {(x, y): four digits for each pixel}"""
+    rows = {}
+    for number, picture in enumerate(pictures):
+        for (x, y), digits in sorted(picture.items()):
+            row = rows.setdefault(y, {}).setdefault(number, bytearray())
+            for i in range(0, len(digits), 4):
+                colour = int(digits[i:i + 4], 16)
+                row += bytes((colour >> shift & 31) * 255 // 31 for shift in (10, 5, 0))
+    lines = [b"".join(bytes(row[n]) for n in sorted(row)) for _, row in sorted(rows.items(), reverse=True)]
+    if not lines:
+        return
+    width = len(lines[0]) // 3
+    data = b"".join(line + bytes(-len(line) % 4) for line in lines)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<2sIIIIiiHHIIiiII", b"BM", 54 + len(data), 0, 54, 40, width, len(lines), 1, 24, 0,
+                            len(data), 0, 0, 0, 0) + data)
+
+
+def look(ports, name, moves, old, size):
+    """-> a text about the differences between the pictures and the sound of the two ports, and whether there are any"""
+    def run_both(orders, tag, until):
+        recording = encode(cut(moves, until) if until else moves, old, orders=orders)
+        lines = [[], []]
+        with ThreadPoolExecutor(2) as pool:
+            ends = list(pool.map(lambda i: play(ports[i], name + tag, recording, None, lines[i]), (0, 1)))
+        return lines, [trouble for _, trouble in ends if trouble]
+
+    view = (ORDER_LOOK, LOOK_EVERY, *size)
+    lines, trouble = run_both([view], "-look", None)
+    seen = [{int(m[1]): (m[2], m[3]) for m in map(LOOK.search, part) if m} for part in lines]
+    pictures = [n for n in seen[0] if n in seen[1] and seen[0][n][0] != seen[1][n][0]]
+    sounds = [n for n in seen[0] if n in seen[1] and seen[0][n][1] != seen[1][n][1]]
+    if not trouble and seen[0].keys() != seen[1].keys():
+        trouble = ["they end at different frames"]
+    folder = os.path.join(ROOT, OUT, "look")
+    os.makedirs(folder, exist_ok=True)
+    for n in pictures[:PICTURES_MAX]:
+        lines, _ = run_both([view, (ORDER_SHOW, n)], f"-{n}", n + 1)
+        write_pictures(os.path.join(folder, f"{name}-{n}.bmp"),
+                       [{(int(m[1]), int(m[2])): m[3] for m in map(PART.search, part) if m} for part in lines])
+    text = f"{name:14} {len(seen[0]):6} looks, {len(pictures)} pictures and {len(sounds)} sounds differ"
+    for what, frames in (("pictures", pictures), ("sounds", sounds)):
+        if frames:
+            text += f"\n  {what}: {' '.join(map(str, frames[:20]))}"
+    return "\n  ".join([text, *trouble]), bool(pictures or sounds or trouble)
+
+
 def cut(moves, frames):
     for i, move in enumerate(moves):
         if not move[1]:
@@ -320,10 +382,13 @@ def main():
     parser.add_argument("port", choices=PORTS)
     parser.add_argument("names", nargs="*", metavar="NAME")
     parser.add_argument("--save", action="store_true", help="only pc: these are the expected results from now on")
+    parser.add_argument("--look", nargs="?", const="240x160", metavar="WIDTHxHEIGHT")
     parser.add_argument("--jobs", type=int, help="how many at once")
     args = parser.parse_args()
     if args.save and args.port != "pc":
         parser.error("--save is for pc")
+    if args.look and args.port == "pc":
+        parser.error("--look compares another port with pc")
 
     folder = os.environ.get("RECORDINGS", os.path.join(ROOT, "..", "private", "story"))
     recordings = Recordings(folder)
@@ -339,6 +404,16 @@ def main():
 
     port, pc = PORTS[args.port](), PORTS["pc"]()
     port.build()
+    if args.look:
+        pc.build()
+        size = [int(n) for n in args.look.split("x")]
+        with ThreadPoolExecutor(args.jobs or port.jobs) as pool:
+            results = pool.map(lambda name: look((pc, port), name, *recordings.moves(name), size), names)
+            differs = 0
+            for text, bad in results:
+                print(text, flush=True)
+                differs += bad
+        sys.exit(f"{differs} of {len(names)} differ" if differs else None)
     lock, failed, start = threading.Lock(), [], time.time()
 
     def one(name):

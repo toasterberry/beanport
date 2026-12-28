@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "math/mt19937.h"
+#include "platform/view.h"
 #include "script/script_vars.h"
 #include "struct/field_obj.h"
 #include "struct/game_vars.h"
@@ -20,11 +21,15 @@ int gReplaysOld;
 u32 gReplaySum = 2166136261u;
 struct Room *gRoomNow;
 int gRoomTicks;
-int gDraws; /* only the bot sets it */
+int gDraws;
+unsigned int gPictureSum;
+unsigned int gSoundSum;
+int gHears;
 
 void __real_room_update(struct Room *room);
 void __real_video_draw_line(u32 y, u16 *picture);
 void __real_video_end_picture(u16 *picture);
+u32 __real_sound_render(s16 (*out)[2]);
 
 void __wrap_room_update(struct Room *room)
 {
@@ -47,11 +52,35 @@ void __wrap_video_end_picture(u16 *picture)
 
 u32 __wrap_sound_render(s16 (*out)[2])
 {
-    return 0;
+    u32 count;
+    u32 sum = gSoundSum;
+    u32 i;
+
+    if (!gHears)
+        return 0;
+    count = __real_sound_render(out);
+    for (i = 0; i < count; i++)
+    {
+        SUM((u16)out[i][0]);
+        SUM((u16)out[i][1]);
+    }
+    gSoundSum = sum;
+    return count;
 }
 
 void __wrap_platform_save(const u8 *data, u32 size)
 {
+}
+
+void state_look(const u16 *picture)
+{
+    u32 sum = 0;
+    u32 i;
+
+    if (picture != NULL)
+        for (i = 0; i < gViewWidth * gViewHeight; i++)
+            SUM(picture[i] & 0x7FFF);
+    gPictureSum = sum;
 }
 
 static bool32 is_in_room(void)
@@ -177,6 +206,9 @@ void state_order(int order, int a, int b, int c)
         break;
     case ORDER_SPELL:
         choose_spell_script(a);
+        break;
+    case ORDER_LOOK:
+        view_set_size(b, c);
         break;
     case ORDER_OLD:
         gReplaysOld = a;
