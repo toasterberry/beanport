@@ -303,6 +303,14 @@ static void fix_script_class(struct TaskDesc *klass)
     klass->run.thisOffset = -(s32)OFFSET_OF(struct FieldScript, task);
 }
 
+/* Magikoopa makes a random enemy stronger: slot 1 + random(5), until there is one. Alone in slot 0 it went on for
+ * ever; now it is slot random(6). */
+void rom_data_fix_scripts(u8 *rom)
+{
+    rom[0x2957D6] = 6 << 2;
+    rom[0x2957E2] = 0 << 4;
+}
+
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats)
 {
     u32 i;

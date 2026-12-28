@@ -78,6 +78,9 @@ struct RomLoadStats
     u32 oddPointers;
 };
 
+/* Corrects a script that can hang. Comes before the others; `rom` can be anywhere. */
+void rom_data_fix_scripts(u8 *rom);
+
 /* Copies the data with pointers. `rom` has to lie at ROM_ADDRESS. Returns FALSE if memory runs out. */
 bool32 rom_data_load(const u8 *rom, u32 size, struct RomLoadStats *stats);
 

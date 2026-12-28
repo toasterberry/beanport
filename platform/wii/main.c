@@ -121,6 +121,7 @@ static void load_rom(void)
     if (!read_rom(original))
         fail("No ROM of Mario & Luigi - Superstar Saga (Europe) in " FOLDER);
 
+    rom_data_fix_scripts(original);
     memcpy((void *)ROM_AREA, original, ROM_SIZE);
     map_rom();
     if (!rom_data_convert((u8 *)ROM_ADDRESS, original, ROM_SIZE, work, (u8 *)ROM_AREA - work, &stats))

@@ -103,6 +103,7 @@ static const u8 *load_rom(char *path, size_t size)
         if (!isRight)
             fail("Please put your ROM of Mario & Luigi - Superstar Saga (Europe), a .gba file, next to this program.");
     }
+    rom_data_fix_scripts(rom);
     VirtualProtect(rom, ROM_SIZE, PAGE_READONLY, &before);
     return rom;
 }
