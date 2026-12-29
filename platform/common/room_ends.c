@@ -17,18 +17,6 @@
 #define STACK(room, sides, n, patches)  {room, sides, 0, n, ARRAY_COUNT(patches), patches, 0, NULL}
 #define FRAME(room, pieces)             {room, LEFT | RIGHT | TOP | BOTTOM, 0, 1, 0, NULL, ARRAY_COUNT(pieces), pieces}
 
-static const struct EndPatch sEnds10[] = {
-    {SIDE_LEFT, END_TILES, 0, 0, 1, 1, 0, 1, 0, 0},
-    {SIDE_LEFT, END_TILES, 0, 0, 1, 1, 18, 2, 0, 18},
-    FLAT(SIDE_LEFT, 0, 2, 20),
-    {SIDE_RIGHT, END_TILES, 0, 0, 1, 1, 0, 1, 29, 0},
-    {SIDE_RIGHT, END_TILES, 0, 0, 1, 1, 18, 2, 29, 18},
-    FLAT(SIDE_RIGHT, 0, 2, 20),
-    FLAT(SIDE_TOP, 0, 23, 2),
-    {SIDE_BOTTOM, END_STRETCH, BG1, 0, 1, 1, 0, WHOLE, 0, 159},
-    FLAT(SIDE_BOTTOM, 0, 50, 155),
-};
-
 static const struct FramePiece sFrame11[] = {
     {-26, 8, 24, 36, 2, 2, 0, 0, BG1 | BG2 | BG3, 2, 16, 11},
     {32, 16, 24, 28, 2, 2, 0, 0, BG1 | BG2 | BG3, 2, 16, 11},
@@ -123,15 +111,6 @@ static const struct EndPatch sEnds16[] = {
     {SIDE_RIGHT, END_MIRROR, BG1 | BG2 | BG3, 0, 60, 60, 0, WHOLE, 0, 0},
 };
 
-static const struct EndPatch sEnds18[] = {
-    FLAT(SIDE_TOP, BG2, 100, 2),
-    FLAT(SIDE_BOTTOM, BG2, 100, 158),
-    FLAT(SIDE_TOP, BG1, 2, 2),
-    FLAT(SIDE_BOTTOM, BG1, 2, 2),
-    FLAT(SIDE_TOP, 0, 2, 2),
-    FLAT(SIDE_BOTTOM, 0, 2, 2),
-};
-
 static const struct EndPatch sEnds20[] = {
     {SIDE_LEFT, END_MIRROR, 0, 0, 1, 2, 0, 19, 0, 0},
     {SIDE_LEFT, END_TILES, 0, 1, 1, 2, 0, 19, 0, 0},
@@ -186,6 +165,15 @@ static const struct FramePiece sFrame33[] = {
     {-2, 14, 2, 6, 2, 6, 0, 0, BG1 | BG2 | BG3, 26, 32, 33},
     {34, 14, 2, 2, 2, 2, 0, 0, BG1 | BG2 | BG3, 26, 14, 33},
     {-26, -4, 32, 2, 2, 2, 0, 0, BG1 | BG2 | BG3, 2, 0, 33},
+};
+
+static const struct EndPatch sEnds93[] = {
+    FLAT(SIDE_TOP, BG2, 100, 2),
+    FLAT(SIDE_BOTTOM, BG2, 100, 158),
+    FLAT(SIDE_TOP, BG1, 2, 2),
+    FLAT(SIDE_BOTTOM, BG1, 2, 2),
+    FLAT(SIDE_TOP, 0, 2, 2),
+    FLAT(SIDE_BOTTOM, 0, 2, 2),
 };
 
 static const struct FramePiece sFrame106[] = {
@@ -495,35 +483,6 @@ static const struct EndPatch sEnds273[] = {
     {SIDE_RIGHT, END_TILES, 0, 0, 4, 4, 28, 4, 2, 2},
     {SIDE_RIGHT, END_TILES, 0, 0, 4, 4, 32, 4, 2, 2},
     {SIDE_RIGHT, END_TILES, 0, 0, 4, 4, 36, 4, 2, 2},
-};
-
-static const struct FramePiece sFrame275[] = {
-    {-26, -4, 24, 48, 4, 4, 0, 0, BG1 | BG2 | BG3, 14, 0, 275},
-    {32, -4, 24, 48, 4, 4, 2, 0, BG1 | BG2 | BG3, 14, 0, 275},
-    {4, -4, 18, 4, 18, 4, 0, 0, BG1 | BG2 | BG3, 34, 50, 274},
-    {30, 8, 2, 36, 2, 8, 0, 4, BG1 | BG2 | BG3, 32, 38, 274},
-    {-6, 8, 6, 36, 6, 8, 0, 4, BG1 | BG2 | BG3, 52, 38, 274},
-    {24, -4, 8, 4, 8, 4, 0, 0, BG1 | BG2 | BG3, 34, 50, 274},
-    {6, 40, 6, 4, 8, 4, 0, 0, BG1 | BG2 | BG3, 18, 20, 274},
-    {12, 40, 6, 4, 6, 4, 0, 0, BG1 | BG2 | BG3, 12, 28, 275},
-    {-8, 0, 8, 8, 8, 8, 0, 0, BG1 | BG2 | BG3, 12, 0, 275},
-    {22, 40, 4, 4, 8, 4, 0, 0, BG1 | BG2 | BG3, 18, 20, 274},
-    {-8, -4, 10, 4, 10, 4, 0, 0, BG1 | BG2 | BG3, 42, 50, 274},
-    {30, 2, 2, 6, 2, 6, 0, 0, BG1 | BG2 | BG3, 10, 2, 275},
-    {4, 40, 2, 4, 2, 4, 0, 0, BG1 | BG2 | BG3, 2, 26, 275},
-    {28, 40, 2, 4, 2, 8, 0, 4, BG1 | BG2 | BG3, 30, 38, 274},
-    {-24, 40, 26, 4, 26, 8, 0, 4, BG1 | BG2 | BG3, 34, 38, 274},
-    {-26, -4, 50, 2, 4, 4, 0, 0, BG1 | BG2 | BG3, 14, 0, 275},
-    {20, 40, 2, 4, 2, 4, 0, 0, BG1 | BG2 | BG3, 2, 26, 275},
-    {2, 42, 2, 2, 8, 2, 4, 0, BG1 | BG2 | BG3, 62, 18, 274},
-    {18, 42, 2, 2, 8, 2, 4, 0, BG1 | BG2 | BG3, 62, 18, 274},
-    {22, 42, 6, 2, 8, 4, 0, 2, BG1 | BG2 | BG3, 18, 20, 274},
-    {26, 40, 2, 2, 2, 4, 0, 0, BG1 | BG2 | BG3, 2, 32, 275},
-    {30, 0, 2, 2, 2, 2, 0, 0, BG1 | BG2 | BG3, 2, 8, 275},
-    {2, 40, 2, 2, 8, 2, 4, 0, BG1 | BG2 | BG3, 62, 20, 274},
-    {18, 40, 2, 2, 8, 2, 4, 0, BG1 | BG2 | BG3, 62, 20, 274},
-    {0, -4, 4, 4, 4, 4, 0, 0, BG1 | BG2 | BG3, 34, 50, 274},
-    {20, -4, 4, 4, 4, 4, 0, 0, BG1 | BG2 | BG3, 34, 50, 274},
 };
 
 static const struct EndPatch sEnds284[] = {
@@ -1136,40 +1095,6 @@ static const struct EndPatch sEnds453[] = {
     {SIDE_BOTTOM, END_TILES, BG1 | BG2 | BG3, 0, 4, 4, 0, WHOLE, 0, 16},
 };
 
-static const struct EndPatch sEnds455[] = {
-    {SIDE_LEFT, END_MIRROR, 0, 0, 10, 255, 0, 12, 0, 0},
-    {SIDE_RIGHT, END_MIRROR, 0, 0, 17, 255, 0, 8, 13, 0},
-    {SIDE_RIGHT, END_MIRROR, 0, 0, 4, 255, 8, 6, 26, 8},
-    {SIDE_LEFT, END_TILES, 0, 8, 3, 29, 26, 2, 11, 36},
-    {SIDE_LEFT, END_TILES, 0, 27, 2, 29, 24, 2, 22, 18},
-    {SIDE_LEFT, END_TILES, 0, 28, 2, 29, 38, 2, 14, 36},
-    {SIDE_LEFT, END_TILES, 0, 3, 5, 29, 31, 3, 4, 22},
-    {SIDE_LEFT, END_TILES, 0, 26, 3, 29, 14, 2, 21, 16},
-    {SIDE_LEFT, END_TILES, 0, 28, 2, 29, 21, 2, 10, 34},
-    {SIDE_LEFT, END_TILES, 0, 13, 3, 29, 13, 2, 11, 36},
-    {SIDE_LEFT, END_TILES, 0, 16, 2, 29, 28, 2, 22, 18},
-    {SIDE_LEFT, END_TILES, 0, 9, 2, 29, 22, 2, 14, 36},
-    {SIDE_LEFT, END_TILES, 0, 19, 5, 29, 19, 3, 4, 22},
-    {SIDE_LEFT, END_TILES, 0, 7, 3, 29, 16, 2, 21, 16},
-    {SIDE_LEFT, END_TILES, 0, 4, 2, 29, 37, 2, 10, 34},
-    {SIDE_LEFT, END_TILES, 0, 10, 3, 29, 38, 2, 11, 36},
-    {SIDE_RIGHT, END_TILES, 0, 24, 3, 29, 27, 2, 11, 36},
-    {SIDE_RIGHT, END_TILES, 0, 25, 2, 29, 35, 2, 22, 18},
-    {SIDE_RIGHT, END_TILES, 0, 25, 2, 29, 19, 2, 14, 36},
-    {SIDE_RIGHT, END_TILES, 0, 24, 5, 29, 15, 3, 4, 22},
-    {SIDE_RIGHT, END_TILES, 0, 5, 3, 29, 33, 2, 21, 16},
-    {SIDE_RIGHT, END_TILES, 0, 14, 2, 29, 27, 2, 10, 34},
-    {SIDE_RIGHT, END_TILES, 0, 12, 3, 29, 34, 2, 11, 36},
-    {SIDE_RIGHT, END_TILES, 0, 5, 2, 29, 28, 2, 22, 18},
-    {SIDE_RIGHT, END_TILES, 0, 4, 2, 29, 17, 2, 14, 36},
-    {SIDE_RIGHT, END_TILES, 0, 9, 5, 29, 16, 3, 4, 22},
-    {SIDE_RIGHT, END_TILES, 0, 25, 3, 29, 31, 2, 21, 16},
-    {SIDE_RIGHT, END_TILES, 0, 15, 2, 29, 20, 2, 10, 34},
-    {SIDE_RIGHT, END_TILES, 0, 20, 3, 29, 37, 2, 11, 36},
-    {SIDE_LEFT, END_FLAT, 0, 0, 1, 1, 0, 40, 124, 116},
-    {SIDE_RIGHT, END_FLAT, 0, 0, 1, 1, 0, 40, 124, 116},
-};
-
 static const struct EndPatch sEnds456[] = {
     {SIDE_TOP, END_MIRROR, 0, 0, 1, 255, 57, 6, 57, 0},
     {SIDE_TOP, END_MIRROR, 0, 0, 1, 255, 151, 6, 151, 0},
@@ -1657,12 +1582,10 @@ static const struct EndPatch sEnds503[] = {
 
 static const struct RoomEnds sRoomEnds[] = {
     BLACK(2, LEFT | RIGHT | TOP | BOTTOM),
-    ENDS(10, LEFT | RIGHT | TOP | BOTTOM, sEnds10),
     FRAME(11, sFrame11),
     ENDS(12, LEFT | RIGHT | TOP | BOTTOM, sEnds12),
-    ENDS(13, LEFT | RIGHT | TOP | BOTTOM, sEnds10),
     STACK(16, LEFT | RIGHT | TOP | BOTTOM, 4, sEnds16),
-    FADES(18, TOP | BOTTOM, sEnds18),
+    BLACK(18, TOP | BOTTOM),
     BLACK(19, TOP | BOTTOM),
     ENDS(20, LEFT | RIGHT, sEnds20),
     BLACK(22, LEFT | RIGHT),
@@ -1673,6 +1596,7 @@ static const struct RoomEnds sRoomEnds[] = {
     FRAME(33, sFrame33),
     BLACK(34, TOP | BOTTOM),
     BLACK(35, LEFT),
+    BLACK(42, LEFT | RIGHT),
     BLACK(51, LEFT),
     BLACK(55, LEFT),
     BLACK(56, LEFT | RIGHT | TOP | BOTTOM),
@@ -1696,7 +1620,7 @@ static const struct RoomEnds sRoomEnds[] = {
     BLACK(89, LEFT | RIGHT),
     BLACK(91, LEFT | RIGHT | TOP | BOTTOM),
     BLACK(92, LEFT | RIGHT | TOP | BOTTOM),
-    FADES(93, TOP | BOTTOM, sEnds18),
+    FADES(93, TOP | BOTTOM, sEnds93),
     BLACK(95, LEFT | RIGHT | TOP | BOTTOM),
     BLACK(97, LEFT | RIGHT),
     BLACK(98, LEFT | RIGHT),
@@ -1788,7 +1712,7 @@ static const struct RoomEnds sRoomEnds[] = {
     BLACK(271, RIGHT),
     BLACK(272, LEFT | RIGHT),
     ENDS(273, LEFT | RIGHT, sEnds273),
-    FRAME(275, sFrame275),
+    BLACK(275, LEFT | RIGHT),
     ENDS(276, LEFT | RIGHT, sEnds160),
     BLACK(277, RIGHT),
     ENDS(278, LEFT | RIGHT, sEnds160),
@@ -1915,7 +1839,7 @@ static const struct RoomEnds sRoomEnds[] = {
     ENDS(451, LEFT | RIGHT | TOP | BOTTOM, sEnds450),
     ENDS(452, LEFT | RIGHT | TOP | BOTTOM, sEnds452),
     ENDS(453, TOP | BOTTOM, sEnds453),
-    ENDS(455, LEFT | RIGHT, sEnds455),
+    BLACK(455, LEFT | RIGHT),
     ENDS(456, TOP | BOTTOM, sEnds456),
     BLACK(463, RIGHT),
     BLACK(464, LEFT),
