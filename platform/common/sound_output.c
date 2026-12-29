@@ -17,6 +17,7 @@
 #define NOISE_BITS   28 /* fraction of the noise's clock */
 #define FULL_VOLUME  0x8000
 #define FADES        94 /* a second */
+#define STRETCH_PART 30000 /* of the rate, in samples a frame: a thousandth or two */
 
 enum
 {
@@ -44,6 +45,7 @@ static u32 sSweepSteps;
 static bool8 sEnhanced;
 static u32 sRate = SOUND_OUTPUT_RATE;
 static u32 sStepRate = SOUND_OUTPUT_RATE * OVERSAMPLING;
+static s32 sStretch;
 
 static const u8 sDuties[4] = {0x01, 0x03, 0x0F, 0xFC};
 
@@ -186,17 +188,23 @@ u32 sound_set_mixing(u32 mixing, u32 interpolation, u32 rate)
     return sRate;
 }
 
+void sound_stretch(s32 direction)
+{
+    sStretch = direction;
+}
+
 static u32 count_samples(void)
 {
     static u32 rest;
+    s32 stretch = sStretch * (s32)(sRate / STRETCH_PART);
     u64 cycles;
 
     if (!sEnhanced)
-        return SOUND_OUTPUT_SAMPLES;
+        return SOUND_OUTPUT_SAMPLES + stretch;
 
     cycles = (u64)sRate * FRAME_CYCLES + rest;
     rest = cycles & ((1 << CYCLE_BITS) - 1);
-    return cycles >> CYCLE_BITS;
+    return (cycles >> CYCLE_BITS) + stretch;
 }
 
 /* Silent while a cutscene is skipped */

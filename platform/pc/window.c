@@ -198,6 +198,14 @@ void window_handle_event(const SDL_Event *event)
     }
 }
 
+static void use_cursor(void)
+{
+    if (settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN)
+        SDL_HideCursor();
+    else
+        SDL_ShowCursor();
+}
+
 void window_use_settings(void)
 {
     if (sWindow == NULL)
@@ -205,6 +213,7 @@ void window_use_settings(void)
 
     SDL_SetRenderVSync(sRenderer, settings_get(SETTING_MOTION));
     SDL_SetWindowFullscreen(sWindow, settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN);
+    use_cursor();
     make_colours();
     window_choose_view();
 }
@@ -225,6 +234,8 @@ bool window_open(int width, int height)
         return false;
 
     SDL_SetRenderVSync(sRenderer, !isTest && settings_get(SETTING_MOTION));
+    if (!isTest)
+        use_cursor();
     make_colours();
     window_choose_view();
     return true;

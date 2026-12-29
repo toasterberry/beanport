@@ -280,13 +280,20 @@ static void play_sound(bool isHeard)
 {
     static s16 samples[SOUND_SAMPLES_MAX][2];
     int size = sound_render(samples) * sizeof(samples[0]);
+    int queued;
 
     if (!isHeard)
         return;
     if (sSound != NULL)
         fwrite(samples, 1, size, sSound);
-    if (sAudio != NULL && SDL_GetAudioStreamQueued(sAudio) <= size * 6)
+    if (sAudio == NULL)
+        return;
+
+    queued = SDL_GetAudioStreamQueued(sAudio);
+    if (queued <= size * 6)
         SDL_PutAudioStreamData(sAudio, samples, size);
+    /* The clock of the sound device is never quite the computer's. */
+    sound_stretch(queued < size * 2 ? 1 : queued > size * 4 ? -1 : 0);
 }
 
 /* On a screen with more than 60 pictures a second: those from the last frame to this one, until the next is due */

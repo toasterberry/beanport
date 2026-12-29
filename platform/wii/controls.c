@@ -33,6 +33,7 @@ static const u32 sClassic[KEY_COUNT] = {
 
 static bool sUsesPad; /* the one used last rumbles */
 static volatile bool sLeaves;
+static volatile bool sTurnsOff;
 
 static u32 find_keys(u32 held, const u32 *buttons)
 {
@@ -82,16 +83,28 @@ static u32 read_remote(void)
     return keys;
 }
 
-static void leave(void)
+static void leave(u32 irq, void *context)
 {
     sLeaves = true;
+}
+
+static void turn_off(void)
+{
+    sTurnsOff = true;
+}
+
+static void turn_off_by_remote(s32 channel)
+{
+    sTurnsOff = true;
 }
 
 void controls_open(void)
 {
     PAD_Init();
     WPAD_Init();
-    SYS_SetPowerCallback(leave);
+    SYS_SetResetCallback(leave);
+    SYS_SetPowerCallback(turn_off);
+    WPAD_SetPowerButtonCallback(turn_off_by_remote);
 }
 
 u32 controls_read(void)
@@ -105,6 +118,8 @@ u32 controls_read(void)
     remote = read_remote();
     if (pad != 0 || remote != 0)
         sUsesPad = pad != 0;
+    if (sTurnsOff)
+        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
     if (sLeaves)
         exit(0);
     return pad | remote;

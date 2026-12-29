@@ -20,8 +20,9 @@ everything from it.
 You need the European ROM, `Mario & Luigi - Superstar Saga (Europe) (En,Fr,De,Es,It)`, SHA-1
 `fa2314c2fbe0db1ab17175f8be7cceb0ab084efc`. No other version works, however nicely you ask.
 
-Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no download yet, so
-[build it](#building) first.
+There is no download yet, so [build it](#building) first.
+
+**On PC,** put the ROM next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`.
 
 | Game Boy | Keyboard | Gamepad |
 |---|---|---|
@@ -31,8 +32,22 @@ Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no down
 | Start, Select | Enter, Backspace | Start, Back |
 | *hold to skip a cutscene* | Tab | left face button |
 
-F11 is full screen. Your save lies next to the ROM as a `.sav`. If there is only a `.srm` from an emulator, the
-game carries on from that and leaves the file alone.
+F11 is full screen, and `mlss.ini` can change the buttons. Your save lies next to the ROM as a `.sav`. If there is
+only a `.srm` from an emulator, the game carries on from that and leaves the file alone.
+
+**On the Wii,** make a folder `apps/mlss` on the SD card with the ROM as `mlss.gba` and the program as `boot.dol`, and
+start it from the Homebrew Channel. The save is `mlss.sav` in the same folder; one from the PC works there too, and the
+other way round.
+
+| Game Boy | Remote, sideways | Remote and Nunchuk | Classic, GameCube |
+|---|---|---|---|
+| D-pad | D-pad | D-pad or stick | D-pad or stick |
+| A, B | 2, 1 | A, B | A, B |
+| L, R | B, A | C, Z | L, R |
+| Start, Select | +, - | +, - | +, - or Start, Z |
+| *hold to skip a cutscene* | A and B | 1 | X |
+
+HOME or the console's reset button goes back to the Homebrew Channel.
 
 If something looks wrong, or the game ever crashes or hangs, see [Stability](#stability).
 
@@ -153,8 +168,6 @@ export DEVKITPRO=/path/to/devkitPro
 python3 tools/port/configure.py wii
 ninja -f build/wii/build.ninja                             # build/wii/mlss.dol
 ```
-
-The ROM goes to `sd:/apps/mlss/mlss.gba`.
 
 It follows the console's own settings: 240p on a 4:3 TV, 480i on a wide one, 480p with component cables. On a
 50 Hz TV the game still runs at full speed. "TV Mode" in the options menu overrides that. GameCube controller,

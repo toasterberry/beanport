@@ -202,6 +202,16 @@ void controls_write(FILE *file)
     }
 }
 
+static SDL_Gamepad *open_first_gamepad(void)
+{
+    int count;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    SDL_Gamepad *gamepad = ids != NULL && count > 0 ? SDL_OpenGamepad(ids[0]) : NULL;
+
+    SDL_free(ids);
+    return gamepad;
+}
+
 void controls_handle_event(const SDL_Event *event)
 {
     if (event->type == SDL_EVENT_GAMEPAD_ADDED && sGamepad == NULL)
@@ -210,7 +220,7 @@ void controls_handle_event(const SDL_Event *event)
         SDL_GetGamepadID(sGamepad) == event->gdevice.which)
     {
         SDL_CloseGamepad(sGamepad);
-        sGamepad = NULL;
+        sGamepad = open_first_gamepad();
     }
 }
 

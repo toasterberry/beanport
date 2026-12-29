@@ -60,6 +60,9 @@ enum SoundInterpolation
 /* rate: only for the enhanced mixing. Returns the rate of what sound_render gives. */
 u32 sound_set_mixing(u32 mixing, u32 interpolation, u32 rate);
 
+/* -1, 0 or 1: the next frames are a little shorter, as they should be, or longer */
+void sound_stretch(s32 direction);
+
 /* All sound of the frame, left and right; to be called once per frame. Returns the number of samples. */
 u32 sound_render(s16 (*out)[2]);
 
