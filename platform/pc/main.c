@@ -52,7 +52,7 @@ static void fail(const char *text)
 {
     fprintf(stderr, "%s\n", text);
     if (sOutDir == NULL)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Superstar Saga", text, NULL);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Beanport", text, NULL);
     exit(1);
 }
 
@@ -184,7 +184,7 @@ static void write_save(void)
     isTold = true;
     fprintf(stderr, "The save file can't be written: %s\n", sSavePath);
     if (sOutDir == NULL)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Superstar Saga",
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Beanport",
                                  "Your progress can't be saved: the save file next to the ROM can't be written.", NULL);
 }
 

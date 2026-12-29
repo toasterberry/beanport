@@ -1,16 +1,16 @@
 ![Certified vibecoded slop: a man grilling Superstar Saga cartridges, keyboard under his arm](docs/banner.webp)
 
-# Mario & Luigi: Superstar Saga Ports
+# Beanport
 
-*Mario & Luigi: Superstar Saga* (Game Boy Advance, 2003) as a program of its own: no emulator, and room on
-the screen for both brothers.
+**A native port of *Mario & Luigi: Superstar Saga*** (Game Boy Advance, 2003): no emulator, and room on the screen
+for both brothers.
 
 **Supported platforms**
 
 - **PC:** Windows, 64-bit.
-- **Wii:** plays the whole game, but has only been tried in an emulator so far, which rather misses the point.
+- **Wii**
 
-More are [planned](#planned).
+How well each one is tested is under [Tested so far](#tested-so-far). More are [planned](#planned).
 
 There is **no game in here**: no ROM, graphics, music or text. You bring your own copy, and the port reads
 everything from it.
@@ -127,13 +127,27 @@ marked "PC only".
 
 - [RetroAchievements](https://retroachievements.org)
 
+## Tested so far
+
+| | By bots | By a human |
+|---|---|---|
+| **PC** | the whole story, side content, every room and battle | full playthrough in progress |
+| **Wii** | the whole story, in an emulator | not on a real Wii yet, a quick run is next |
+
+**Human playthrough on PC**, updated as it goes:
+
+`░░░░░░░░░░░░░░░░░░░░` 0%, just started (2026-12-29)
+
+So the bots have seen the credits, but no human has yet. Expect a rough edge here and there, above all in how things
+look and sound, which bots have no opinion on.
+
 ## Stability
 
-The whole game has been played from start to finish by a human, and by bots that don't get bored:
+What the bots did:
 
-- **The story,** from a new game to the credits: almost 16 hours of recorded play, by bots with generously boosted
-  stats. It plays identically on PC and on the Wii version in an emulator, checked every 100 frames. A speedrun
-  without glitches also plays through on PC.
+- **The story,** from a new game to the credits: almost 16 hours of recorded play, with generously boosted stats. It
+  plays identically on PC and on the Wii version in an emulator, checked every 100 frames. A speedrun without
+  glitches also plays through on PC.
 - **Side content:** the beanlets, the beanstones, the minigames and about a hundred optional blocks, beans and
   scenes. A few corners are still unvisited.
 - **Everything at random:** all 512 rooms and all 187 battles with random buttons, then billions of frames from
@@ -147,6 +161,12 @@ the folder `reports` with your settings, your save and every button you pressed 
 again and watch it break. The newest 50 are kept, they stay on your PC unless you send one, and new problems will
 be fixed as soon as possible. If something only looks wrong, press F9 there and then: the picture flashes, and the
 file remembers the moment. [Open an issue](../../issues) and attach the newest file.
+
+## Say something
+
+[Issues](../../issues) are open for anything: bugs, feature requests, questions, a room that looks odd, a platform you
+miss, or just how it runs for you. There is no form to fill in and no idea too small. A report from a real Wii is worth
+its weight in beans. Just please don't post the ROM or ask for one.
 
 ## Building
 
@@ -171,8 +191,7 @@ ninja -f build/wii/build.ninja                             # build/wii/mlss.dol
 
 It follows the console's own settings: 240p on a 4:3 TV, 480i on a wide one, 480p with component cables. On a
 50 Hz TV the game still runs at full speed. "TV Mode" in the options menu overrides that. GameCube controller,
-Classic Controller, Wii Remote held sideways, and Remote with Nunchuk are all in there, waiting for
-somebody to try them on a real Wii.
+Classic Controller, Wii Remote held sideways, and Remote with Nunchuk are all in there.
 
 **The original ROM** still comes out of the same code, byte for byte. That is how we know that nothing was
 broken on the way: put your ROM here as `baserom.gba`, then `python3 configure.py && ninja`.
@@ -191,5 +210,10 @@ It stands on the [Superstar Saga decompilation](https://github.com/JohnSoellnerD
 cartridge back into readable code. Without it there would be nothing here to port. That work in turn thanks
 [pret](https://github.com/pret) for the compiler. [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/matching.md](docs/matching.md) come from there too.
+
+## Licence
+
+What was written for this port is under the [MIT licence](LICENSE), which lists what that is. The decompiled code has no
+licence of its own, so it isn't ours to put under one.
 
 The game belongs to Nintendo and AlphaDream. This project belongs to neither of them and has nothing to do with them.

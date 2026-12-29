@@ -230,7 +230,7 @@ bool window_open(int width, int height)
         if (settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN)
             flags |= SDL_WINDOW_FULLSCREEN;
     }
-    if (!SDL_CreateWindowAndRenderer("Superstar Saga", width, height, flags, &sWindow, &sRenderer))
+    if (!SDL_CreateWindowAndRenderer("Beanport", width, height, flags, &sWindow, &sRenderer))
         return false;
 
     SDL_SetRenderVSync(sRenderer, !isTest && settings_get(SETTING_MOTION));

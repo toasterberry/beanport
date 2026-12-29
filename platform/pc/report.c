@@ -94,7 +94,7 @@ LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
         snprintf(text, sizeof(text), "The game has crashed (%08lX at %llx, frame %u). What you have saved is still there.%s",
                  record->ExceptionCode, info->ContextRecord->Rip, gFrame,
                  sFile != INVALID_HANDLE_VALUE ? "\n\nThe newest file in the folder \"reports\" has the details." : "");
-        MessageBoxA(NULL, text, "Superstar Saga", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+        MessageBoxA(NULL, text, "Beanport", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
     }
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -116,7 +116,7 @@ static void report_hang(void)
     write_place(what, size);
     if (MessageBoxA(NULL, "The game doesn't go on. The newest file in the folder \"reports\" has the details.\n\n"
                           "Close it? What you have saved is still there.",
-                    "Superstar Saga", MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST) == IDYES)
+                    "Beanport", MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST) == IDYES)
         TerminateProcess(GetCurrentProcess(), 1);
 }
 
