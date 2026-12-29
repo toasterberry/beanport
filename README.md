@@ -58,8 +58,9 @@ marked "PC only".
 ### Sound
 
 - **Mixer:** the GBA mixed its samples in 8 bits at about 16 kHz, which is where the hiss and crunch come from.
-  "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits, straight at 48
-  kHz, and gives out 16. "Original" mixes as the GBA did.
+  "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits and gives out 16. On
+  PC it mixes straight at the rate of your sound device, up to 384 kHz, and follows when you switch devices
+  (`sound_rate` in `mlss.ini` sets a fixed one); on the Wii at 48 kHz. "Original" mixes as the GBA did.
 - **Instruments:** how the gaps between a sample's points are filled when it is played at another pitch. "Raw", the
   default, leaves the steps in, as the game mostly did. Linear, 4-tap and 8-tap smooth them out; more taps keep
   more of the treble.

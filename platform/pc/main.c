@@ -200,16 +200,55 @@ static void open_test_window(void)
         fail(SDL_GetError());
 }
 
-static void open_window(void)
+#define DEVICE_NAME SDL_GetAudioDeviceName(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK)
+
+static char sDevice[256];
+static u32 sDeviceRate = 48000;
+
+static void use_sound_settings(void)
 {
-    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
+    u32 rate = settings_number(SETTING_SOUND_RATE); /* 0: auto */
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) || !window_open(0, 0))
-        fail(SDL_GetError());
+    sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
+                                  rate != 0 ? rate : SDL_clamp(sDeviceRate, 32000, SOUND_RATE_MAX));
+}
 
+static void open_sound(void)
+{
+    const char *name;
+    SDL_AudioSpec spec;
+
+    SDL_DestroyAudioStream(sAudio); /* an open device tells the rate it was opened with, not its own */
+    name = DEVICE_NAME;
+    snprintf(sDevice, sizeof(sDevice), "%s", name != NULL ? name : "");
+    if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL))
+        sDeviceRate = spec.freq;
+    use_sound_settings();
+
+    spec = (SDL_AudioSpec){SDL_AUDIO_S16LE, 2, sSoundRate};
     sAudio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (sAudio != NULL)
         SDL_ResumeAudioStreamDevice(sAudio);
+}
+
+/* SDL moves the sound to a new device without a word if it can open that at the old rate. */
+static void follow_device(void)
+{
+    const char *name;
+
+    if (gFrame % 60 != 0)
+        return;
+    name = DEVICE_NAME;
+    if (name != NULL && strncmp(name, sDevice, sizeof(sDevice) - 1) != 0)
+        open_sound();
+}
+
+static void open_window(void)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) || !window_open(0, 0))
+        fail(SDL_GetError());
+
+    open_sound();
     sNextFrame = SDL_GetTicksNS();
 }
 
@@ -307,6 +346,7 @@ static u32 show_frame(const u16 *pixels)
     else if (now - sNextFrame > FRAME_NS * 4)
         sNextFrame = now;
     handle_events();
+    follow_device();
     window_choose_view();
     controls_rumble(rumble_is_on());
     return report_keys(controls_read(), true);
@@ -352,8 +392,7 @@ static void use_settings(void)
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
     gMotionIsSmooth = settings_get(SETTING_MOTION);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
-    sSoundRate = sound_set_mixing(settings_get(SETTING_SOUND_MIXING), settings_get(SETTING_SOUND_INTERPOLATION),
-                                  settings_number(SETTING_SOUND_RATE));
+    use_sound_settings();
 }
 
 static char sSettingsPath[1100]; /* empty for tests */
@@ -385,12 +424,8 @@ void host_use_setting(enum Setting setting)
 {
     use_settings();
     window_use_settings();
-    if (setting == SETTING_SOUND_MIXING && sAudio != NULL)
-    {
-        SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, sSoundRate};
-
-        SDL_SetAudioStreamFormat(sAudio, &spec, NULL);
-    }
+    if (setting == SETTING_SOUND_MIXING)
+        open_sound();
 }
 
 int main(int argc, char **argv)

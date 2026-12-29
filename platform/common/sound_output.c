@@ -14,7 +14,9 @@
 #define FRAME_CYCLES 280896
 #define CYCLE_BITS   24 /* cycles in a second */
 #define NOISE_NARROW 8 /* 7 bits instead of 15 */
-#define FULL_VOLUME  512
+#define NOISE_BITS   28 /* fraction of the noise's clock */
+#define FULL_VOLUME  0x8000
+#define FADES        94 /* a second */
 
 enum
 {
@@ -32,7 +34,7 @@ struct CgbSound
     u8 envelope;
     u32 envelopeSteps; /* since the level changed */
     u32 stepsLeft;     /* until the length is over */
-    u32 phase;         /* one period of the wave is 2^32; of the noise's clock 2^16 */
+    u32 phase;         /* one period of the wave is 2^32; of the noise's clock 2^NOISE_BITS */
     u32 noise;
 };
 
@@ -150,7 +152,7 @@ static s32 wave_step(struct CgbSound *channel, u32 step, u32 volume)
 static s32 noise_step(struct CgbSound *channel, u32 step, u32 control)
 {
     step_envelope(channel);
-    for (channel->phase += step; channel->phase >= 0x10000; channel->phase -= 0x10000)
+    for (channel->phase += step; channel->phase >= 1 << NOISE_BITS; channel->phase -= 1 << NOISE_BITS)
     {
         u32 bit = (channel->noise ^ channel->noise >> 1) & 1;
 
@@ -167,7 +169,7 @@ static u32 noise_clock_step(u32 control)
     u32 shift = control >> 4;
     u32 clock = divisor == 0 ? CLOCK_NOISE * 2 : CLOCK_NOISE / divisor;
 
-    return shift >= 14 ? 0 : (u32)(((u64)clock << 16) / sStepRate >> (shift + 1));
+    return shift >= 14 ? 0 : (u32)(((u64)clock << NOISE_BITS) / sStepRate >> (shift + 1));
 }
 
 static s32 clamp_sample(s32 sample)
@@ -202,6 +204,7 @@ static void fade(s16 (*out)[2], u32 count)
 {
     static u32 volume = FULL_VOLUME;
     bool32 silent = cutscene_is_skipped();
+    u32 step = FULL_VOLUME * FADES / sRate;
     u32 i;
 
     if (!silent && volume == FULL_VOLUME)
@@ -209,10 +212,10 @@ static void fade(s16 (*out)[2], u32 count)
 
     for (i = 0; i < count; i++)
     {
-        if (silent && volume > 0)
-            volume--;
-        else if (!silent && volume < FULL_VOLUME)
-            volume++;
+        if (silent)
+            volume -= volume < step ? volume : step;
+        else
+            volume += FULL_VOLUME - volume < step ? FULL_VOLUME - volume : step;
         out[i][0] = out[i][0] * (s32)volume / FULL_VOLUME;
         out[i][1] = out[i][1] * (s32)volume / FULL_VOLUME;
     }

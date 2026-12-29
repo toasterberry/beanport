@@ -54,7 +54,8 @@ enum SoundInterpolation
 #define SOUND_OUTPUT_RATE    (SOUND_RATE * 4)
 #define SOUND_OUTPUT_SAMPLES (SOUND_FRAME_SAMPLES * 4)
 
-#define SOUND_SAMPLES_MAX 1700 /* a frame at 96000 Hz */
+#define SOUND_RATE_MAX    384000
+#define SOUND_SAMPLES_MAX 6500 /* a frame at that rate */
 
 /* rate: only for the enhanced mixing. Returns the rate of what sound_render gives. */
 u32 sound_set_mixing(u32 mixing, u32 interpolation, u32 rate);
