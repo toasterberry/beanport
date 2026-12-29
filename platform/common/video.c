@@ -234,12 +234,130 @@ static s32 place_on_layer(s32 at, const struct ViewRange *range, bool32 isMask)
 
 #define MAP_ENTRY(numbers, x, y) gViewShown.metatiles[(numbers)[(x) >> 4]][((y) >> 3 & 1) * 2 + ((x) >> 3 & 1)]
 
-/* A layer of the room, from its map instead of the part that is in VRAM, over what is there */
-static void draw_map_layer(u32 bg, u32 row, s32 from, s32 to, u16 *out)
+/* Part of a row in a room with RoomEnds: the pixels from `from` to `to` are what the place moved by (moveX, moveY) has. */
+struct RowPart
+{
+    s32 from;
+    s32 to;
+    s32 moveX;
+    s32 moveY;
+    s32 stepY; /* what moveY changes by in the next row */
+    bool8 isShown;
+    bool8 isFlat; /* all like the first one */
+    bool8 isMirrored; /* moveX - x instead of x + moveX */
+};
+
+#define MAIN_BG       3 /* the layer that is as large as the room */
+#define ROW_PARTS_MAX (VIEW_WIDTH_MAX / END_CELL * 2 + 4)
+
+struct RowParts
+{
+    u32 count; /* 0: the room has no RoomEnds */
+    struct RowPart parts[ROW_PARTS_MAX];
+};
+
+static struct RowParts sRowParts[4][END_STACK_MAX]; /* of each BG */
+static s32 sPartsStart[4]; /* the place in the layer that they were found for */
+static u32 sPartsRow;      /* the row that they are for */
+static u16 sMirrored[VIEW_WIDTH_MAX];
+
+/* The place in the layer that is at the left of the view */
+static s32 find_layer_start(u32 bg)
+{
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
+
+    return layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->scrollX, 9);
+}
+
+static void find_layer_parts(u32 bg, s32 y, struct EndLayer *endLayer)
+{
+    const struct ViewLayer *room = &gViewShown.layers[MAIN_BG];
+    struct RowParts *parts = &sRowParts[bg][endLayer->behind];
+    struct RowPart *part = NULL;
+    struct EndSource source;
+    s32 i;
+
+    parts->count = 0;
+    for (i = 0; i < (s32)gViewWidth; i += source.count)
+    {
+        s32 x = i + room->originX;
+        s32 moveX;
+        s32 moveY;
+
+        room_ends_look_up(gViewShown.ends, endLayer, x, y, room->x.size, room->y.size, &source);
+        moveX = source.isMirrored ? source.x + x - 2 * room->originX : source.x - x;
+        moveY = source.y - y;
+        if (source.count > gViewWidth - i)
+            source.count = gViewWidth - i;
+        if (part != NULL && part->isShown == source.isShown && part->isFlat == source.isFlat &&
+            part->isMirrored == source.isMirrored &&
+            (!source.isShown || (part->moveY == moveY && part->stepY == source.stepY - 1 && (source.isFlat ? part->moveX + part->from == moveX + i : part->moveX == moveX))))
+        {
+            part->to += source.count;
+            continue;
+        }
+        part = &parts->parts[parts->count++];
+        part->from = i;
+        part->to = i + source.count;
+        part->moveX = moveX;
+        part->moveY = moveY;
+        part->stepY = source.stepY - 1;
+        part->isShown = source.isShown;
+        part->isFlat = source.isFlat;
+        part->isMirrored = source.isMirrored;
+    }
+}
+
+/* The parts are found once for all rows of a cell. */
+static void find_row_parts(u32 row)
+{
+    const struct ViewLayer *room = &gViewShown.layers[MAIN_BG];
+    s32 y = row + room->originY;
+    bool32 isInside = y >= 0 && y < room->y.size && room->originX >= 0 && room->originX + (s32)gViewWidth <= room->x.size;
+    u32 bg;
+
+    for (bg = 0; bg < ARRAY_COUNT(sRowParts); bg++)
+    {
+        const struct ViewLayer *layer = &gViewShown.layers[bg];
+        struct EndLayer endLayer;
+        u32 behind;
+        u32 i;
+
+        if (!gViewShown.showsMap || gViewShown.ends == NULL || isInside || layer->metatileNumbers == NULL || layer->isMask)
+        {
+            for (behind = 0; behind < END_STACK_MAX; behind++)
+                sRowParts[bg][behind].count = 0;
+            continue;
+        }
+        if (row == sPartsRow + 1 && (y & (END_CELL - 1)) != 0 && sRowParts[bg][0].count != 0 && sPartsStart[bg] == find_layer_start(bg))
+        {
+            for (behind = 0; behind < gViewShown.ends->stack || behind == 0; behind++)
+                for (i = 0; i < sRowParts[bg][behind].count; i++)
+                    sRowParts[bg][behind].parts[i].moveY += sRowParts[bg][behind].parts[i].stepY;
+            continue;
+        }
+
+        sPartsStart[bg] = find_layer_start(bg);
+        endLayer.bg = bg;
+        endLayer.width = layer->x.wraps ? layer->x.size : 0;
+        endLayer.shift = sPartsStart[bg] - room->originX;
+        room_ends_choose(gViewShown.ends, &endLayer, y, room->y.size);
+        for (behind = 0; behind < END_STACK_MAX; behind++)
+        {
+            endLayer.behind = behind;
+            sRowParts[bg][behind].count = 0;
+            if (behind == 0 || behind < gViewShown.ends->stack)
+                find_layer_parts(bg, y, &endLayer);
+        }
+    }
+    sPartsRow = row;
+}
+
+static void draw_map_part(u32 bg, s32 row, s32 moveX, s32 from, s32 to, u16 *out)
 {
     const struct ViewLayer *layer = &gViewShown.layers[bg];
     u32 cnt = IO(IO_BGCNT + bg * 2);
-    s32 startX = layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->scrollX, 9);
+    s32 startX = find_layer_start(bg) + moveX;
     s32 y = row + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
     const u16 *numbers;
     s32 i;
@@ -288,6 +406,53 @@ static void draw_map_layer(u32 bg, u32 row, s32 from, s32 to, u16 *out)
             i += count;
         }
     }
+}
+
+static void draw_row_parts(u32 bg, u32 row, const struct RowParts *parts, u16 *out)
+{
+    u32 i;
+
+    for (i = 0; i < parts->count; i++)
+    {
+        const struct RowPart *part = &parts->parts[i];
+        u16 pixel = CLEAR;
+
+        if (!part->isShown)
+            continue;
+        if (part->isMirrored)
+        {
+            u32 count = part->to - part->from;
+            u32 x;
+
+            clear_pixels(sMirrored, 0, count, CLEAR);
+            draw_map_part(bg, row + part->moveY, part->moveX - part->to + 1, 0, count, sMirrored);
+            for (x = 0; x < count; x++)
+                if (sMirrored[count - 1 - x] != CLEAR)
+                    out[part->from + x] = sMirrored[count - 1 - x];
+        }
+        else if (part->isFlat)
+        {
+            draw_map_part(bg, row + part->moveY, part->moveX + part->from, 0, 1, &pixel);
+            if (pixel != CLEAR)
+                clear_pixels(out, part->from, part->to, pixel);
+        }
+        else
+        {
+            draw_map_part(bg, row + part->moveY, part->moveX, part->from, part->to, out);
+        }
+    }
+}
+
+/* A layer of the room, from its map instead of the part that is in VRAM, over what is there */
+static void draw_map_layer(u32 bg, u32 row, s32 from, s32 to, u16 *out)
+{
+    s32 behind;
+
+    if (sRowParts[bg][0].count == 0)
+        draw_map_part(bg, row, 0, from, to, out);
+    else
+        for (behind = END_STACK_MAX - 1; behind >= 0; behind--)
+            draw_row_parts(bg, row, &sRowParts[bg][behind], out);
 }
 
 #define SKY_BG          1
@@ -1333,15 +1498,6 @@ static struct WindowEnds find_hanging(u32 shown, s32 line, s32 left)
     return own;
 }
 
-enum Side
-{
-    SIDE_LEFT,
-    SIDE_RIGHT,
-    SIDE_TOP,
-    SIDE_BOTTOM,
-    SIDES
-};
-
 #define END_LIGHT       160 /* of 256: where a room ends; it gets darker from there */
 #define END_LIGHT_STEP  3   /* for each pixel */
 #define END_LIGHT_LEAST 48
@@ -1390,18 +1546,25 @@ static void find_end_colours(void)
     }
 }
 
+static bool32 is_described(enum Side side)
+{
+    return gViewShown.ends != NULL && gViewShown.ends->sides >> side & 1;
+}
+
 /* Beyond the room, in less and less light */
 static void draw_end(s32 from, s32 to, s32 beyondY, enum Side sideY, u16 *pixels)
 {
     u32 colour = 0; /* the last one, and what became of it */
     u32 light = 0;
     u32 darker = 0;
+    s32 contentLeft = is_described(SIDE_LEFT) ? 0 : gViewShown.contentLeft;
+    s32 contentRight = is_described(SIDE_RIGHT) ? (s32)gViewWidth : gViewShown.contentRight;
     s32 x;
 
     for (x = from; x < to; x++)
     {
-        s32 left = gViewShown.contentLeft - x;
-        s32 right = x - gViewShown.contentRight + 1;
+        s32 left = contentLeft - x;
+        s32 right = x - contentRight + 1;
         enum Side side = left > 0 ? SIDE_LEFT : SIDE_RIGHT;
         s32 beyond = left > right ? left : right;
         u32 mirrored;
@@ -1432,6 +1595,57 @@ static void draw_end(s32 from, s32 to, s32 beyondY, enum Side sideY, u16 *pixels
     }
 }
 
+#define END_FADE 5 /* of 256 for each pixel */
+
+static void fade_end(s32 from, s32 to, s32 beyondY, u16 *pixels)
+{
+    s32 x;
+
+    for (x = from; x < to; x++)
+    {
+        s32 left = gViewShown.contentLeft - x;
+        s32 right = x - gViewShown.contentRight + 1;
+        s32 beyond = left > right ? left : right;
+        s32 light;
+
+        if (beyond < beyondY)
+            beyond = beyondY;
+        light = 256 - beyond * END_FADE;
+        pixels[x] = light <= 0 ? RGB_BLACK : scale_light(pixels[x], light);
+    }
+}
+
+/* In a room with RoomEnds: black where there is nothing. The sides that aren't described follow the rule. */
+static void draw_described_ends(s32 beyondY, enum Side sideY, s32 left, s32 right, u16 *pixels)
+{
+    u32 fades = gViewShown.ends->fades;
+    u32 i;
+
+    if (beyondY > 0 && fades >> sideY & 1)
+    {
+        fade_end(0, gViewWidth, beyondY, pixels);
+    }
+    else if (beyondY > 0 && !is_described(sideY))
+    {
+        draw_end(0, gViewWidth, beyondY, sideY, pixels);
+    }
+    else
+    {
+        if (fades >> SIDE_LEFT & 1)
+            fade_end(0, left, 0, pixels);
+        else if (!is_described(SIDE_LEFT))
+            draw_end(0, left, 0, SIDE_LEFT, pixels);
+        if (fades >> SIDE_RIGHT & 1)
+            fade_end(right, gViewWidth, 0, pixels);
+        else if (!is_described(SIDE_RIGHT))
+            draw_end(right, gViewWidth, 0, SIDE_RIGHT, pixels);
+    }
+
+    for (i = 0; i < sRowParts[MAIN_BG][0].count; i++)
+        if (!sRowParts[MAIN_BG][0].parts[i].isShown)
+            clear_pixels(pixels, sRowParts[MAIN_BG][0].parts[i].from, sRowParts[MAIN_BG][0].parts[i].to, RGB_BLACK);
+}
+
 static void draw_ends(s32 row, u16 *pixels)
 {
     s32 above = gViewShown.contentTop - row;
@@ -1442,6 +1656,11 @@ static void draw_ends(s32 row, u16 *pixels)
     s32 right = keep_within(gViewShown.contentRight, gViewWidth + 1);
 
     find_end_colours();
+    if (sRowParts[MAIN_BG][0].count != 0)
+    {
+        draw_described_ends(beyondY, sideY, left, right < left ? left : right, pixels);
+        return;
+    }
     if (beyondY > 0 || right < left)
         left = right = gViewWidth;
     draw_end(0, left, beyondY, sideY, pixels);
@@ -1707,6 +1926,24 @@ static void draw_bars(u16 *picture)
 static void find_seen(s32 row, s32 *from, s32 *to)
 {
     const struct View *view = &gViewShown;
+    u32 i;
+
+    if (sRowParts[MAIN_BG][0].count != 0)
+    {
+        *from = gViewWidth;
+        *to = 0;
+        for (i = 0; i < sRowParts[MAIN_BG][0].count; i++)
+        {
+            if (!sRowParts[MAIN_BG][0].parts[i].isShown)
+                continue;
+            if (sRowParts[MAIN_BG][0].parts[i].from < *from)
+                *from = sRowParts[MAIN_BG][0].parts[i].from;
+            *to = sRowParts[MAIN_BG][0].parts[i].to;
+        }
+        if (*from > *to)
+            *from = *to;
+        return;
+    }
 
     *from = sEnds[SIDE_LEFT].mirrored == 0 && view->contentLeft > 0 ? view->contentLeft : 0;
     *to = sEnds[SIDE_RIGHT].mirrored == 0 && view->contentRight < (s32)gViewWidth ? view->contentRight : gViewWidth;
@@ -1780,6 +2017,7 @@ static void draw_row(u32 row, u16 *pixels)
     u32 bg;
     u32 i;
 
+    find_row_parts(row);
     if (row == 0)
         find_sprites();
     if (line >= 0 && line < SCREEN_HEIGHT)

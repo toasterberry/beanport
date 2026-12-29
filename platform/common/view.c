@@ -174,6 +174,7 @@ void view_show_map(const struct FieldMap *map)
     if (map->phase != MAP_PHASE_READY || (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT))
         return;
 
+    view->ends = room_ends_find(map->selector & 0x7FFF);
     view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM;
     if (view->hasBars)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
@@ -220,7 +221,9 @@ void view_show_map(const struct FieldMap *map)
         }
 
         layer->isMask = ((map->scaleX[i] == 0 && map->scaleY[i] == 0) ||
-                         (layer->x.size == SCREEN_WIDTH && layer->y.size == SCREEN_HEIGHT)) &&
+                         (layer->x.size == SCREEN_WIDTH && layer->y.size == SCREEN_HEIGHT &&
+                          (view->ends == NULL || map->pixelW[MAP_MAIN] != SCREEN_WIDTH ||
+                           map->pixelH[MAP_MAIN] != SCREEN_HEIGHT))) &&
                         (BG_CNT_BUF(1 + i) & 3) < (BG_CNT_BUF(1 + MAP_MAIN) & 3);
         if (layer->isMask)
         {

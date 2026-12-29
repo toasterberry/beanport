@@ -2,6 +2,7 @@
 #define GUARD_PLATFORM_VIEW_H
 
 #include "gba/types.h"
+#include "platform/room_ends.h"
 
 /* The picture may be larger than the GBA's screen. The game still works on its screen of 240x160, which lies
  * somewhere within the view; around it the view shows more of the room, or a black border. */
@@ -87,6 +88,7 @@ struct View
     s32 contentTop;
     s32 contentRight;
     s32 contentBottom;
+    const struct RoomEnds *ends; /* of the room, or NULL */
     const u16 (*metatiles)[4];
     struct ViewLayer layers[VIEW_LAYERS];
     struct ViewFace faces[VIEW_FACES_MAX];
