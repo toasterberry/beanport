@@ -28,25 +28,92 @@ Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no down
 F11 is full screen. Your save lies next to the ROM as a `.sav`. If there is only a `.srm` from an emulator, the
 game carries on from that and leaves the file alone.
 
-If the game ever crashes or hangs, the newest file in the folder `reports` says where. It also holds your save and
-every key you pressed, so that the whole session can be played again, mistakes included.
+If the game ever crashes or hangs, see [Stability](#stability).
 
 ## What's new
 
-- **Widescreen:** rooms, battles and the mine cart fill the whole window. The game itself doesn't notice, so
-  enemies, cameras and jumps behave as they always did.
-- **Smooth motion** on screens faster than 60 Hz, if you turn it on. The game still runs at its own 60.
-- **Text at your speed**, and cutscenes you have seen before can be skipped.
-- **Better sound**, mixed at full quality from the game's own samples. Or the original's, crunch included.
-- **Less delay** between button and picture than on the Game Boy, so a missed jump is now officially your fault.
-- **The colours the game kept for TVs**, or those for the Game Boy, or how they looked on its screen.
-- **Autosave**, for people who trust themselves less than Luigi does.
-- **Bug fixes** for a few mistakes of the original, if you turn them on. They had tenure, so they stay by default.
-- **What was left on the cartridge:** an older mine cart game that nothing started, the debug menu and a sound test.
-- *Mario Bros.* is here as well, for one player.
+Nearly everything here is a setting in the game's own options menu (L and R turn the pages) or in `mlss.ini`, which
+appears next to the program. It can be set back to how it was in 2003. The Wii has most of it; what it lacks is
+marked "PC only".
 
-It is all in the game's options menu (L and R turn the pages). Keys and the finer things are in `mlss.ini`,
-which appears next to the program. Nearly everything can be set back to how it was in 2003.
+### Picture
+
+- **Widescreen** ("View"): the game shows more of the world instead of stretching it, in sizes from the original
+  240x160 up to 560x240. "Auto", the default, picks one that fits your window; the Wii goes up to 427x240. Rooms,
+  battles, the mine cart, title and credits fill it with their own graphics. A room smaller than the view goes on
+  mirrored and darker or in its plain edge colour, and most minigames get a softened copy of themselves around
+  them. Underneath, the game still works on its old screen, so cameras, enemies and timing are the original's.
+- **Scaling** (PC only): "Sharp", the default, fills the window and blends only the edges between pixels. "Whole"
+  allows only whole multiples, for perfectly even pixels and a border. "Smooth" blends everything.
+- **Colours:** the game has two sets of colours. "TV", the default, is the one it kept for the Game Boy Player.
+  "Handheld" is the brighter one made for the GBA's unlit screen, and "LCD" (PC only) shows that one roughly as the
+  screen did.
+- **Smooth motion** (PC only, off by default): on a screen faster than 60 Hz, extra pictures are drawn between two
+  frames of the game, with camera, backgrounds and characters moved part of the way. For rooms and battles in a
+  view larger than the original's. The game itself stays at its 60, it costs up to a frame of delay, and on a 60 Hz
+  screen it does nothing.
+- **TV margin** (off by default): moves text, icons and battle displays in by up to 10%, for TVs that cut off the
+  edges. Needs a view larger than the original's.
+
+### Sound
+
+- **Mixer:** the GBA mixed its samples in 8 bits at about 16 kHz, which is where the hiss and crunch come from.
+  "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits, straight at 48
+  kHz, and gives out 16. "Original" mixes as the GBA did.
+- **Instruments:** how the gaps between a sample's points are filled when it is played at another pitch. "Raw", the
+  default, leaves the steps in, as the game mostly did. Linear, 4-tap and 8-tap smooth them out; more taps keep
+  more of the treble.
+
+### Playing
+
+- **Less delay:** a picture is shown as soon as the game has made it, not a frame (17 ms) later as on the console.
+  A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
+- **Text speed:** "Original" writes a letter every other frame, "Fast" one every frame, "Instant" all at once.
+  Pauses that belong to the dialogue stay.
+- **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
+  act again or are asked something. Nothing is left out, so the story can't break.
+- **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
+  as both brothers stand still together and nothing is going on. It holds what a save block would. On PC, the first
+  one of a session keeps your previous save as `.sav.bak`.
+- **Bug fixes** (off by default, they have tenure):
+  - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
+  - The pause menu can show 99 hours. The original says 00.
+  - An item that raises a stat of your choice also works while one brother is away.
+  - Raised BP stop at 999.
+  - The POW block in *Mario Bros.* is drawn whole where the level wraps around.
+
+  Crashes are fixed either way.
+
+### Extras
+
+- **Left on the cartridge:** an older mine cart game that nothing in the finished game starts, and the developers'
+  debug menu. Both open from the options.
+- **Sound test:** all 50 songs and 354 effects.
+- ***Mario Bros.*** is here as well, for one player.
+
+## Planned
+
+- [RetroAchievements](https://retroachievements.org)
+
+## Stability
+
+The whole game has been played from start to finish by a human, and by bots that don't get bored:
+
+- **The story,** from a new game to the credits: almost 16 hours of recorded play, by bots with generously boosted
+  stats. It plays identically on PC and on the Wii version in an emulator, checked every 100 frames. A speedrun
+  without glitches also plays through on PC.
+- **Side content:** the beanlets, the beanstones, the minigames and about a hundred optional blocks, beans and
+  scenes. A few corners are still unvisited.
+- **Everything at random:** all 512 rooms and all 187 battles with random buttons, then billions of frames from
+  moments all over the story. Every crash found on the way was fixed, even where the original has the same mistake.
+  A few freezes that the original should have as well, and that take very odd timing, are known and still there.
+
+New versions have to play the same recordings again and end up in the same place.
+
+If something still goes wrong, the PC version notices crashes and hangs and says so. Every session leaves a file in
+the folder `reports` with your settings, your save and every button you pressed in the game, so that we can play it
+again and watch it break. The newest 50 are kept, they stay on your PC unless you send one, and new problems will
+be fixed as soon as possible. [Open an issue](../../issues) and attach the newest file.
 
 ## Building
 
