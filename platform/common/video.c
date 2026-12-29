@@ -1,8 +1,10 @@
 /* The GBA's picture hardware. */
 
 #include "global.h"
+#include "field/map_data.h"
 #include "platform/video.h"
 #include "platform/view.h"
+#include "struct/area_entry.h"
 
 #define IO(offset)  (*(vu16 *)(gHwIo + (offset)))
 #ifdef BIG_ENDIAN_PORT
@@ -245,6 +247,7 @@ struct RowPart
     bool8 isShown;
     bool8 isFlat; /* all like the first one */
     bool8 isMirrored; /* moveX - x instead of x + moveX */
+    const struct FramePiece *piece; /* the place is in its room */
 };
 
 #define MAIN_BG       3 /* the layer that is as large as the room */
@@ -269,6 +272,13 @@ static s32 find_layer_start(u32 bg)
     return layer->originX + sign_extend(IO(IO_BGHOFS + bg * 4) - layer->scrollX, 9);
 }
 
+static s32 find_layer_row(u32 bg, s32 row)
+{
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
+
+    return row + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
+}
+
 static void find_layer_parts(u32 bg, s32 y, struct EndLayer *endLayer)
 {
     const struct ViewLayer *room = &gViewShown.layers[MAIN_BG];
@@ -290,7 +300,7 @@ static void find_layer_parts(u32 bg, s32 y, struct EndLayer *endLayer)
         if (source.count > gViewWidth - i)
             source.count = gViewWidth - i;
         if (part != NULL && part->isShown == source.isShown && part->isFlat == source.isFlat &&
-            part->isMirrored == source.isMirrored &&
+            part->isMirrored == source.isMirrored && part->piece == source.piece &&
             (!source.isShown || (part->moveY == moveY && part->stepY == source.stepY - 1 && (source.isFlat ? part->moveX + part->from == moveX + i : part->moveX == moveX))))
         {
             part->to += source.count;
@@ -305,6 +315,7 @@ static void find_layer_parts(u32 bg, s32 y, struct EndLayer *endLayer)
         part->isShown = source.isShown;
         part->isFlat = source.isFlat;
         part->isMirrored = source.isMirrored;
+        part->piece = source.piece;
     }
 }
 
@@ -320,6 +331,7 @@ static void find_row_parts(u32 row)
     {
         const struct ViewLayer *layer = &gViewShown.layers[bg];
         struct EndLayer endLayer;
+        bool32 isSameCell;
         u32 behind;
         u32 i;
 
@@ -329,7 +341,9 @@ static void find_row_parts(u32 row)
                 sRowParts[bg][behind].count = 0;
             continue;
         }
-        if (row == sPartsRow + 1 && (y & (END_CELL - 1)) != 0 && sRowParts[bg][0].count != 0 && sPartsStart[bg] == find_layer_start(bg))
+        /* The pieces of a layer that repeats needn't have the same cells as the room. */
+        isSameCell = (y & (END_CELL - 1)) != 0 && !(gViewShown.ends->pieceCount != 0 && layer->x.wraps);
+        if (row == sPartsRow + 1 && isSameCell && sRowParts[bg][0].count != 0 && sPartsStart[bg] == find_layer_start(bg))
         {
             for (behind = 0; behind < gViewShown.ends->stack || behind == 0; behind++)
                 for (i = 0; i < sRowParts[bg][behind].count; i++)
@@ -340,6 +354,7 @@ static void find_row_parts(u32 row)
         sPartsStart[bg] = find_layer_start(bg);
         endLayer.bg = bg;
         endLayer.width = layer->x.wraps ? layer->x.size : 0;
+        endLayer.y = place_on_layer(find_layer_row(bg, row), &layer->y, FALSE);
         endLayer.shift = sPartsStart[bg] - room->originX;
         room_ends_choose(gViewShown.ends, &endLayer, y, room->y.size);
         for (behind = 0; behind < END_STACK_MAX; behind++)
@@ -358,7 +373,7 @@ static void draw_map_part(u32 bg, s32 row, s32 moveX, s32 from, s32 to, u16 *out
     const struct ViewLayer *layer = &gViewShown.layers[bg];
     u32 cnt = IO(IO_BGCNT + bg * 2);
     s32 startX = find_layer_start(bg) + moveX;
-    s32 y = row + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
+    s32 y = find_layer_row(bg, row);
     const u16 *numbers;
     s32 i;
 
@@ -408,6 +423,49 @@ static void draw_map_part(u32 bg, s32 row, s32 moveX, s32 from, s32 to, u16 *out
     }
 }
 
+/* From the map of another room, as it is in the ROM */
+static void draw_piece_part(u32 bg, s32 y, s32 moveX, s32 from, s32 to, const struct FramePiece *piece, u16 *out)
+{
+    u32 room = piece->room;
+    u32 number = gMapLayoutSets[room].layers[MAIN_BG - bg];
+    const struct MetatilePair *pair = &gMapMetatilePairs[gAreaEntryTable[room].metatileSet];
+    const u16 *low = ENTRY_AT((const u8 *)gMapMetatileSets, gMapMetatileSets, pair->low);
+    const u16 *high = ENTRY_AT((const u8 *)gMapMetatileSets, gMapMetatileSets, pair->high);
+    u32 cnt = IO(IO_BGCNT + bg * 2);
+    const struct ViewLayer *layer = &gViewShown.layers[bg];
+    const u8 *layout;
+    s32 width;
+    s32 count;
+    s32 i;
+
+    if (number == NO_LAYOUT)
+        return;
+    layout = ENTRY_AT((const u8 *)gMapLayouts, gMapLayouts, number);
+    moveX += gViewShown.layers[MAIN_BG].originX;
+    y += gViewShown.layers[MAIN_BG].originY;
+    if (!layer->x.wraps)
+    {
+        moveX += find_layer_start(bg) - layer->originX;
+        y += sign_extend(IO(IO_BGVOFS + bg * 4) - layer->scrollY, 8);
+    }
+    y = keep_within(y, layout[1] * SCREEN_HEIGHT);
+    width = layout[0] * SCREEN_WIDTH;
+    layout += 2 + (y >> 4) * ((layout[0] * 15 + 3) / 4) * 5;
+
+    for (i = from; i < to; i += count)
+    {
+        s32 x = keep_within(i + moveX, width);
+        const u8 *four = layout + (x >> 6) * 5;
+        u32 metatile = (four[0] << (x >> 4 & 3) * 2 & 0xC0) << 2 | four[1 + (x >> 4 & 3)];
+        const u16 *tiles = (metatile < METATILE_SET_SIZE / 4 ? low : high) + metatile % (METATILE_SET_SIZE / 4) * 4;
+
+        count = 8 - (x & 7);
+        if (count > to - i)
+            count = to - i;
+        draw_tile(cnt, tiles[(y >> 3 & 1) * 2 + (x >> 3 & 1)], x & 7, y & 7, count, out + i);
+    }
+}
+
 static void draw_row_parts(u32 bg, u32 row, const struct RowParts *parts, u16 *out)
 {
     u32 i;
@@ -419,7 +477,11 @@ static void draw_row_parts(u32 bg, u32 row, const struct RowParts *parts, u16 *o
 
         if (!part->isShown)
             continue;
-        if (part->isMirrored)
+        if (part->piece != NULL)
+        {
+            draw_piece_part(bg, row + part->moveY, part->moveX, part->from, part->to, part->piece, out);
+        }
+        else if (part->isMirrored)
         {
             u32 count = part->to - part->from;
             u32 x;

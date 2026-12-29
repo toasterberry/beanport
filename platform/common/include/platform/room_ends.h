@@ -42,6 +42,26 @@ struct EndPatch
     u16 fromY;
 };
 
+#define PIECE_CELL 16 /* pixels */
+
+/* Part of what lies around a room, from the map of any room that has the same tiles there. Places are in metatiles; x and
+ * y are from the upper left corner of the room that is shown, or of the layer if it repeats. */
+struct FramePiece
+{
+    s8 x;
+    s8 y;
+    u8 width;
+    u8 height;
+    u8 periodX; /* it begins again after so many metatiles */
+    u8 periodY;
+    u8 phaseX; /* and starts there */
+    u8 phaseY;
+    u8 layers; /* a bit for each BG */
+    u8 fromX;
+    u8 fromY;
+    u16 room;
+};
+
 struct RoomEnds
 {
     u16 room;
@@ -50,6 +70,8 @@ struct RoomEnds
     u8 stack; /* so many patches at one place are drawn, the first one in front */
     u16 count;
     const struct EndPatch *patches;
+    u16 pieceCount;
+    const struct FramePiece *pieces; /* instead of patches */
 };
 
 /* NULL: there is nothing special about the room. */
@@ -67,6 +89,7 @@ struct EndSource
     s32 y;
     s32 stepY; /* what y changes by in the next row; it's the same for all rows of a cell */
     u32 count; /* so many pixels to the right come from the pixels beside it */
+    const struct FramePiece *piece; /* x and y are in its room; NULL: in the one that is shown */
 };
 
 struct EndLayer
@@ -74,6 +97,7 @@ struct EndLayer
     u32 bg;
     s32 width; /* 0: it doesn't repeat */
     s32 shift; /* from the room to the layer; above and below, patches for single layers have their places in the layer */
+    s32 y; /* the row in the layer */
     u32 behind; /* which one of the patches that lie at a place */
     const struct EndPatch *chosen[SIDES][END_CHOSEN_MAX]; /* those that the row may show */
     u32 chosenCount[SIDES];

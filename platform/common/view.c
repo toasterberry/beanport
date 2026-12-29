@@ -242,6 +242,9 @@ void view_show_map(const struct FieldMap *map)
                                          SCREEN_HEIGHT, gViewHeight, &layer->y);
         mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth, safeX);
         mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight, safeY);
+        /* The pieces were chosen to fit all of the map. */
+        if (view->ends != NULL && view->ends->pieceCount != 0 && layer->y.mirrors)
+            layer->y.to = layer->y.size;
     }
 }
 
