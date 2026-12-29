@@ -1,10 +1,16 @@
 ![Certified vibecoded slop: a man grilling Superstar Saga cartridges, keyboard under his arm](docs/banner.webp)
 
-# Superstar Saga, for PC and Wii
+# Mario & Luigi: Superstar Saga Ports
 
 *Mario & Luigi: Superstar Saga* (Game Boy Advance, 2003) as a program of its own: no emulator, and room on
-the screen for both brothers. The PC version is playable. The Wii version plays the whole game too, but so far
-only in an emulator, which rather misses the point.
+the screen for both brothers.
+
+**Supported platforms**
+
+- **PC:** Windows, 64-bit.
+- **Wii:** plays the whole game, but has only been tried in an emulator so far, which rather misses the point.
+
+More are [planned](#planned).
 
 There is **no game in here**: no ROM, graphics, music or text. You bring your own copy, and the port reads
 everything from it.
@@ -93,6 +99,16 @@ marked "PC only".
 - ***Mario Bros.*** is here as well, for one player.
 
 ## Planned
+
+**Platforms**
+
+- Nintendo DS
+- Nintendo 3DS
+- Nintendo Switch
+- GameCube
+- Wii U
+
+**Features**
 
 - [RetroAchievements](https://retroachievements.org)
 
