@@ -1,4 +1,4 @@
-<!-- The sticker goes here: ![](...) -->
+![Certified vibecoded slop: a man grilling Superstar Saga cartridges, keyboard under his arm](docs/banner.webp)
 
 # Superstar Saga, for PC and Wii
 
