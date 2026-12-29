@@ -963,8 +963,9 @@ static u32 blend(u32 a, u32 b, u32 weightA, u32 weightB)
     return (sum | sum >> 16) & 0x7FFF;
 }
 
-/* A see-through line in front of what is there; the same colours often follow each other */
-static void blend_line(const u16 *line, s32 from, s32 to, u32 weightA, u32 weightB, u16 *out)
+/* A see-through line in front of what is there, but opaque where isBare is set, if given; the same colours often follow each
+ * other */
+static void blend_line(const u16 *line, s32 from, s32 to, u32 weightA, u32 weightB, const u8 *isBare, u16 *out)
 {
     u32 a = 0;
     u32 b = 0;
@@ -974,6 +975,11 @@ static void blend_line(const u16 *line, s32 from, s32 to, u32 weightA, u32 weigh
     {
         if (line[from] == CLEAR)
             continue;
+        if (isBare != NULL && isBare[from])
+        {
+            out[from] = line[from];
+            continue;
+        }
         if (line[from] != a || out[from] != b)
         {
             a = line[from];
@@ -1047,24 +1053,10 @@ static bool32 is_map_layer(u32 bg)
     return gViewShown.showsMap && layer->isMap && (IO(IO_BGCNT + bg * 2) >> 8 & 31) == layer->screenBase;
 }
 
-/* Whether a layer of the map blends with all that can lie behind it, and nothing blends with it */
-static bool32 is_pane(u32 pane, u32 shown, u32 maps)
+/* Whether only a layer of the map, and none else, blends with what lies behind it */
+static bool32 is_pane(u32 pane, u32 maps)
 {
-    u32 second = IO(IO_BLDCNT) >> 8;
-    u32 priority;
-    u32 bg;
-
-    for (bg = 0; bg < 4 && !(pane >> bg & 1); bg++)
-        ;
-    if (pane != 1 << bg || !(maps & pane) || second & pane || (IO(IO_BLDCNT) >> 6 & 3) != 1 ||
-        !(second >> LAYER_OBJ & 1) || !(second >> LAYER_BACKDROP & 1))
-        return FALSE;
-
-    priority = (IO(IO_BGCNT + bg * 2) & 3) * 4 + bg;
-    for (bg = 0; bg < 4; bg++)
-        if (shown >> bg & 1 && !(second >> bg & 1) && (IO(IO_BGCNT + bg * 2) & 3) * 4 + bg > priority)
-            return FALSE;
-    return TRUE;
+    return (pane & (pane - 1)) == 0 && maps & pane && (IO(IO_BLDCNT) >> 6 & 3) == 1;
 }
 
 /* Whether compose_direct can do a row: no layer has an effect but those of sprites and maybe the pane, a see-through layer
@@ -1089,10 +1081,10 @@ static bool32 is_direct(u32 dispcnt, u32 shown, u32 *maps, u32 *pane)
         if (shown >> bg & 1 && is_map_layer(bg))
         {
             *maps |= 1 << bg;
-            if (!(*pane >> bg & 1) && (IO(IO_BGCNT + bg * 2) & 3) < last)
+            if ((IO(IO_BGCNT + bg * 2) & 3) < last)
                 last = IO(IO_BGCNT + bg * 2) & 3;
         }
-    base = (*maps & ~*pane) | 1 << LAYER_BACKDROP;
+    base = *maps | 1 << LAYER_BACKDROP;
 
     if (windows != 0)
         passes = IO(IO_WINOUT);
@@ -1103,14 +1095,16 @@ static bool32 is_direct(u32 dispcnt, u32 shown, u32 *maps, u32 *pane)
     if (windows & 4)
         passes &= IO(IO_WINOUT) >> 8;
     if ((passes & (*maps | 1 << LAYER_OBJ | 1 << LAYER_EFFECTS)) != (*maps | 1 << LAYER_OBJ | 1 << LAYER_EFFECTS) ||
-        (*pane != 0 && !is_pane(*pane, shown, *maps)))
+        (*pane != 0 && !is_pane(*pane, *maps)))
         return FALSE;
+    if (*pane != 0)
+        return TRUE;
 
     /* A layer that sprites don't blend with must be in front of the map. */
     if (second != 0 && (second & base) != base)
         return FALSE;
     for (bg = 0; bg < 4 && second != 0; bg++)
-        if (shown >> bg & 1 && !(second >> bg & 1) && !(*pane >> bg & 1) && (IO(IO_BGCNT + bg * 2) & 3) >= last)
+        if (shown >> bg & 1 && !(second >> bg & 1) && (IO(IO_BGCNT + bg * 2) & 3) >= last)
             return FALSE;
     return TRUE;
 }
@@ -1119,6 +1113,16 @@ static void draw_map_line(u32 bg, u32 row)
 {
     clear_pixels(sBgLine[bg], 0, gViewWidth, CLEAR);
     draw_map_layer(bg, row, 0, gViewWidth, sBgLine[bg]);
+}
+
+static void cover(const u16 *line, s32 from, s32 to, u8 bare, u8 *isBare, u16 *out)
+{
+    for (; from < to; from++)
+        if (line[from] != CLEAR)
+        {
+            out[from] = line[from];
+            isBare[from] = bare;
+        }
 }
 
 /* The same for a room or a battle: its layers, `maps`, are drawn onto the picture, from the back to the front; the other
@@ -1130,9 +1134,13 @@ static void compose_direct(u32 row, u32 shown, u32 maps, u32 pane, s32 from, s32
     u32 weightA = at_most_16(IO(IO_BLDALPHA) & 31);
     u32 weightB = at_most_16(IO(IO_BLDALPHA) >> 8 & 31);
     u32 brightness = at_most_16(IO(IO_BLDY) & 31);
-    static u8 isBare[VIEW_WIDTH_MAX]; /* of what sprites don't blend with */
+    static u8 isBare[VIEW_WIDTH_MAX]; /* of what sprites or the pane don't blend with */
+    u32 bare = ~(bldcnt >> 8); /* the layers that they don't blend with */
+    bool32 isUnderPane = pane != 0;
+    bool32 isAllBare = bare >> LAYER_BACKDROP & 1;
+    bool32 isMixed = FALSE; /* isBare has it for each pixel, instead of isAllBare for all */
     bool32 hasSecond = bldcnt >> (8 + LAYER_BACKDROP) & 1;
-    bool32 hasBare = hasSecond && (bldcnt >> 8 & shown) != shown;
+    bool32 hasBare = pane == 0 && hasSecond && (bldcnt >> 8 & shown) != shown;
     u32 always = bldcnt >> LAYER_OBJ & 1 ? effect : 0; /* the effect of all sprites */
     s32 priority;
     s32 bg;
@@ -1151,8 +1159,23 @@ static void compose_direct(u32 row, u32 shown, u32 maps, u32 pane, s32 from, s32
                 continue;
             if (pane >> bg & 1)
             {
+                isUnderPane = FALSE;
+                if (isAllBare && !isMixed)
+                {
+                    draw_map_layer(bg, row, from, to, out);
+                    continue;
+                }
                 draw_map_line(bg, row);
-                blend_line(line, from, to, weightA, weightB, out);
+                blend_line(line, from, to, weightA, weightB, isMixed ? isBare : NULL, out);
+            }
+            else if (isUnderPane && (isMixed || (bare >> bg & 1) != isAllBare))
+            {
+                if (!isMixed)
+                    memset(isBare, isAllBare, gViewWidth);
+                isMixed = TRUE;
+                if (maps >> bg & 1)
+                    draw_map_line(bg, row);
+                cover(line, maps >> bg & 1 ? from : 0, maps >> bg & 1 ? to : (s32)gViewWidth, bare >> bg & 1, isBare, out);
             }
             else if (maps >> bg & 1)
                 draw_map_layer(bg, row, from, to, out);
@@ -1160,17 +1183,24 @@ static void compose_direct(u32 row, u32 shown, u32 maps, u32 pane, s32 from, s32
                 for (x = 0; x < (s32)gViewWidth; x++)
                     if (line[x] != CLEAR)
                         out[x] = line[x];
-            for (x = 0; x < (s32)gViewWidth && hasBare && !((maps & ~pane) >> bg & 1); x++)
+            for (x = 0; x < (s32)gViewWidth && hasBare && !(maps >> bg & 1); x++)
                 if (line[x] != CLEAR)
-                    isBare[x] = !(bldcnt >> (8 + bg) & 1);
+                    isBare[x] = bare >> bg & 1;
         }
 
+        if (isUnderPane && !isMixed && sObjPriorities >> priority & 1 && (bare >> LAYER_OBJ & 1) != isAllBare)
+        {
+            memset(isBare, isAllBare, gViewWidth);
+            isMixed = TRUE;
+        }
         for (x = sObjsFrom; x < sObjsTo && sObjPriorities >> priority & 1; x++)
         {
             const struct ObjPixel *obj = &sObjLine[x];
 
             if (obj->priority != priority || obj->colour == CLEAR)
                 continue;
+            if (pane != 0)
+                isBare[x] = bare >> LAYER_OBJ & 1;
             if (hasSecond && !(hasBare && isBare[x]) && (obj->blends || always == 1))
                 out[x] = blend(obj->colour, out[x], weightA, weightB);
             else if (always >= 2)

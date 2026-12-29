@@ -42,23 +42,21 @@ struct EndPatch
     u16 fromY;
 };
 
-#define PIECE_CELL 16 /* pixels */
-
-/* Part of what lies around a room, from the map of any room that has the same tiles there. Places are in metatiles; x and
- * y are from the upper left corner of the room that is shown, or of the layer if it repeats. */
+/* Part of what lies around a room, from the map of any room that has the same tiles there. Places are in cells; x and y
+ * are from the upper left corner of the room that is shown, or of the layer if it repeats. */
 struct FramePiece
 {
-    s8 x;
-    s8 y;
-    u8 width;
-    u8 height;
-    u8 periodX; /* it begins again after so many metatiles */
+    s16 x;
+    s16 y;
+    u16 width;
+    u16 height;
+    u8 periodX; /* it begins again after so many cells */
     u8 periodY;
     u8 phaseX; /* and starts there */
     u8 phaseY;
     u8 layers; /* a bit for each BG */
-    u8 fromX;
-    u8 fromY;
+    u16 fromX;
+    u16 fromY;
     u16 room;
 };
 
@@ -79,6 +77,7 @@ const struct RoomEnds *room_ends_find(u32 room);
 
 #define END_STACK_MAX  4
 #define END_CHOSEN_MAX 32
+#define END_PIECES_MAX 64
 
 struct EndSource
 {
@@ -101,9 +100,11 @@ struct EndLayer
     u32 behind; /* which one of the patches that lie at a place */
     const struct EndPatch *chosen[SIDES][END_CHOSEN_MAX]; /* those that the row may show */
     u32 chosenCount[SIDES];
+    const struct FramePiece *pieces[END_PIECES_MAX];
+    u32 pieceCount;
 };
 
-/* Finds layer->chosen for row y, before room_ends_look_up. */
+/* Finds layer->chosen and layer->pieces for row y, before room_ends_look_up. */
 void room_ends_choose(const struct RoomEnds *ends, struct EndLayer *layer, s32 y, s32 height);
 
 /* What a layer shows at (x, y) of a room of the given size, which may be outside of it */
