@@ -78,6 +78,9 @@ struct View
     s32 circleX;     /* its middle on the GBA's screen */
     s32 circleY;
     s32 circleRadius;
+    const u8 *rings; /* of the wipe with rings, while BG0 shows its map: see view_set_rings */
+    u16 ringTile;
+    u16 ringControl; /* what BG0CNT is meanwhile */
     s32 left; /* the place of the GBA's screen in the view */
     s32 top;
     s32 contentLeft; /* the part of the view that shows anything */
@@ -131,6 +134,13 @@ void view_set_light(s32 x, s32 y, s32 radius);
 /* The circle that a room opens or closes with. It is larger in a larger view. */
 void view_set_circle(s32 x, s32 y, s32 radius);
 void view_end_circle(void);
+
+#define VIEW_RINGS_WIDTH  15
+#define VIEW_RINGS_HEIGHT 10
+
+/* A room opens or closes with rings of tiles. rings: the tile for each place in the upper left quarter of the GBA's
+ * screen, from firstTile on. In a larger view there are more of them, around its middle. */
+void view_set_rings(const u8 *rings, u32 firstTile);
 
 /* Called in every frame in which the star before a battle is shown: the room is gone from memory by then */
 void view_hold(void);

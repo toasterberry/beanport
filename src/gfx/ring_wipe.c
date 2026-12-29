@@ -6,6 +6,9 @@
 #include "struct/ring_wipe.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* A wipe of rings, by RingWipe.mode */
 struct RingWipeEntry
@@ -63,6 +66,9 @@ bool ring_wipe_start(struct RingWipe *wipe, u8 mode)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
+#ifdef PORT
+    view_set_rings(rings, RING_WIPE_TILE);
+#endif
     wipe->mode = mode;
     wipe->step = 0;
     wipe->active = 1;

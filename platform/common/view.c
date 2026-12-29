@@ -372,6 +372,13 @@ void view_end_circle(void)
     gView.hasCircle = FALSE;
 }
 
+void view_set_rings(const u8 *rings, u32 firstTile)
+{
+    gView.rings = rings;
+    gView.ringTile = firstTile;
+    gView.ringControl = REG_BUF_BG0CNT;
+}
+
 void view_keep_room(void)
 {
     if (!(gViewShown.showsMap || gViewShown.showsSky) || gViewShown.isBattle || sMenuIsOpen)

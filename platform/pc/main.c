@@ -266,6 +266,11 @@ static void handle_events(void)
             SDL_Quit();
             exit(0);
         }
+        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode == SDL_SCANCODE_F9)
+        {
+            report_mark();
+            window_flash();
+        }
         window_handle_event(&event);
         controls_handle_event(&event);
     }

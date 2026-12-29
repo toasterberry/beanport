@@ -5,7 +5,7 @@
 
 Without drawing to the screen and as fast as it can, up to where the session ended or crashed. Then it says whether the
 crash or hang came again, and in which functions. --from saves pictures from that frame on, to build/report with the
-save file and the sound. EXE: default build/port/mlss.exe; with its symbols, so not the one that is played.
+save file and the sound; without it there is one of each moment that the player marked with F9. EXE: default build/port/mlss.exe; with its symbols, so not the one that is played.
 """
 import argparse
 import os
@@ -56,12 +56,14 @@ def main():
         lines = [line.strip() for line in f]
     with open(os.path.join(ROOT, "platform", "host", "settings.c")) as f:
         known = f.read()
-    settings, save, events, ends = [], "", [], []
+    settings, save, events, ends, marks = [], "", [], [], []
     for line in lines:
         if line.startswith("#"):
             ends.append(line[2:])
         elif re.match(r"\d+ (keys|view) ", line):
             events.append(line)
+        elif re.fullmatch(r"\d+ mark", line):
+            marks.append(int(line.split()[0]))
         elif line.startswith("save = "):
             save += line[7:]
         elif " = " in line and not line.startswith("build = "):
@@ -72,7 +74,8 @@ def main():
         sys.exit("The session ended before its first frame.")
 
     last = max([int(events[-1].split()[0])] + [int(n) for n in re.findall(r"frame (\d+)", "\n".join(ends))])
-    events += [f"{frame} capture" for frame in range(args.first or last, last + 1, args.every)] + [f"{last + AFTER} keys -"]
+    pictures = range(args.first, last + 1, args.every) if args.first else marks + [last]
+    events += [f"{frame} capture" for frame in pictures] + [f"{last + AFTER} keys -"]
 
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
@@ -82,6 +85,8 @@ def main():
         f.write(bytes.fromhex(save))
 
     print(f"The session: {last} frames, {last // 3584} minutes; " + (ends[0] if ends else "no end, closed from outside"))
+    if marks:
+        print("Marked: frames", *marks)
     if f"build = {build(args.exe)}" in lines:
         for text in ends:
             functions(args.exe, text)

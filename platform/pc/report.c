@@ -241,6 +241,11 @@ void report_pause(void)
     sIsRunning = false;
 }
 
+void report_mark(void)
+{
+    write_text("%u mark\r\n", gFrame);
+}
+
 void report_end(void)
 {
     write_text("# closed, frame %u\r\n", gFrame);

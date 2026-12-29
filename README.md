@@ -34,7 +34,7 @@ Put it next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`. There is no down
 F11 is full screen. Your save lies next to the ROM as a `.sav`. If there is only a `.srm` from an emulator, the
 game carries on from that and leaves the file alone.
 
-If the game ever crashes or hangs, see [Stability](#stability).
+If something looks wrong, or the game ever crashes or hangs, see [Stability](#stability).
 
 ## What's new
 
@@ -130,7 +130,8 @@ New versions have to play the same recordings again and end up in the same place
 If something still goes wrong, the PC version notices crashes and hangs and says so. Every session leaves a file in
 the folder `reports` with your settings, your save and every button you pressed in the game, so that we can play it
 again and watch it break. The newest 50 are kept, they stay on your PC unless you send one, and new problems will
-be fixed as soon as possible. [Open an issue](../../issues) and attach the newest file.
+be fixed as soon as possible. If something only looks wrong, press F9 there and then: the picture flashes, and the
+file remembers the moment. [Open an issue](../../issues) and attach the newest file.
 
 ## Building
 

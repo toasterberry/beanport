@@ -10,6 +10,9 @@
 bool window_open(int width, int height);
 
 void window_show(const u16 *pixels);
+/* The next pictures are lighter, as a sign that something was done */
+void window_flash(void);
+
 void window_handle_event(const SDL_Event *event);
 
 /* With "view = auto" the view takes the shape of the window. */

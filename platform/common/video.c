@@ -1728,6 +1728,35 @@ static u32 circle_cover(void)
     return IO(IO_DISPCNT) >> 8 & IO(IO_WINOUT) & ~IO(IO_WININ) & 0xF;
 }
 
+static bool32 has_rings(void)
+{
+    return gViewShown.showsMap && gViewShown.rings != NULL && IO(IO_BGCNT) == gViewShown.ringControl;
+}
+
+/* The place in the table, 0 at the middle, for a tile of the many between the middle and the edge of the view */
+static u32 ring_place(u32 tile, u32 size, u32 places)
+{
+    return places - 1 - tile * places / ((size + 15) / 16);
+}
+
+static void draw_rings(u32 row, u16 *out)
+{
+    const struct View *view = &gViewShown;
+    s32 middleX = gViewWidth / 2;
+    s32 middleY = gViewHeight / 2;
+    u32 fromY = (s32)row < middleY ? middleY - 1 - row : row - middleY;
+    const u8 *rings = view->rings + ring_place(fromY / 8, gViewHeight, VIEW_RINGS_HEIGHT) * VIEW_RINGS_WIDTH;
+    s32 x;
+
+    for (x = 0; x < (s32)gViewWidth; x++)
+    {
+        u32 fromX = x < middleX ? middleX - 1 - x : x - middleX;
+
+        out[x] = tile_pixel(view->ringControl, view->ringTile + rings[ring_place(fromX / 8, gViewWidth, VIEW_RINGS_WIDTH)],
+                            7 - (fromX & 7), 7 - (fromY & 7));
+    }
+}
+
 static bool32 within_screen(s32 line)
 {
     return line >= 0 && line < SCREEN_HEIGHT;
@@ -1795,6 +1824,12 @@ static void draw_row(u32 row, u16 *pixels)
             {
                 if (!isDirect)
                     draw_map_line(bg, row);
+                continue;
+            }
+
+            if (bg == 0 && has_rings())
+            {
+                draw_rings(row, sBgLine[bg]);
                 continue;
             }
 

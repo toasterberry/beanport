@@ -10,11 +10,13 @@
 #define VIEW_LINES    240 /* what "auto" shows at least, and at most */
 #define VIEW_LINES_TOP 270
 #define COLOURS       0x8000
+#define FLASH_PICTURES 12
 
 static SDL_Window *sWindow;
 static SDL_Renderer *sRenderer;
 static SDL_Texture *sPicture; /* as large as the view */
 static SDL_Texture *sEnlarged; /* the picture at the next whole multiple of its size */
+static int sFlash; /* pictures left */
 static u32 sColours[COLOURS];
 
 /* A texture of the given size: the one there is, or a new one. *isNew: its content is lost */
@@ -89,6 +91,11 @@ static SDL_FRect place_picture(int width, int height)
     return rect;
 }
 
+void window_flash(void)
+{
+    sFlash = FLASH_PICTURES;
+}
+
 void window_show(const u16 *pixels)
 {
     SDL_Texture *picture;
@@ -136,6 +143,12 @@ void window_show(const u16 *pixels)
     SDL_SetRenderDrawColor(sRenderer, 0, 0, 0, 255);
     SDL_RenderClear(sRenderer);
     SDL_RenderTexture(sRenderer, picture, NULL, &rect);
+    if (sFlash > 0)
+    {
+        SDL_SetRenderDrawBlendMode(sRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(sRenderer, 255, 255, 255, sFlash-- * 128 / FLASH_PICTURES);
+        SDL_RenderFillRect(sRenderer, &rect);
+    }
     SDL_RenderPresent(sRenderer);
 }
 
