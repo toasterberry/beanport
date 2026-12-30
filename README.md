@@ -11,6 +11,10 @@ for both brothers.
 > so far. If you'd rather have it polished, come back later. If you play now, [tell us what you find](#say-something)
 > and grab new versions as they come.
 
+![Six widescreen scenes: the Dragohoho fight, Little Fungitown, a cave with a waterfall, Beanbean Town, a beach and an oasis](docs/screenshots.webp)
+
+*All in widescreen, at 427x240. The original shows 240x160 of it.*
+
 **Supported platforms**
 
 - **PC:** Windows, 64-bit.
@@ -18,8 +22,8 @@ for both brothers.
 
 How well each one is tested is under [Tested so far](#tested-so-far). More are [planned](#planned).
 
-There is **no game in here**: no ROM, graphics, music or text. You bring your own copy, and the port reads
-everything from it.
+There is **no game in here**: apart from the pictures on this page, no ROM, graphics, music or text. You bring your
+own copy, and the port reads everything from it.
 
 ## Playing
 
