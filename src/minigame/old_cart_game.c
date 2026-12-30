@@ -773,7 +773,7 @@ struct CartObj *old_cart_obj_create(struct OldCartGame *game, const struct CartS
 #ifdef PORT
 static void show_ring(u32 bg, const struct TileRing *ring)
 {
-    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY);
+    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY, FALSE);
 }
 #endif
 

@@ -876,7 +876,8 @@ void cart_game_set_stopped(struct CartGame *game, u32 stopped)
 #ifdef PORT
 static void show_ring(u32 bg, const struct TileRing *ring)
 {
-    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY);
+    view_set_tiles(bg, ring->mapBuf, ring->mapW, ring->mapH, ring->lastX, ring->lastY,
+                   gCartGame->flags & CART_FLAG_ENDLESS);
 }
 #endif
 

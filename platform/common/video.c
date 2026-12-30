@@ -612,7 +612,7 @@ static void draw_tiles(u32 bg, u32 line, u16 *out)
         if (i == left)
             i += SCREEN_WIDTH;
         x = place_on_layer(startX + i, &layer->x, FALSE);
-        count = 8 - (x & 7);
+        count = x == startX + i || layer->x.wraps ? 8 - (x & 7) : 1; /* mirrored */
         if (count > end - i)
             count = end - i;
         draw_tile(cnt, tiles[x >> 3], x & 7, y & 7, count, out + i);
@@ -1983,6 +1983,8 @@ static void find_sprites(void)
         else if (place != NULL && (attrs[0] != place->attrs[0] || attrs[1] != place->attrs[1]))
             place = NULL;
 
+        if (place != NULL && place->isParked)
+            continue;
         if (hasPlaces && place == NULL && view_shown_place(i, &other))
         {
             if (sHidesIcons)
@@ -2001,6 +2003,44 @@ static void find_sprites(void)
                          is_covered(obj->x + sObjSizes[attrs[0] >> 14][attrs[1] >> 14][0] / 2, attrs[2] >> 10 & 3);
         sShownObjCount++;
     }
+}
+
+/* Whether the GBA's screen shows any of its pixels */
+#define SEEN_FROM 4 /* pixels from the edge of the screen */
+
+bool32 video_sprite_is_on_screen(const struct ViewSprite *sprite)
+{
+    u32 attr1 = sprite->attrs[1];
+    u32 isDouble = (sprite->attrs[0] & 0x300) == 0x300;
+    const u8 *size = sObjSizes[(sprite->attrs[0] >> 14) % 3][attr1 >> 14];
+    s32 width = size[0] << isDouble;
+    s32 height = size[1] << isDouble;
+    s32 left = sprite->x < SEEN_FROM ? SEEN_FROM - sprite->x : 0;
+    s32 top = sprite->y < SEEN_FROM ? SEEN_FROM - sprite->y : 0;
+    s32 right = sprite->x + width > SCREEN_WIDTH - SEEN_FROM ? SCREEN_WIDTH - SEEN_FROM - sprite->x : width;
+    s32 bottom = sprite->y + height > SCREEN_HEIGHT - SEEN_FROM ? SCREEN_HEIGHT - SEEN_FROM - sprite->y : height;
+    s32 x;
+    s32 y;
+
+    if (left >= right || top >= bottom)
+        return FALSE;
+    if (sprite->attrs[0] & 0x2100 || (right - left == width && bottom - top == height)) /* turned, 256 colours or whole */
+        return TRUE;
+
+    for (y = top; y < bottom; y++)
+    {
+        s32 row = attr1 & 0x2000 ? height - 1 - y : y;
+        u32 tile = (sprite->attrs[2] & 0x3FF) + (row >> 3) * (IO(IO_DISPCNT) & 0x40 ? width >> 3 : 32);
+
+        for (x = left; x < right; x++)
+        {
+            s32 column = attr1 & 0x1000 ? width - 1 - x : x;
+
+            if (TILE_ROW(gHwVram + OBJ_AREA + ((tile + (column >> 3)) & 0x3FF) * 32 + (row & 7) * 4) >> (column & 7) * 4 & 15)
+                return TRUE;
+        }
+    }
+    return FALSE;
 }
 
 static void draw_sprites(u32 row, u32 dispcnt)

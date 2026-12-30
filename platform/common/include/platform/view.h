@@ -115,6 +115,7 @@ struct ViewSprite
     s16 ownerX;
     s16 ownerY;
     bool8 isFixed; /* its priority doesn't follow the room */
+    bool8 isParked; /* waits where the original doesn't show it */
 };
 
 extern u32 gViewWidth;
@@ -134,9 +135,6 @@ void view_set_size(u32 width, u32 height);
 /* Called in every frame in which the room's map or the battle's background is shown */
 void view_show_map(const struct FieldMap *map);
 void view_show_battle(const struct BattleMap *map);
-
-/* For the level up: the GBA's screen moves to the middle, until the battle is over. */
-void view_centre_battle(void);
 void view_show_title(void);
 void view_show_logos(void);
 
@@ -144,8 +142,8 @@ void view_show_logos(void);
  * mirrored. */
 void view_show_scene(u32 textLayers, u32 wideLayers);
 
-/* A wide layer from a map of tiles, scrolled to x and y */
-void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y);
+/* A wide layer from a map of tiles, scrolled to x and y. Its sides follow each other, or go on mirrored. */
+void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y, bool32 wraps);
 void view_set_light(s32 x, s32 y, s32 radius);
 
 /* The circle that a room opens or closes with. It is larger in a larger view. */

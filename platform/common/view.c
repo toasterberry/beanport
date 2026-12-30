@@ -45,7 +45,6 @@ u32 gViewSafeArea;
 struct View gView;
 struct View gViewShown;
 
-#define CENTRE_FRAMES       24
 #define BATTLE_LAYER_WIDTH  512
 #define BATTLE_LAYER_HEIGHT 256
 #define BATTLE_LAYER_METATILES 0x200
@@ -67,8 +66,6 @@ struct Moment
     u32 height;
 };
 
-static bool8 sIsCentred;
-static u8 sCentreFrames;
 static struct Moment sLast; /* the frame before the one that is shown */
 static struct Moment sKept; /* the one that is shown, while there is a picture in between */
 
@@ -325,29 +322,18 @@ void view_show_map(const struct FieldMap *map)
     fly_on(view, map);
 }
 
-void view_centre_battle(void)
-{
-    sIsCentred = TRUE;
-}
-
 /* The background of a battle is painted for a camera that moves: it is larger than the view, mostly above the
  * screen, and repeats. */
 void view_show_battle(const struct BattleMap *map)
 {
     struct View *view = &gView;
     s32 marginY = gViewHeight - SCREEN_HEIGHT;
-    s32 lastStart = BATTLE_LAYER_HEIGHT - (s32)gViewHeight; /* negative: the top is mirrored */
-    s32 start = clamp(map->groundY - marginY / 2, lastStart);
-    s32 safeY = view_safe_y();
-    bool32 mirrors;
+    s32 start = map->groundY - marginY / 2;
+    bool32 mirrors = start < 0 || start > BATTLE_LAYER_HEIGHT - (s32)gViewHeight;
     u32 i;
 
     if (!begin_picture(PICTURE_BATTLE))
         return;
-
-    if (!view->isBattle)
-        sIsCentred = FALSE;
-    sCentreFrames = !sIsCentred ? 0 : sCentreFrames < CENTRE_FRAMES ? sCentreFrames + 1 : CENTRE_FRAMES;
 
     view->showsMap = TRUE;
     view->isWhole = FALSE;
@@ -356,9 +342,7 @@ void view_show_battle(const struct BattleMap *map)
     view->isBattle = TRUE;
     view->isHeld = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
-    view->top = clamp(map->groundY - (lastStart < 0 ? lastStart : start) - safeY, marginY - 2 * safeY) + safeY;
-    view->top += (marginY / 2 - view->top) * sCentreFrames / CENTRE_FRAMES;
-    mirrors = lastStart < 0 || safeY != 0 || map->groundY - view->top > lastStart;
+    view->top = marginY / 2;
     view->ends = NULL;
     view->metatiles = (const u16(*)[4])map->metatiles;
     view->contentLeft = 0;
@@ -437,7 +421,7 @@ void view_show_scene(u32 textLayers, u32 wideLayers)
     }
 }
 
-void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y)
+void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 y, bool32 wraps)
 {
     struct ViewLayer *layer = &gView.layers[bg];
 
@@ -445,7 +429,11 @@ void view_set_tiles(u32 bg, const u16 *tiles, u32 width, u32 height, s32 x, s32 
     layer->stride = width;
     layer->x.size = width * 8;
     layer->y.size = height * 8;
-    layer->x.wraps = layer->y.wraps = TRUE;
+    layer->x.wraps = wraps;
+    layer->x.mirrors = !wraps;
+    layer->x.from = 0;
+    layer->x.to = layer->x.size;
+    layer->y.wraps = TRUE;
     layer->originX = x;
     layer->originY = y;
 }
@@ -631,6 +619,7 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
     sprite->attrs[2] = node->attr2;
     sprite->owner = node->placed ? node->owner : NULL;
     sprite->isFixed = gView.picture == PICTURE_ROOM && sprite->owner != NULL && ((const struct Sprite *)sprite->owner)->hasFixedPriority;
+    sprite->isParked = FALSE;
     sprite->ownerX = node->ownerX;
     sprite->ownerY = node->ownerY;
     if (node->placed)
@@ -724,6 +713,102 @@ const struct ViewSprite *view_shown_sprites(u32 *first, u32 *count)
     return sSpritesShown.sprites;
 }
 
+static s32 distance(s32 a, s32 b)
+{
+    return a < b ? b - a : a - b;
+}
+
+#define PARKED_MAX    64
+#define PARKED_FRAMES 30
+#define PARKED_SHAKE  3
+
+#define SHADOW_WIDTH  32
+
+/* The shadow of a sprite that waits isn't shown beyond the GBA's screen either. */
+static void park_shadows(s32 ownerX)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
+    {
+        struct EntryInfo *entry = &sSpritesShown.entries[i];
+        struct ViewSprite shadow;
+
+        if (entry->place != ENTRY_PLACED || distance(entry->x + SHADOW_WIDTH / 2, ownerX) > SHADOW_WIDTH)
+            continue;
+        memcpy(shadow.attrs, (const u16 *)gHwOam + i * 4, sizeof(shadow.attrs));
+        shadow.x = entry->x;
+        shadow.y = entry->y;
+        if (!video_sprite_is_on_screen(&shadow))
+            entry->place = ENTRY_ON_SCREEN;
+    }
+}
+
+/* What stands still beyond the GBA's screen in a battle or minigame waits there to be used. Something new counts as
+ * still, and what has just left the screen or moved gets a while. */
+static void find_parked_sprites(void)
+{
+    static struct Waiting
+    {
+        const void *owner;
+        s16 x;
+        s16 y;
+        u8 frames;
+    } lists[2][PARKED_MAX];
+    static u32 counts[2];
+    static u32 now;
+    const struct Waiting *before = lists[now];
+    u32 beforeCount = counts[now];
+    s32 scrollX = gViewShown.isBattle ? gViewShown.layers[1].scrollX : 0;
+    s32 scrollY = gViewShown.isBattle ? gViewShown.layers[1].scrollY : 0;
+    u32 count = 0;
+    u32 i;
+    u32 k;
+
+    now ^= 1;
+    counts[now] = 0;
+    if (!gViewShown.isBattle && gViewShown.wideLayers == 0)
+        return;
+
+    for (i = 0; i < sSpritesShown.count; i = k)
+    {
+        struct ViewSprite *first = &sSpritesShown.sprites[i];
+        struct Waiting *own = &lists[now][count];
+        bool32 isSeen = FALSE;
+        u32 n;
+
+        for (k = i; k < sSpritesShown.count && sSpritesShown.sprites[k].owner == first->owner; k++)
+            isSeen |= video_sprite_is_on_screen(&sSpritesShown.sprites[k]);
+        if (first->owner == NULL || count == PARKED_MAX)
+            continue;
+
+        own->owner = first->owner;
+        own->x = first->ownerX + scrollX;
+        own->y = first->ownerY + scrollY;
+        own->frames = isSeen ? 0 : PARKED_FRAMES;
+        for (n = 0; n < beforeCount && !isSeen; n++)
+        {
+            if (before[n].owner != own->owner)
+                continue;
+            if (distance(before[n].x, own->x) > PARKED_SHAKE || distance(before[n].y, own->y) > PARKED_SHAKE)
+            {
+                own->frames = 0;
+                break;
+            }
+            own->x = before[n].x;
+            own->y = before[n].y;
+            own->frames = before[n].frames < PARKED_FRAMES ? before[n].frames + 1 : PARKED_FRAMES;
+            break;
+        }
+        for (n = i; n < k; n++)
+            sSpritesShown.sprites[n].isParked = own->frames == PARKED_FRAMES;
+        if (gViewShown.isBattle && own->frames == PARKED_FRAMES)
+            park_shadows(first->ownerX);
+        count++;
+    }
+    counts[now] = count;
+}
+
 static void keep_moment(struct Moment *moment)
 {
     moment->view = gViewShown;
@@ -734,11 +819,6 @@ static void keep_moment(struct Moment *moment)
 
 #define CUT_DISTANCE  32 /* what moves further than this in a frame has jumped */
 #define NEAR_DISTANCE 12 /* the same for a sprite without an owner, which is only known by its looks */
-
-static s32 distance(s32 a, s32 b)
-{
-    return a < b ? b - a : a - b;
-}
 
 /* A part of a way, rounded the same in both directions */
 static s32 part_of(s32 way, u32 step)
@@ -943,5 +1023,6 @@ void view_flip(void)
         move_riders();
         for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
             sSpritesShown.entries[i].attr2 = ((const u16 *)gHwOam)[i * 4 + 2];
+        find_parked_sprites();
     }
 }

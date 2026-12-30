@@ -13,6 +13,10 @@ void video_start_frame(void);
 void video_draw_line(u32 y, u16 *picture);
 void video_end_picture(u16 *picture);
 
+struct ViewSprite;
+
+bool32 video_sprite_is_on_screen(const struct ViewSprite *sprite);
+
 /* The picture is one between two frames, so that what changes slowly from one picture to the next doesn't. */
 extern bool8 gDrawsBetween;
 

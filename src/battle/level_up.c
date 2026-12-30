@@ -236,9 +236,6 @@ void level_up_bro_jumps(struct TaskNode *owner)
     bro->body.flags.noShadow = 1;
     SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
     bro_pose(bro, WIN_SPIN);
-#ifdef PORT
-    view_centre_battle();
-#endif
     owner->fn = level_up_bro_lands;
 
     stats = &gParty->bros[index];
