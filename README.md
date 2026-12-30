@@ -5,6 +5,12 @@
 **A native port of *Mario & Luigi: Superstar Saga*** (Game Boy Advance, 2003): no emulator, and room on the screen
 for both brothers.
 
+> [!IMPORTANT]
+> **This is a work in progress.** Bots have finished the game, but the first human playthrough is only about 15% in and
+> still turns up a moderate number of things to fix, which get fixed as it goes. Nothing in it has been game-breaking
+> so far. If you'd rather have it polished, come back later. If you play now, [tell us what you find](#say-something)
+> and grab new versions as they come.
+
 **Supported platforms**
 
 - **PC:** Windows, 64-bit.
@@ -154,8 +160,9 @@ marked "PC only".
 
 `▓▓▓░░░░░░░░░░░░░░░░░` about 15%: down from Hoohoo Mountain and at the gates of Beanbean Castle (2026-12-30)
 
-So the bots have seen the credits, but no human has yet. Expect a rough edge here and there, above all in how things
-look and sound, which bots have no opinion on.
+So the bots have seen the credits, but no human has yet. Each session of this playthrough still finds a moderate number
+of things to fix, and they are fixed before it goes on. So far none was game-breaking: mostly how things look, sound
+and feel, which bots have no opinion on. Expect more of the same in the parts it hasn't reached.
 
 ## Stability
 
