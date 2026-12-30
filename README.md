@@ -63,9 +63,13 @@ marked "PC only".
 
 - **Widescreen** ("View"): the game shows more of the world instead of stretching it, in sizes from the original
   240x160 up to 560x240. "Auto", the default, picks one that fits your window; the Wii goes up to 427x240. Rooms,
-  battles, the mine cart, title and credits fill it with their own graphics. Around a room
-  smaller than the view, its scenery goes on where that fits; elsewhere there is black, a plain colour or a darker
-  mirror image. Most minigames get a softened copy of themselves around them. Underneath, the game still works on its old screen, so cameras, enemies and timing are the original's.
+  battles, the mine cart, title and credits fill it with their own graphics. Around a room smaller than the view, its
+  scenery goes on where that fits; elsewhere there is black, a plain colour or a darker mirror image. Most minigames
+  get a softened copy of themselves around them. Underneath, the game still works on its old screen, so cameras,
+  enemies and timing are the original's.
+
+  **Everything beyond the original's screen is experimental** and may be rough in places: it was never meant to be
+  seen, and some of it is our own patchwork. "240x160" shows exactly what the original did.
 - **Scaling** (PC only): "Sharp", the default, fills the window and blends only the edges between pixels. "Whole"
   allows only whole multiples, for perfectly even pixels and a border. "Smooth" blends everything.
 - **Colours:** the game has two sets of colours. "TV", the default, is the one it kept for the Game Boy Player.
