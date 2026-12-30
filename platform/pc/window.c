@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <windows.h>
 #include <dwmapi.h>
+#include <dxgi1_5.h>
 
 #include "platform/view.h"
 #include "../host/settings.h"
@@ -180,6 +181,34 @@ static void use_vsync(void)
         SDL_SetRenderVSync(sRenderer, waits);
 }
 
+typedef HRESULT(STDMETHODCALLTYPE *PresentFunc)(IDXGISwapChain1 *, UINT, UINT, const DXGI_PRESENT_PARAMETERS *);
+
+static PresentFunc sPresent;
+
+static HRESULT STDMETHODCALLTYPE present_whole(IDXGISwapChain1 *chain, UINT interval, UINT flags,
+                                               const DXGI_PRESENT_PARAMETERS *parameters)
+{
+    return sPresent(chain, interval, flags & ~DXGI_PRESENT_ALLOW_TEARING, parameters);
+}
+
+/* Without vsync, SDL allows torn pictures, also in a window. */
+static void forbid_tearing(void)
+{
+    IDXGISwapChain1 *chain = SDL_GetPointerProperty(SDL_GetRendererProperties(sRenderer),
+                                                    SDL_PROP_RENDERER_D3D11_SWAPCHAIN_POINTER, NULL);
+    PresentFunc *present;
+    DWORD before;
+
+    if (chain == NULL)
+        return;
+    present = (PresentFunc *)&chain->lpVtbl->Present1;
+    if (*present == present_whole || !VirtualProtect(present, sizeof(*present), PAGE_READWRITE, &before))
+        return;
+    sPresent = *present;
+    *present = present_whole;
+    VirtualProtect(present, sizeof(*present), before, &before);
+}
+
 bool window_next_picture(Uint64 *time, Uint64 *period)
 {
     DWM_TIMING_INFO info = {.cbSize = sizeof(info)};
@@ -333,6 +362,7 @@ bool window_open(int width, int height)
     if (!isTest)
     {
         watch_messages();
+        forbid_tearing();
         use_vsync();
         use_cursor();
     }
