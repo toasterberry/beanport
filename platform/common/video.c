@@ -1511,17 +1511,23 @@ static u32 empty_colour(void)
     return colour;
 }
 
+/* How much further the kept picture goes on one side of the GBA's screen */
+static s32 kept_margin(s32 kept, s32 size, s32 screenSize)
+{
+    return (kept - screenSize) / 2 - (size - screenSize) / 2;
+}
+
 /* A row of the room that was kept. If the view has got larger since, it goes on mirrored. */
 static const u16 *find_kept_row(s32 row)
 {
     static u16 sRow[VIEW_WIDTH_MAX];
     struct ViewRange columns = {sKeptWidth, 0, sKeptWidth, FALSE, TRUE};
     struct ViewRange rows = {sKeptHeight, 0, sKeptHeight, FALSE, TRUE};
-    const u16 *kept = sKeptRoom + place_on_layer(row + (sKeptHeight - (s32)gViewHeight) / 2, &rows, FALSE) * sKeptWidth;
+    const u16 *kept = sKeptRoom + place_on_layer(row + kept_margin(sKeptHeight, gViewHeight, SCREEN_HEIGHT), &rows, FALSE) * sKeptWidth;
     s32 x;
 
     for (x = 0; x < (s32)gViewWidth; x++)
-        sRow[x] = kept[place_on_layer(x + (sKeptWidth - (s32)gViewWidth) / 2, &columns, FALSE)];
+        sRow[x] = kept[place_on_layer(x + kept_margin(sKeptWidth, gViewWidth, SCREEN_WIDTH), &columns, FALSE)];
     return sRow;
 }
 

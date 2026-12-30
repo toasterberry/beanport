@@ -59,8 +59,17 @@ struct ViewFace
     s32 corners[VIEW_FACE_CORNERS_MAX][2];
 };
 
+enum Picture
+{
+    PICTURE_OTHER,
+    PICTURE_ROOM,
+    PICTURE_BATTLE,
+    PICTURE_TITLE
+};
+
 struct View
 {
+    u8 picture; /* enum Picture, also at the original's size, where nothing below is set */
     bool8 showsMap;
     bool8 isBattle;
     bool8 isWhole;  /* a screen that goes on over the whole view, with its sprites: the logos and the title */

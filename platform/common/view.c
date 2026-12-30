@@ -98,6 +98,17 @@ void view_set_size(u32 width, u32 height)
     show_screen_only(&gViewShown);
 }
 
+/* FALSE: at the original's size, where the picture is drawn as it always was */
+static bool32 begin_picture(u32 picture)
+{
+    sMapShown = TRUE;
+    gView.picture = picture;
+    if (gViewWidth != SCREEN_WIDTH || gViewHeight != SCREEN_HEIGHT)
+        return TRUE;
+    show_screen_only(&gView);
+    return FALSE;
+}
+
 static s32 lower(s32 a, s32 b)
 {
     return a < b ? a : b;
@@ -231,7 +242,7 @@ void view_show_map(const struct FieldMap *map)
     s32 startY = view_start(map->screenY[MAP_MAIN], map->pixelH[MAP_MAIN], SCREEN_HEIGHT, gViewHeight, safeY);
     u32 i;
 
-    if (map->phase != MAP_PHASE_READY || (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT))
+    if (map->phase != MAP_PHASE_READY || !begin_picture(PICTURE_ROOM))
         return;
 
     view->ends = find_ends(map, view->ends);
@@ -239,7 +250,6 @@ void view_show_map(const struct FieldMap *map)
     if (view->hasBars)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
 
-    sMapShown = TRUE;
     view->showsMap = TRUE;
     view->isWhole = FALSE;
     view->showsSky = FALSE;
@@ -321,10 +331,9 @@ void view_show_battle(const struct BattleMap *map)
     bool32 mirrors = lastStart < 0 || safeY != 0;
     u32 i;
 
-    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+    if (!begin_picture(PICTURE_BATTLE))
         return;
 
-    sMapShown = TRUE;
     view->showsMap = TRUE;
     view->isWhole = FALSE;
     view->showsSky = FALSE;
@@ -366,23 +375,28 @@ void view_show_battle(const struct BattleMap *map)
     }
 }
 
+static void show_whole(struct View *view)
+{
+    show_screen_only(view);
+    view->isWhole = TRUE;
+    view->contentLeft = 0;
+    view->contentTop = 0;
+    view->contentRight = gViewWidth;
+    view->contentBottom = gViewHeight;
+}
+
 void view_show_logos(void)
 {
-    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+    if (!begin_picture(PICTURE_OTHER))
         return;
 
-    show_screen_only(&gView);
-    sMapShown = TRUE;
-    gView.isWhole = TRUE;
-    gView.contentLeft = 0;
-    gView.contentTop = 0;
-    gView.contentRight = gViewWidth;
-    gView.contentBottom = gViewHeight;
+    show_whole(&gView);
 }
 
 void view_show_title(void)
 {
     view_show_logos();
+    gView.picture = PICTURE_TITLE;
     gView.showsSky = gView.isWhole;
 }
 
@@ -390,11 +404,10 @@ void view_show_scene(u32 textLayers, u32 wideLayers)
 {
     u32 i;
 
-    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+    if (!begin_picture(PICTURE_OTHER))
         return;
 
     show_screen_only(&gView);
-    sMapShown = TRUE;
     gView.textLayers = textLayers;
     gView.wideLayers = wideLayers;
     for (i = 0; i < VIEW_LAYERS; i++)
@@ -446,12 +459,33 @@ void view_set_rings(const u8 *rings, u32 firstTile)
     gView.ringControl = REG_BUF_BG0CNT;
 }
 
+/* As large as any view, whatever the size is now */
+static void keep_sky(void)
+{
+    static struct View shown;
+    u32 width = gViewWidth;
+    u32 height = gViewHeight;
+
+    shown = gViewShown;
+    gViewWidth = VIEW_WIDTH_MAX;
+    gViewHeight = VIEW_HEIGHT_MAX;
+    show_whole(&gViewShown);
+    gViewShown.showsSky = TRUE;
+    video_keep_room();
+    gViewShown = shown;
+    gViewWidth = width;
+    gViewHeight = height;
+}
+
 void view_keep_room(void)
 {
-    if (!(gViewShown.showsMap || gViewShown.showsSky) || gViewShown.isBattle || sMenuIsOpen)
+    if ((gViewShown.picture != PICTURE_ROOM && gViewShown.picture != PICTURE_TITLE) || sMenuIsOpen)
         return;
     sRoomIsKept = TRUE;
-    video_keep_room();
+    if (gViewShown.picture == PICTURE_TITLE)
+        keep_sky();
+    else
+        video_keep_room();
 }
 
 void view_open_menu(void)
@@ -486,9 +520,9 @@ static void step_backdrop(void)
     if (!sMenuIsOpen)
         return;
 
-    if (!gView.showsMap && !gView.showsSky)
+    if (gView.picture == PICTURE_OTHER)
         sMenuWasShown = TRUE;
-    else if (gView.isBattle || (sMenuWasShown && gView.light == VIEW_LIGHT_FULL))
+    else if (gView.picture == PICTURE_BATTLE || (sMenuWasShown && gView.light == VIEW_LIGHT_FULL))
         view_forget_room();
     else if (sMenuWasShown && ++sBackFrames == BACK_FRAMES_MAX)
         sRoomLeaves = TRUE;
@@ -853,12 +887,17 @@ void view_go_back(void)
 void view_flip(void)
 {
     if (!sMapShown)
+    {
         show_screen_only(&gView);
+        gView.picture = PICTURE_OTHER;
+    }
     sMapShown = FALSE;
     step_backdrop();
     if (gMotionIsSmooth)
         keep_moment(&sLast);
     gViewShown = gView;
+    if (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT)
+        gViewShown.backdrop = 0;
     if (gView.showsMap || gView.isWhole || gView.wideLayers != 0)
     {
         u32 i;
