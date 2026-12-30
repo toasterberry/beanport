@@ -5,7 +5,6 @@
 #include "platform/system.h"
 #include "struct/menu_sound.h"
 #include "struct/reset_info.h"
-#include "struct/songs.h"
 #include "struct/sys.h"
 #include "struct/text_printer.h"
 #include "system/dma_queue.h"
@@ -49,16 +48,14 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
     [PORT_OPTION_MOTION] = {{"Motion", "Mouvement", "Bewegung", "Movimento", "Movimiento"},
                             {{"60 fps", "60 fps", "60 fps", "60 fps", "60 fps"},
                              {"Smooth", "Fluide", "Fl\374ssig", "Fluido", "Fluido"}}},
-    [PORT_OPTION_TEXT_SPEED] = {{"Text Speed", "Texte", "Texttempo", "Testo", "Texto"},
-                                {{"Normal", "Normal", "Normal", "Normale", "Normal"},
-                                 {"Fast", "Rapide", "Schnell", "Rapido", "R\341pido"},
-                                 {"Instant", "Imm\351diat", "Sofort", "Immediato", "Inmediato"}}},
+    [PORT_OPTION_FAST_ACTIONS] = {{"Fast Actions", "Actions rapides", "Schnelle Abl\344ufe", "Azioni rapide", "Acciones r\341pidas"},
+                                  {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_AUTOSAVE] = {{"Autosave", "Sauvegarde auto", "Autospeichern", "Autosalvataggio", "Autoguardado"},
                               {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_BUG_FIXES] = {{"Bug Fixes", "Corrections", "Bugfixes", "Correzioni", "Correcciones"},
                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
-    [PORT_OPTION_BONUS_HINT] = {{"Bonus Hint", "Conseil bonus", "Bonustipp", "Consiglio bonus", "Consejo de bonus"},
+    [PORT_OPTION_BONUS_HINT] = {{"Level Bonus Hint", "Conseil niveau", "Levelbonus-Tipp", "Consiglio livello", "Consejo de nivel"},
                                 {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_MUSIC_VOLUME] = {{"Music", "Musique", "Musik", "Musica", "M\372sica"}},
     [PORT_OPTION_EFFECTS_VOLUME] = {{"Effects", "Bruitages", "Effekte", "Effetti", "Efectos"}},
@@ -82,7 +79,7 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
 static const u8 sPages[][OPTION_ITEMS + 1] = {
     {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_COUNT},
     {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
-    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_BONUS_HINT, PORT_OPTION_COUNT},
+    {PORT_OPTION_FAST_ACTIONS, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_BONUS_HINT, PORT_OPTION_COUNT},
     {PORT_OPTION_MUSIC_VOLUME, PORT_OPTION_EFFECTS_VOLUME, PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION,
      PORT_OPTION_COUNT},
     {PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT},
@@ -93,7 +90,7 @@ static const u16 sSongCounts[] = {50, 354}; /* of gMusicTable and gSoundTable, w
 
 static u8 sPage; /* 0: the game's own */
 static u8 sExtra;
-static bool8 sPlaysSong; /* another than the menu's */
+static u16 sPlayedSong; /* 0: none */
 static u16 sSongs[] = {1, 1};
 
 /* The option in a line of a page, or PORT_OPTION_COUNT */
@@ -157,6 +154,21 @@ void option_pages_reset(void)
 u32 option_pages_extra(void)
 {
     return sExtra;
+}
+
+u32 option_pages_song(u32 song)
+{
+    return sPlayedSong != 0 ? sPlayedSong : song;
+}
+
+bool32 option_pages_play_song(void)
+{
+    return sPlayedSong != 0;
+}
+
+void option_pages_end_song(void)
+{
+    sPlayedSong = 0;
 }
 
 static void print(struct OptionsMenu *menu, u32 x, u32 y, const char *text)
@@ -272,7 +284,7 @@ static void use_song(struct OptionsMenu *menu, u32 list, s32 step)
     else if (list == 0)
     {
         music_play(0, sSongs[0], -1);
-        sPlaysSong = TRUE;
+        sPlayedSong = sSongs[0];
     }
     else
     {
@@ -284,12 +296,6 @@ bool32 option_pages_update(struct OptionsMenu *menu)
 {
     u16 fired = gSys.keys[0].fired;
     u16 pressed = gSys.keys[0].pressed;
-
-    if (sPlaysSong && pressed & (L_BUTTON | R_BUTTON | B_BUTTON))
-    {
-        music_play(0, SONG_FILE_SELECT, -1);
-        sPlaysSong = FALSE;
-    }
 
     if (pressed & (L_BUTTON | R_BUTTON) && count_pages() > 1)
         turn_page(menu, pressed & R_BUTTON ? 1 : -1);

@@ -13,7 +13,7 @@ enum PortOption
     PORT_OPTION_TV,
     PORT_OPTION_COLOURS,
     PORT_OPTION_MOTION,
-    PORT_OPTION_TEXT_SPEED,
+    PORT_OPTION_FAST_ACTIONS,
     PORT_OPTION_AUTOSAVE,
     PORT_OPTION_BUG_FIXES,
     PORT_OPTION_SAFE_AREA,
@@ -41,6 +41,11 @@ void option_pages_reset(void);
 
 /* What was chosen in the menu, enum Extra; it opens once the menu has closed. */
 u32 option_pages_extra(void);
+
+/* The song chosen in the music test, which goes on in the menu and on the title screen, or else `song` */
+u32 option_pages_song(u32 song);
+bool32 option_pages_play_song(void);
+void option_pages_end_song(void);
 
 /* L and R turn the pages. Returns whether there is nothing left to do for the menu in this frame. */
 bool32 option_pages_update(struct OptionsMenu *menu);

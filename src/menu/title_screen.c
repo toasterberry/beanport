@@ -34,6 +34,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 #ifdef PORT
+#include "platform/options.h"
 #include "platform/view.h"
 #endif
 
@@ -273,7 +274,11 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = ALL_PALETTES;
     set_irq_callback(IRQ_SLOT_VBLANK, title_irq_vblank);
+#ifdef PORT
+    music_play(0, option_pages_song(SONG_TITLE), -1);
+#else
     music_play(0, SONG_TITLE, -1);
+#endif
 
     if (mode == TITLE_WITH_INTRO)
     {
@@ -908,6 +913,11 @@ void title_update(struct TitleScreen *title)
             REG_BUF_BLDY = 0;
             title->timer = FADE_FRAMES;
             play_sound(SE_MENU_CONFIRM, -1);
+#ifdef PORT
+            if (title->cursor != TITLE_MENU_OPTIONS)
+                option_pages_end_song();
+            if (!option_pages_play_song())
+#endif
             music_set_volume(0, 0, 16);
 #ifdef PORT
             if (title->cursor != TITLE_MENU_MARIO_BROS)

@@ -386,7 +386,11 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     if (mode == 0)
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+#ifdef PORT
+        music_play(0, option_pages_song(SONG_FILE_SELECT), -1);
+#else
         music_play(0, SONG_FILE_SELECT, -1);
+#endif
         music_set_volume(0, FULL_VOLUME, 16);
     }
     else
@@ -449,6 +453,11 @@ void options_menu_update(struct OptionsMenu *menu)
             if (options_menu_save(menu))
             {
                 menu->timer = 16;
+#ifdef PORT
+                if (option_pages_extra() != EXTRA_NONE)
+                    option_pages_end_song();
+                if (!option_pages_play_song())
+#endif
                 music_set_volume(0, 0, 16);
                 menu->task.state = OPTIONS_CLOSE;
                 break;
@@ -699,6 +708,11 @@ void options_menu_update(struct OptionsMenu *menu)
             if (!menu->languageOnly)
             {
                 menu->timer = 16;
+#ifdef PORT
+                if (option_pages_extra() != EXTRA_NONE)
+                    option_pages_end_song();
+                if (!option_pages_play_song())
+#endif
                 music_set_volume(0, 0, 16);
             }
             else

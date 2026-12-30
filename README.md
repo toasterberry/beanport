@@ -100,22 +100,23 @@ marked "PC only".
 
 - **Less delay:** a picture is shown as soon as the game has made it, not a frame (17 ms) later as on the console.
   A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
-- **Text speed:** "Original" writes a letter every other frame, "Fast" one every frame, "Instant" all at once.
-  Pauses that belong to the dialogue stay. With the last two, holding A runs through a conversation; a choice still
-  waits for a press of its own. It also runs through the results of a battle, but not through a level up. And saving
+- **Fast actions** (off by default): text appears at once, though pauses that belong to the dialogue stay. Holding A
+  runs through a conversation; a choice still waits for a press of its own. It also runs through the results of a
+  battle, but not through a level up. The pointer in a battle no longer takes its time to reach an enemy, and saving
   takes less than a second instead of ten.
 - **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
   act again or are asked something. Nothing is left out, so the story can't break.
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
   as both brothers stand still together and nothing is going on. It holds what a save block would. On PC, the first
   one of a session keeps your previous save as `.sav.bak`.
-- **Bonus hint** (off by default): at a level up, a star beside each stat whose bonus roulette has the best numbers.
+- **Level bonus hint** (off by default): at a level up, a small star beside each stat whose bonus roulette has the best numbers.
   They depend on how far a stat is behind, which the game never mentions.
 - **Bug fixes** (off by default, they have tenure):
   - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
   - The pause menu can show 99 hours. The original says 00.
   - An item that raises a stat of your choice also works while one brother is away.
   - Raised BP stop at 999.
+  - A jump pressed in the same frame in which an M or L block (or any other script) lets go of the brothers counts.
   - The POW block in *Mario Bros.* is drawn whole where the level wraps around.
 
   Crashes are fixed either way.
@@ -124,7 +125,7 @@ marked "PC only".
 
 - **Left on the cartridge:** an older mine cart game that nothing in the finished game starts, and the developers'
   debug menu. Both open from the options.
-- **Sound test:** all 50 songs and 354 effects.
+- **Sound test:** all 50 songs and 354 effects. A song goes on playing in the options and on the title screen.
 - ***Mario Bros.*** is here as well, for one player.
 
 ## Planned

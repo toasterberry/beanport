@@ -608,7 +608,7 @@ u32 dialog_step(struct DialogWindow *win)
                 if (input->pressed & A_BUTTON)
                     win->state = DIALOG_FAST;
 #ifdef PORT
-                if (gTextSpeed == TEXT_SPEED_INSTANT || text_is_hurried())
+                if (gFastActions)
                 {
                     win->state = DIALOG_FAST;
                     continue;
@@ -622,10 +622,6 @@ u32 dialog_step(struct DialogWindow *win)
                 }
 
                 win->wait = 1;
-#ifdef PORT
-                if (gTextSpeed == TEXT_SPEED_FAST)
-                    win->wait = 0;
-#endif
                 return DIALOG_BUSY;
 
             case DLG_PAGE:

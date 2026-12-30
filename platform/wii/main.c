@@ -274,7 +274,7 @@ bool host_has_setting(enum Setting setting)
     case SETTING_TV:
     case SETTING_COLOURS:
     case SETTING_SAFE_AREA:
-    case SETTING_TEXT_SPEED:
+    case SETTING_FAST_ACTIONS:
     case SETTING_AUTOSAVE:
     case SETTING_BUG_FIXES:
     case SETTING_BONUS_HINT:
@@ -304,7 +304,7 @@ static void use_settings(void)
     screen_use_settings();
     gViewSafeArea = settings_number(SETTING_SAFE_AREA);
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
-    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+    gFastActions = settings_get(SETTING_FAST_ACTIONS);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
     sound_set_volumes(settings_number(SETTING_MUSIC_VOLUME), settings_number(SETTING_EFFECTS_VOLUME));
     gHintsBonus = settings_get(SETTING_BONUS_HINT);

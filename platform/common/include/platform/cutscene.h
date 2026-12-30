@@ -3,24 +3,18 @@
 
 #include "gba/types.h"
 
-/* Faster text, and cutscenes that run at many times their speed while a key is held. */
+/* Fast actions, and cutscenes that run at many times their speed while a key is held. */
 
-enum TextSpeed
-{
-    TEXT_SPEED_ORIGINAL, /* a letter every other frame */
-    TEXT_SPEED_FAST,     /* a letter every frame */
-    TEXT_SPEED_INSTANT
-};
+/* Text is printed at once, and the pointer in a battle hardly takes time. */
+extern bool8 gFastActions;
 
-extern u8 gTextSpeed; /* enum TextSpeed */
-
-/* With faster text, holding A runs through it: it is printed at once, and each page goes on by itself. */
+/* With fast actions, holding A runs through the text: each page goes on by itself. */
 bool32 text_is_hurried(void);
 
 /* Whether the page that waits for a key goes on. Called in every frame it waits. */
 bool32 text_page_is_over(void);
 
-/* Called in every frame in which the save menu only writes: with faster text, that runs fast too. */
+/* Called in every frame in which the save menu only writes: with fast actions, that runs fast too. */
 void cutscene_saves(void);
 
 /* The key for skipping is held. Set by the platform. */

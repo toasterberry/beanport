@@ -473,10 +473,10 @@ u16 text_layer_update(struct TextLayer *layer)
     if (!layer->state->skip)
         idle = layer->state->frame != 1;
 #ifdef PORT
-    isExtra = idle && gTextSpeed != TEXT_SPEED_ORIGINAL; /* pauses in the text keep their length */
+    isExtra = idle && gFastActions; /* pauses in the text keep their length */
     if (isExtra)
         idle = 0;
-    if (gTextSpeed == TEXT_SPEED_INSTANT || text_is_hurried())
+    if (gFastActions)
         layer->state->skip = 1;
 #endif
     for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)

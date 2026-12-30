@@ -10,7 +10,7 @@
 #define HOLD_FRAMES 20 /* until A counts as held */
 #define PAGE_FRAMES 6
 
-u8 gTextSpeed;
+bool8 gFastActions;
 bool8 gSkipHeld;
 
 static bool8 sSkips;
@@ -24,7 +24,7 @@ static u8 sPageWaits; /* the page waited in this frame or the one before */
 
 bool32 text_is_hurried(void)
 {
-    return gTextSpeed != TEXT_SPEED_ORIGINAL && sHeldFrames >= HOLD_FRAMES;
+    return gFastActions && sHeldFrames >= HOLD_FRAMES;
 }
 
 bool32 text_page_is_over(void)
@@ -58,7 +58,7 @@ bool32 cutscene_next_frame(void)
     count_held_frames();
     if (sFramesLeft > 0)
         sFramesLeft--;
-    sSkips = (gSkipHeld && sFramesLeft > 0) || (sSaveFrames > 0 && gTextSpeed != TEXT_SPEED_ORIGINAL);
+    sSkips = (gSkipHeld && sFramesLeft > 0) || (sSaveFrames > 0 && gFastActions);
     if (sSaveFrames > 0)
         sSaveFrames--;
     sFrame = sSkips ? (sFrame + 1) % SPEED : 0;

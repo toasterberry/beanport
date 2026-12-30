@@ -541,7 +541,7 @@ static void use_settings(void)
     settings_size(SETTING_VIEW, &width, &height);
     view_set_size(width, height);
     gViewSafeArea = settings_number(SETTING_SAFE_AREA);
-    gTextSpeed = settings_get(SETTING_TEXT_SPEED);
+    gFastActions = settings_get(SETTING_FAST_ACTIONS);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
     sound_set_volumes(settings_number(SETTING_MUSIC_VOLUME), settings_number(SETTING_EFFECTS_VOLUME));
     gHintsBonus = settings_get(SETTING_BONUS_HINT);

@@ -42,6 +42,8 @@
 #include "system/sound.h"
 #include "text/text_printer.h"
 #ifdef PORT
+#include "platform/cutscene.h"
+#include "platform/system.h"
 #include "platform/view.h"
 #endif
 
@@ -1069,6 +1071,10 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 
         cursor->flags.absTarget = 1;
         cursor->motionSpeed = FIXED(16);
+#ifdef PORT
+        if (gFastActions)
+            cursor->motionSpeed = FIXED(96);
+#endif
         handle = cursor->motionLeft;
         start_motion(cursor);
 
@@ -2721,7 +2727,11 @@ void hint_window_set_registers(struct RasterNode *line)
     s32 scroll;
 
     if (!EXISTS(gWorld->hintWindow) || gWorld->hintWindow->scroll < 64)
+#ifdef PORT
+        scroll = gShowsAtOnce && !gWorld->displayFlags.textChanged ? 0 : 8;
+#else
         scroll = 8;
+#endif
     else
         scroll = gWorld->hintWindow->scroll / 256;
 

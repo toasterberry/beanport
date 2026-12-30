@@ -19,7 +19,7 @@ enum Setting
     SETTING_SCALING,             /* enum Scaling */
     SETTING_COLOURS,             /* enum Colours */
     SETTING_WINDOW,              /* enum WindowKind */
-    SETTING_TEXT_SPEED,          /* enum TextSpeed */
+    SETTING_FAST_ACTIONS,
     SETTING_AUTOSAVE,            /* bool */
     SETTING_BUG_FIXES,
     SETTING_SAFE_AREA,           /* index, see settings_number */
