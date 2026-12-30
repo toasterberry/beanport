@@ -97,7 +97,8 @@ marked "PC only".
 - **Less delay:** a picture is shown as soon as the game has made it, not a frame (17 ms) later as on the console.
   A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
 - **Text speed:** "Original" writes a letter every other frame, "Fast" one every frame, "Instant" all at once.
-  Pauses that belong to the dialogue stay.
+  Pauses that belong to the dialogue stay. With the last two, holding A runs through a conversation; a choice still
+  waits for a press of its own.
 - **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
   act again or are asked something. Nothing is left out, so the story can't break.
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon

@@ -448,7 +448,7 @@ u16 text_layer_update(struct TextLayer *layer)
             }
         }
 #ifdef PORT
-        else if ((gTextCursor->nextKeys & gSys.keys[0].pressed) || cutscene_is_skipped())
+        else if ((gTextCursor->nextKeys & gSys.keys[0].pressed) || cutscene_is_skipped() || text_page_is_over())
 #else
         else if (gTextCursor->nextKeys & gSys.keys[0].pressed)
 #endif
@@ -476,7 +476,7 @@ u16 text_layer_update(struct TextLayer *layer)
     isExtra = idle && gTextSpeed != TEXT_SPEED_ORIGINAL; /* pauses in the text keep their length */
     if (isExtra)
         idle = 0;
-    if (gTextSpeed == TEXT_SPEED_INSTANT)
+    if (gTextSpeed == TEXT_SPEED_INSTANT || text_is_hurried())
         layer->state->skip = 1;
 #endif
     for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)

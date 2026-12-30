@@ -14,6 +14,12 @@ enum TextSpeed
 
 extern u8 gTextSpeed; /* enum TextSpeed */
 
+/* With faster text, holding A runs through it: it is printed at once, and each page goes on by itself. */
+bool32 text_is_hurried(void);
+
+/* Whether the page that waits for a key goes on. Called in every frame it waits. */
+bool32 text_page_is_over(void);
+
 /* The key for skipping is held. Set by the platform. */
 extern bool8 gSkipHeld;
 

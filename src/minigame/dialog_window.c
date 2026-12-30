@@ -576,7 +576,11 @@ u32 dialog_step(struct DialogWindow *win)
         case DIALOG_FAST:
             if (win->wait != 0)
             {
+#ifdef PORT
+                if ((input->pressed & A_BUTTON) == 0 && !text_is_hurried())
+#else
                 if ((input->pressed & A_BUTTON) == 0)
+#endif
                 {
                     win->wait--;
                     return DIALOG_BUSY;
@@ -604,7 +608,7 @@ u32 dialog_step(struct DialogWindow *win)
                 if (input->pressed & A_BUTTON)
                     win->state = DIALOG_FAST;
 #ifdef PORT
-                if (gTextSpeed == TEXT_SPEED_INSTANT)
+                if (gTextSpeed == TEXT_SPEED_INSTANT || text_is_hurried())
                 {
                     win->state = DIALOG_FAST;
                     continue;
@@ -755,7 +759,11 @@ u32 dialog_step(struct DialogWindow *win)
             break;
 
         case DIALOG_WAIT_KEY:
+#ifdef PORT
+            if ((input->pressed & A_BUTTON) || text_page_is_over())
+#else
             if (input->pressed & A_BUTTON)
+#endif
             {
                 sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
