@@ -125,6 +125,7 @@ marked "PC only".
 
 **Platforms**
 
+- Linux
 - Nintendo DS
 - Nintendo 3DS
 - Nintendo Switch
