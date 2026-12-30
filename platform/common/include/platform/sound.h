@@ -46,8 +46,7 @@ enum SoundInterpolation
 {
     SOUND_NEAREST,
     SOUND_LINEAR,
-    SOUND_SINC_4,
-    SOUND_SINC_8
+    SOUND_SINC
 };
 
 /* Of the original mixing, whose samples it repeats */

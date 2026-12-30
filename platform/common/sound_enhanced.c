@@ -11,7 +11,7 @@ double floor(double x);
 #define PHASE_BITS  8
 #define PHASES      (1 << PHASE_BITS)
 #define COEF_BITS   14
-#define TAPS_MAX    8
+#define TAPS_MAX    4
 #define RAMP_PART   4  /* a volume changes within this part of a frame */
 #define ENDING_PART 12 /* the same for a voice that is cut off */
 #define GAIN_BITS   8
@@ -32,12 +32,12 @@ static u32 sTaps;
 
 void sound_enhanced_init(u32 interpolation)
 {
-    static const u8 taps[] = {1, 2, 4, 8};
+    static const u8 taps[] = {1, 2, TAPS_MAX};
     u32 phase;
     u32 i;
 
     sTaps = taps[interpolation];
-    if (sTaps < 4)
+    if (sTaps < TAPS_MAX)
         return;
 
     for (phase = 0; phase < PHASES; phase++)

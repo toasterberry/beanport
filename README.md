@@ -63,7 +63,7 @@ marked "PC only".
 ### Picture
 
 - **Widescreen** ("View"): the game shows more of the world instead of stretching it, in sizes from the original
-  240x160 up to 560x240. "Auto", the default, picks one that fits your window; the Wii goes up to 427x240. Rooms,
+  240x160, the default, up to 560x240. "Auto" picks one that fits your window; the Wii goes up to 427x240. Rooms,
   battles, the mine cart, title and credits fill it with their own graphics. Around a room smaller than the view, its
   scenery goes on where that fits; elsewhere there is black, a plain colour or a darker mirror image. Most minigames
   get a softened copy of themselves around them. Underneath, the game still works on its old screen, so cameras,
@@ -73,8 +73,8 @@ marked "PC only".
   seen, and some of it is our own patchwork. "240x160" shows exactly what the original did.
 - **Scaling** (PC only): "Sharp", the default, fills the window and blends only the edges between pixels. "Whole"
   allows only whole multiples, for perfectly even pixels and a border. "Smooth" blends everything.
-- **Colours:** the game has two sets of colours. "TV", the default, is the one it kept for the Game Boy Player.
-  "Handheld" is the brighter one made for the GBA's unlit screen, and "LCD" (PC only) shows that one roughly as the
+- **Colors:** the game has two sets of them. "Handheld", the default, is the brighter one made for the GBA's unlit
+  screen, and "TV" the one it kept for the Game Boy Player. "LCD" (PC only) shows the first roughly as the GBA's
   screen did.
 - **Smooth motion** (PC only, off by default): on a screen faster than 60 Hz, extra pictures are drawn between two
   frames of the game, with camera, backgrounds and characters moved part of the way. For rooms and battles in a
@@ -90,8 +90,8 @@ marked "PC only".
   PC it mixes straight at the rate of your sound device, up to 384 kHz, and follows when you switch devices
   (`sound_rate` in `mlss.ini` sets a fixed one); on the Wii at 48 kHz. "Original" mixes as the GBA did.
 - **Instruments:** how the gaps between a sample's points are filled when it is played at another pitch. "Raw", the
-  default, leaves the steps in, as the game mostly did. Linear, 4-tap and 8-tap smooth them out; more taps keep
-  more of the treble.
+  default, leaves the steps in, as the game mostly did. "Linear" and "Sinc" smooth them out; "Sinc" keeps more
+  of the treble.
 
 ### Playing
 
