@@ -130,12 +130,11 @@ static void export_save(const char *path)
         fail("The new file can't be written.");
 }
 
-static bool sSaveChanged;
 static bool sIsBackedUp; /* the save from before the first autosave, in case those are of no use */
 
 void platform_save(const u8 *data, u32 size)
 {
-    sSaveChanged = true;
+    save_file_changed();
 }
 
 /* Written to a new file first, so that the old one stays whole if anything goes wrong */
@@ -177,7 +176,6 @@ static void write_save(void)
 {
     static bool isTold;
 
-    sSaveChanged = false;
     if (sSavePath[0] == 0 || replace_save() || isTold)
         return;
 
@@ -260,7 +258,7 @@ static void handle_events(void)
     {
         if (event.type == SDL_EVENT_QUIT)
         {
-            if (sSaveChanged)
+            if (save_file_is_behind())
                 write_save();
             report_end();
             SDL_Quit();
@@ -369,7 +367,7 @@ void platform_frame(const u16 *pixels)
     u32 keys;
 
     report_pause();
-    if (sSaveChanged)
+    if (save_file_is_due())
         write_save();
     play_sound(pixels != NULL);
     keys = show_frame(pixels);

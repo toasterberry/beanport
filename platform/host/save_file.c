@@ -6,7 +6,9 @@
 
 #define SRM_EEPROM 0x20000 /* behind the place for other kinds of memory */
 #define BLOCK_SIZE 8
+#define WAIT       20 /* frames */
 
+static u32 sWait;
 static const char sMagic[] = "MALRPG"; /* at the start of the EEPROM */
 
 static bool has_magic(const u8 *data, bool isReversed)
@@ -72,4 +74,19 @@ bool save_file_write(FILE *file, const char *path, const u8 *data)
             if (putc(0xFF, file) == EOF)
                 return false;
     return fwrite(data, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
+}
+
+void save_file_changed(void)
+{
+    sWait = WAIT;
+}
+
+bool save_file_is_due(void)
+{
+    return sWait != 0 && --sWait == 0;
+}
+
+bool save_file_is_behind(void)
+{
+    return sWait != 0;
 }

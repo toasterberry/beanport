@@ -14,4 +14,9 @@ bool save_file_read(const char *path, u8 *data);
 /* The end of `path` decides on the kind of file. */
 bool save_file_write(FILE *file, const char *path, const u8 *data);
 
+/* The game saves in blocks, over many frames: the file is due once some frames went by without another. */
+void save_file_changed(void);
+bool save_file_is_due(void);    /* asked once per frame */
+bool save_file_is_behind(void); /* for the end of the program */
+
 #endif /* GUARD_PLATFORM_SAVE_FILE_H */

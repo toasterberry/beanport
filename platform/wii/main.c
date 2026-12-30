@@ -32,8 +32,10 @@
 #define ROM_AREA  0x91000000 /* 16 MB of MEM2, which the game sees at ROM_ADDRESS */
 #define WAKE_KEYS 0x304      /* L, R and Select */
 
+#define WRITER_STACK    0x8000
+#define WRITER_PRIORITY 40 /* below the game's 64 */
+
 static bool sPlays;
-static bool sSaveChanged;
 static PPCExcptPanicFn sPanic;
 
 static void fail(const char *text)
@@ -165,7 +167,7 @@ static void load_save(void)
 
 void platform_save(const u8 *data, u32 size)
 {
-    sSaveChanged = true;
+    save_file_changed();
 }
 
 static void write_times(void)
@@ -173,23 +175,19 @@ static void write_times(void)
     timer_write(FOLDER "/timer.txt");
 }
 
-static void write_save(void)
+static u8 sSaved[EEPROM_SIZE]; /* what goes to the card */
+static lwp_t sWriter = LWP_THREAD_NULL;
+
+static void *replace_save(void *unused)
 {
     static bool isBackedUp;
     FILE *file = fopen(FOLDER "/mlss.new", "wb");
-    static u8 game[EEPROM_SIZE];
-    static u8 saved[EEPROM_SIZE];
     bool written;
 
-    sSaveChanged = false;
     if (file == NULL)
-        return;
+        return NULL;
 
-    memcpy(game, gHwEeprom, EEPROM_SIZE);
-    reverse_blocks(game);
-    save_convert(saved, game, true);
-    reverse_blocks(saved);
-    written = fwrite(saved, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
+    written = fwrite(sSaved, 1, EEPROM_SIZE, file) == EEPROM_SIZE;
     if (fclose(file) == 0 && written)
     {
         if (sSaveIsForeign)
@@ -206,6 +204,40 @@ static void write_save(void)
         remove(FOLDER "/mlss.sav");
         rename(FOLDER "/mlss.new", FOLDER "/mlss.sav");
     }
+    if (settings_get(SETTING_TIMER))
+        write_times();
+    return NULL;
+}
+
+static void wait_for_writer(void)
+{
+    if (sWriter != LWP_THREAD_NULL)
+        LWP_JoinThread(sWriter, NULL);
+    sWriter = LWP_THREAD_NULL;
+}
+
+/* In the background, as the card can take longer than a frame */
+static void write_save(void)
+{
+    static u8 game[EEPROM_SIZE];
+
+    wait_for_writer();
+    memcpy(game, gHwEeprom, EEPROM_SIZE);
+    reverse_blocks(game);
+    save_convert(sSaved, game, true);
+    reverse_blocks(sSaved);
+    if (LWP_CreateThread(&sWriter, replace_save, NULL, NULL, WRITER_STACK, WRITER_PRIORITY) < 0)
+    {
+        sWriter = LWP_THREAD_NULL;
+        replace_save(NULL);
+    }
+}
+
+static void finish_save(void)
+{
+    if (save_file_is_behind())
+        write_save();
+    wait_for_writer();
     if (settings_get(SETTING_TIMER))
         write_times();
 }
@@ -285,6 +317,7 @@ void host_use_setting(enum Setting setting)
 
 void host_save_settings(void)
 {
+    wait_for_writer();
     if (!sPlays)
         settings_save(FOLDER "/mlss.ini", NULL);
 }
@@ -295,7 +328,7 @@ void platform_frame(const u16 *pixels)
     u32 count;
     u32 keys;
 
-    if (sSaveChanged)
+    if (save_file_is_due())
         write_save();
     count = sound_render(samples);
     if (!sPlays && pixels != NULL)
@@ -330,6 +363,7 @@ int main(void)
     use_sound_settings();
     load_rom();
     load_save();
+    atexit(finish_save);
     if (sPlays)
     {
         const struct timespec period = {4, 0};
@@ -342,8 +376,6 @@ int main(void)
     {
         sound_open(screen_rate() == 50 ? 60000 : 59940);
         atexit(sound_close);
-        if (settings_get(SETTING_TIMER))
-            atexit(write_times);
     }
     timer_start();
     system_run();
