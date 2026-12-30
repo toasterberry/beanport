@@ -181,8 +181,13 @@ void agb_main(void)
         }
         else
         {
+#ifdef PORT
+            title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene,
+                       system_title_mode());
+#else
             title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene,
                        2);
+#endif
         }
     }
     else

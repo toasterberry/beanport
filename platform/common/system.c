@@ -10,6 +10,8 @@
 #include "platform/video.h"
 #include "platform/view.h"
 #include "struct/reset_info.h"
+#include "struct/sys.h"
+#include "struct/title_screen.h"
 #include "struct/unpack_job.h"
 #include "system/hardware.h"
 #include "system/interwork_glue.h"
@@ -21,6 +23,7 @@
 #define DMA_START_VBLANK 0x1000
 
 void agb_main(void);
+void mb_soft_reset(void);
 
 const u32 gUnpackStackTop = 0;
 extern u8 gUnpackQueueHead;
@@ -179,6 +182,31 @@ void soft_reset(u32 flags)
 {
     register_ram_reset(flags & RESET_ALL_BUT_RAM);
     __builtin_longjmp(sRestart, 1);
+}
+
+static bool8 sLeavesForTitle;
+
+void system_go_to_title(void)
+{
+    if (gMarioBrosRuns)
+        mb_soft_reset();
+    sLeavesForTitle = TRUE;
+    if (gSys.saveValid && gSys.lang <= LANG_SPANISH)
+    {
+        gResetInfo.score = 0; /* no new record */
+        gResetInfo.phase = 0;
+        gResetInfo.lang = gSys.lang;
+        gResetInfo.bootMode = BOOT_RESTARTED;
+    }
+    restart_game();
+}
+
+u32 system_title_mode(void)
+{
+    u32 mode = sLeavesForTitle ? TITLE_AT_ENTRY(TITLE_MENU_PLAY) : TITLE_AT_ENTRY(TITLE_MENU_MARIO_BROS);
+
+    sLeavesForTitle = FALSE;
+    return mode;
 }
 
 void system_clear_ram(void)

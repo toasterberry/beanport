@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <wiiuse/wpad.h>
 
+#include "platform/home_menu.h"
 #include "../host/host.h"
 #include "controls.h"
 
@@ -65,22 +66,22 @@ static u32 read_remote(void)
     expansion_t expansion;
     u32 type;
     u32 keys;
+    u32 home;
 
     if (WPAD_Probe(0, &type) != WPAD_ERR_NONE)
         return 0;
 
     WPAD_Expansion(0, &expansion);
-    if (held & WPAD_BUTTON_HOME || (type == WPAD_EXP_CLASSIC && held & WPAD_CLASSIC_BUTTON_HOME))
-        sLeaves = true;
+    home = held & WPAD_BUTTON_HOME || (type == WPAD_EXP_CLASSIC && held & WPAD_CLASSIC_BUTTON_HOME) ? KEY_HOME : 0;
     if (type == WPAD_EXP_NUNCHUK)
-        return find_keys(held, sNunchuk) | read_stick(&expansion.nunchuk.js);
+        return home | find_keys(held, sNunchuk) | read_stick(&expansion.nunchuk.js);
 
     keys = find_keys(held, sSideways);
     if ((keys & KEYS_SHOULDER) == KEYS_SHOULDER) /* it has no button left */
         keys |= KEY_SKIP;
     if (type == WPAD_EXP_CLASSIC)
         keys |= find_keys(held, sClassic) | read_stick(&expansion.classic.ljs);
-    return keys;
+    return home | keys;
 }
 
 static void leave(u32 irq, void *context)
@@ -122,6 +123,8 @@ u32 controls_read(void)
     PAD_ScanPads();
     WPAD_ScanPads();
     pad = find_keys(PAD_ButtonsHeld(0), sGamecube) | find_directions(PAD_StickX(0), PAD_StickY(0), PAD_PUSHED);
+    if (PAD_ButtonsHeld(0) & PAD_BUTTON_Y)
+        pad |= KEY_HOME;
     remote = read_remote();
     if (pad != 0 || remote != 0)
         sUsesPad = pad != 0;

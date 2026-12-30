@@ -6,7 +6,7 @@
 
 void controls_open(void);
 
-/* The keys held, as in REG_KEYINPUT but 1 for those pressed, and KEY_SKIP. Exits with HOME or the console's buttons. */
+/* The keys held, as in REG_KEYINPUT but 1 for those pressed, KEY_SKIP and KEY_HOME. Exits with the console's buttons. */
 u32 controls_read(void);
 
 void controls_rumble(bool isOn);

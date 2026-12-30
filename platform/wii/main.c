@@ -17,6 +17,7 @@
 #include "platform/autosave.h"
 #include "platform/cutscene.h"
 #include "platform/hardware.h"
+#include "platform/home_menu.h"
 #include "platform/rom_data.h"
 #include "platform/sound.h"
 #include "platform/system.h"
@@ -246,6 +247,8 @@ static void finish_save(void)
  * Picture, sound and keys
  * ========================================================================== */
 
+static bool sIsPaused;
+
 static u32 show_frame(const u16 *pixels)
 {
     gFrame++;
@@ -256,7 +259,7 @@ static u32 show_frame(const u16 *pixels)
         screen_show(pixels);
     else
         timer_start();
-    controls_rumble(rumble_is_on());
+    controls_rumble(!sIsPaused && rumble_is_on());
     return controls_read();
 }
 
@@ -322,8 +325,32 @@ void host_save_settings(void)
         settings_save(FOLDER "/mlss.ini", NULL);
 }
 
+/* Returns the keys that were held at the end. */
+static u32 run_home_menu(const u16 *pixels, u32 keys)
+{
+    enum HomeChoice choice;
+
+    sIsPaused = true;
+    home_menu_open(pixels);
+    do
+    {
+        u32 held = keys;
+
+        keys = show_frame(home_menu_picture());
+        choice = home_menu_update(keys & ~held);
+    } while (choice == HOME_NOTHING);
+    sIsPaused = false;
+
+    if (choice == HOME_EXIT)
+        exit(0);
+    if (choice == HOME_TITLE)
+        system_go_to_title();
+    return keys;
+}
+
 void platform_frame(const u16 *pixels)
 {
+    static u32 ignored; /* held since the menu */
     static s16 samples[SOUND_SAMPLES_MAX][2];
     u32 count;
     u32 keys;
@@ -334,6 +361,13 @@ void platform_frame(const u16 *pixels)
     if (!sPlays && pixels != NULL)
         sound_play(samples, count);
     keys = show_frame(pixels);
+    if (keys & KEY_HOME & ~ignored && pixels != NULL && !save_file_is_behind())
+    {
+        ignored = ~0u;
+        keys = run_home_menu(pixels, keys);
+    }
+    ignored &= keys;
+    keys &= ~ignored;
     gSkipHeld = (keys & KEY_SKIP) != 0;
     *(u16 *)(gHwIo + 0x130) = ~keys & KEYS_GAME;
 }

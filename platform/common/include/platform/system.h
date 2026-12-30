@@ -6,6 +6,12 @@
 /* Runs the game, after rom_data_load. Does not return. */
 void system_run(void);
 
+/* Leaves what is being played, from platform_frame. Does not return. */
+void system_go_to_title(void);
+
+/* For title_init after a restart: the cursor goes to the game, or to Mario Bros. if that was left. */
+u32 system_title_mode(void);
+
 /* Clears all variables of the game but gResetInfo. */
 void system_clear_ram(void);
 

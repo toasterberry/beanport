@@ -47,7 +47,8 @@ other way round.
 | Start, Select | +, - | +, - | +, - or Start, Z |
 | *hold to skip a cutscene* | A and B | 1 | X |
 
-HOME or the console's reset button goes back to the Homebrew Channel. With the line `timer = on` in
+HOME, or Y on a GameCube controller, pauses the game and opens a small menu: go on, back to the title screen, or exit
+to the Homebrew Channel. The console's reset button exits at once. With the line `timer = on` in
 `mlss.ini`, the Wii shows how long its frames take: the average and the slowest of the last second in milliseconds
 (16.7 is the limit), then all pictures left out so far. When you leave, `timer.txt` has every second of it.
 
