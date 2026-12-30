@@ -598,16 +598,24 @@ static void draw_tiles(u32 bg, u32 line, u16 *out)
     s32 y = place_on_layer(line + layer->originY + sign_extend(IO(IO_BGVOFS + bg * 4) - layer->originY, 8),
                            &layer->y, FALSE);
     const u16 *tiles = layer->tiles + (y >> 3) * layer->stride;
-    u32 i;
+    s32 left = gViewShown.left;
+    s32 count;
+    s32 i;
 
-    for (i = 0; i < gViewWidth; i++)
+    clear_pixels(out, 0, left, CLEAR);
+    clear_pixels(out, left + SCREEN_WIDTH, gViewWidth, CLEAR);
+    for (i = 0; i < (s32)gViewWidth; i += count)
     {
+        s32 end = i < left ? left : (s32)gViewWidth;
         s32 x;
 
-        if (i - gViewShown.left < SCREEN_WIDTH)
-            continue;
+        if (i == left)
+            i += SCREEN_WIDTH;
         x = place_on_layer(startX + i, &layer->x, FALSE);
-        out[i] = tile_pixel(cnt, tiles[x >> 3], x & 7, y & 7);
+        count = 8 - (x & 7);
+        if (count > end - i)
+            count = end - i;
+        draw_tile(cnt, tiles[x >> 3], x & 7, y & 7, count, out + i);
     }
 }
 
@@ -1014,35 +1022,96 @@ static bool32 in_light(s32 x, s32 line)
     return IO(IO_WINH) != 0 && dx * dx + dy * dy < gViewShown.lightRadius * gViewShown.lightRadius;
 }
 
-/* Without windows and effects: from the back to the front */
-static void compose_plain(const u8 *order, u32 bgs, u16 *out, u8 *isClear)
+#define NO_GLASS   4
+#define CLEAR_PAIR 0x80008000
+
+static void lay_over(const u16 *line, s32 from, s32 to, u16 *out)
+{
+    s32 x;
+
+    for (x = from; x + 1 < to; x += 2)
+    {
+        u32 pair = *(const u32 *)(line + x);
+
+        if ((pair & CLEAR_PAIR) == 0)
+        {
+            *(u32 *)(out + x) = pair;
+            continue;
+        }
+        if (line[x] != CLEAR)
+            out[x] = line[x];
+        if (line[x + 1] != CLEAR)
+            out[x + 1] = line[x + 1];
+    }
+    if (x < to && line[x] != CLEAR)
+        out[x] = line[x];
+}
+
+static void lay_glass(const u16 *line, u32 backdrop, u32 weightA, u32 weightB, const u16 *masks, u16 *out)
+{
+    u32 a = CLEAR;
+    u32 b = CLEAR;
+    u32 sum = 0;
+    s32 to = sBgsTo;
+    s32 x;
+
+    for (x = sBgsFrom; x < to; x++)
+    {
+        u32 behind = out[x];
+
+        if (line[x] == CLEAR)
+            continue;
+        if (masks != NULL && !(masks[x] >> LAYER_EFFECTS & 1))
+        {
+            out[x] = line[x];
+            continue;
+        }
+        if (line[x] != a || behind != b)
+        {
+            a = line[x];
+            b = behind;
+            sum = blend(a, b == CLEAR ? backdrop : b, weightA, weightB);
+        }
+        out[x] = sum;
+    }
+}
+
+/* Without windows and effects: from the back to the front; glass: the see-through BG, or NO_GLASS; masks: where it is
+ * see-through, or NULL */
+static void compose_plain(const u8 *order, u32 bgs, u32 glass, u32 weightA, u32 weightB, const u16 *masks, u16 *out,
+                          u8 *isClear)
 {
     u16 backdrop = PLTT16(0) & 0x7FFF;
+    s32 width = gViewWidth;
+    s32 objsFrom = sObjsFrom;
+    s32 objsTo = sObjsTo;
     s32 priority;
     s32 x;
 
-    clear_pixels(out, 0, gViewWidth, CLEAR);
+    clear_pixels(out, 0, width, CLEAR);
     for (priority = 3; priority >= 0; priority--)
     {
         while (bgs > 0 && (IO(IO_BGCNT + order[bgs - 1] * 2) & 3) == priority)
         {
-            const u16 *line = sBgLine[order[--bgs]];
+            u32 bg = order[--bgs];
 
-            for (x = sBgsFrom; x < sBgsTo; x++)
-                if (line[x] != CLEAR)
-                    out[x] = line[x];
+            if (bg == glass)
+                lay_glass(sBgLine[bg], backdrop, weightA, weightB, masks, out);
+            else
+                lay_over(sBgLine[bg], sBgsFrom, sBgsTo, out);
         }
-        for (x = sObjsFrom; x < sObjsTo && sObjPriorities >> priority & 1; x++)
+        for (x = objsFrom; x < objsTo && sObjPriorities >> priority & 1; x++)
             if (sObjLine[x].priority == priority && sObjLine[x].colour != CLEAR)
                 out[x] = sObjLine[x].colour;
     }
 
-    for (x = 0; x < (s32)gViewWidth; x++)
-    {
-        isClear[x] = out[x] == CLEAR;
-        if (isClear[x])
+    memset(isClear, 0, width);
+    for (x = 0; x < width; x++)
+        if (out[x] == CLEAR)
+        {
+            isClear[x] = TRUE;
             out[x] = backdrop;
-    }
+        }
 }
 
 /* Whether the registers still show the layers of the room where the game puts them */
@@ -1231,6 +1300,20 @@ static void fill_window(u32 range, u16 value, u16 *masks)
     }
 }
 
+/* What each part of the screen lets through, as the bits of WININ */
+static u32 find_let_through(u32 windows)
+{
+    u32 bits = IO(IO_WINOUT);
+
+    if (windows & 1)
+        bits &= IO(IO_WININ);
+    if (windows & 2)
+        bits &= IO(IO_WININ) >> 8;
+    if (windows & 4)
+        bits &= IO(IO_WINOUT) >> 8;
+    return bits;
+}
+
 /* What a window lets through at each place of a row, as the bits of WININ */
 static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, u32 line, u16 *masks)
 {
@@ -1303,6 +1386,8 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
     s32 width = gViewWidth;
     u8 order[4];
     u32 bgs = 0;
+    u32 layers = shown | 1 << LAYER_OBJ;
+    bool32 showsAll;
     s32 priority;
     u32 bg;
     s32 x;
@@ -1312,14 +1397,34 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
             if (shown >> bg & 1 && sBgShows[bg] && (IO(IO_BGCNT + bg * 2) & 3) == priority)
                 order[bgs++] = bg;
 
+    for (bg = 0; bg < 4; bg++)
+        if (!(shown >> bg & 1 && sBgShows[bg]))
+            affected &= ~(1 << bg);
+    if (effect == 1)
+        affected &= ~(1 << LAYER_BACKDROP);
+    else if (brightness == 0)
+        affected = 0;
+    if (!sHasObjs)
+        affected &= ~(1 << LAYER_OBJ);
+    showsAll = windows == 0 || (find_let_through(windows) & layers) == layers;
+    if (showsAll && affected == 0)
+        windows = 0;
+
     if (windows == 0 && !sHasEffectObjs && affected == 0)
     {
-        compose_plain(order, bgs, out, isClear);
+        compose_plain(order, bgs, NO_GLASS, 0, 0, NULL, out, isClear);
         return;
     }
 
     if (windows != 0)
         find_masks(windows, inWindow0, inWindow1, line, masks);
+
+    if (showsAll && !sHasEffectObjs && effect == 1 && affected < 1 << LAYER_OBJ && (affected & (affected - 1)) == 0 &&
+        ((bldcnt >> 8 | affected) & 0x3F) == 0x3F)
+    {
+        compose_plain(order, bgs, __builtin_ctz(affected), weightA, weightB, windows != 0 ? masks : NULL, out, isClear);
+        return;
+    }
 
     for (x = 0; x < width; x++)
         over[x] = under[x] = LAYER_BACKDROP << 16 | (PLTT16(0) & 0x7FFF);
@@ -1479,29 +1584,6 @@ static void draw_shadow(u16 *picture)
                 *pixel = blend(*pixel, 0, 16 - count * strength / 16, 0);
             }
         }
-}
-
-#define SOFT_RADIUS 2
-#define SOFT_COUNT  (2 * SOFT_RADIUS + 1)
-
-/* The mean of a pixel and its neighbours in one direction */
-static u16 soften(const u16 *pixel, s32 at, s32 size, s32 stride)
-{
-    u32 sums[3] = {0, 0, 0};
-    s32 i;
-
-    for (i = -SOFT_RADIUS; i <= SOFT_RADIUS; i++)
-    {
-        s32 near = at + i < 0 ? 0 : at + i >= size ? size - 1 : at + i;
-        u32 colour = pixel[(near - at) * stride];
-
-        sums[0] += colour & 31;
-        sums[1] += colour >> 5 & 31;
-        sums[2] += colour >> 10 & 31;
-    }
-    for (i = 0; i < 3; i++)
-        sums[i] = (sums[i] + SOFT_COUNT / 2) / SOFT_COUNT;
-    return sums[0] | sums[1] << 5 | sums[2] << 10;
 }
 
 /* rows: of BG2 and BG3, or NULL */
@@ -1889,6 +1971,17 @@ static void draw_sprites(u32 row, u32 dispcnt)
 
 static u16 sScene[SCREEN_HEIGHT * VIEW_WIDTH_MAX]; /* without its sprites and text */
 
+/* Whether a row of a scene is the same with sprites and text as without */
+static bool32 is_bare(u32 shown)
+{
+    u32 bg;
+
+    for (bg = 0; bg < 4; bg++)
+        if (shown >> bg & 1 && gViewShown.textLayers >> bg & 1 && sBgShows[bg])
+            return FALSE;
+    return !sHasObjs && !sHasEffectObjs;
+}
+
 /* A minigame, the credits, the logos and so on */
 static bool32 is_scene(void)
 {
@@ -2229,6 +2322,10 @@ static void draw_row(u32 row, u16 *pixels)
             find_seen(row, &seenFrom, &seenTo);
             compose_direct(row, shown, maps, pane, seenFrom, seenTo, pixels);
         }
+        else if (is_scene() && is_bare(shown))
+        {
+            memcpy(pixels, sScene + line * gViewWidth, gViewWidth * sizeof(*pixels));
+        }
         else
         {
             compose(row, shown, pixels, isClear);
@@ -2342,16 +2439,110 @@ static bool32 is_plain_row(const u16 *pixels)
     return TRUE;
 }
 
-#define SCENE_SOFT_TIMES 3
+/* The softened scene, at half its size: colours as SPREAD gives them, but with 6 bits for each channel */
+#define SOFT_HEIGHT (SCREEN_HEIGHT / 2)
+#define SOFT_WIDTH  ((VIEW_WIDTH_MAX + 1) / 2)
+#define SOFT_MASK   0x07E0FC3F
+#define SOFT_ONES   0x00200401 /* 1 in each channel */
+
+static u32 sSoft[SOFT_HEIGHT][SOFT_WIDTH];
+
+static inline u32 weigh_5(u32 a, u32 b, u32 c, u32 d, u32 e)
+{
+    return (a + e + (b + d) * 4 + c * 6 + 8 * SOFT_ONES) >> 4 & SOFT_MASK;
+}
+
+static inline u32 weigh_3(u32 a, u32 b, u32 c)
+{
+    return (a + b * 2 + c + 2 * SOFT_ONES) >> 2 & SOFT_MASK;
+}
+
+static void soften_scene(s32 from, s32 width)
+{
+    static u32 other[SOFT_HEIGHT][SOFT_WIDTH];
+    s32 count = (width + 1) / 2;
+    s32 y;
+    s32 x;
+
+    for (y = 0; y < SOFT_HEIGHT; y++)
+    {
+        const u16 *upper = &sScene[y * 2 * gViewWidth + from];
+        const u16 *lower = upper + gViewWidth;
+        u32 line[SOFT_WIDTH + 4];
+        u32 *soft = line + 2;
+
+        for (x = 0; x < count; x++)
+        {
+            s32 next = x * 2 + 1 < width ? x * 2 + 1 : x * 2;
+
+            soft[x] = (SPREAD(upper[x * 2]) + SPREAD(upper[next]) + SPREAD(lower[x * 2]) + SPREAD(lower[next]) + SOFT_ONES) >> 1 &
+                      SOFT_MASK;
+        }
+        soft[-2] = soft[-1] = soft[0];
+        soft[count] = soft[count + 1] = soft[count - 1];
+        for (x = 0; x < count; x++)
+            sSoft[y][x] = weigh_5(soft[x - 2], soft[x - 1], soft[x], soft[x + 1], soft[x + 2]);
+        for (x = 0; x < count; x++)
+            soft[x] = sSoft[y][x];
+        soft[-1] = soft[0];
+        soft[count] = soft[count - 1];
+        for (x = 0; x < count; x++)
+            sSoft[y][x] = weigh_3(soft[x - 1], soft[x], soft[x + 1]);
+    }
+
+    for (y = 0; y < SOFT_HEIGHT; y++)
+    {
+        const u32 *rows[5];
+        s32 i;
+
+        for (i = 0; i < 5; i++)
+            rows[i] = sSoft[y + i < 2 ? 0 : y + i - 2 < SOFT_HEIGHT ? y + i - 2 : SOFT_HEIGHT - 1];
+        for (x = 0; x < count; x++)
+            other[y][x] = weigh_5(rows[0][x], rows[1][x], rows[2][x], rows[3][x], rows[4][x]);
+    }
+    for (y = 0; y < SOFT_HEIGHT; y++)
+    {
+        const u32 *above = other[y > 0 ? y - 1 : 0];
+        const u32 *below = other[y < SOFT_HEIGHT - 1 ? y + 1 : y];
+
+        for (x = 0; x < count; x++)
+            sSoft[y][x] = weigh_3(above[x], other[y][x], below[x]);
+    }
+}
+
+/* A row of the softened scene in its full size */
+static void read_soft_row(s32 y, s32 width, u16 *out)
+{
+    s32 half = y / 2;
+    s32 beside = half + (y & 1 ? 1 : -1);
+    const u32 *near = sSoft[half];
+    const u32 *far = beside >= 0 && beside < SOFT_HEIGHT ? sSoft[beside] : near;
+    s32 count = (width + 1) / 2;
+    u32 last = near[0] * 3 + far[0];
+    u32 here = last;
+    s32 x;
+
+    for (x = 0; x < count; x++)
+    {
+        u32 next = x + 1 < count ? near[x + 1] * 3 + far[x + 1] : here;
+        u32 left = (here * 3 + last + 16 * SOFT_ONES) >> 5 & 0x03E07C1F;
+        u32 right = (here * 3 + next + 16 * SOFT_ONES) >> 5 & 0x03E07C1F;
+
+        out[x * 2] = (left | left >> 16) & 0x7FFF;
+        out[x * 2 + 1] = (right | right >> 16) & 0x7FFF;
+        last = here;
+        here = next;
+    }
+}
 
 /* Around a scene its picture goes on mirrored and softened, except to the sides of a wide one. */
 static void surround_scene(u16 *picture)
 {
-    static u16 sSoft[SCREEN_HEIGHT * VIEW_WIDTH_MAX];
     const struct View *view = &gViewShown;
     s32 stride = gViewWidth;
     s32 from = view->contentLeft;
     s32 width = view->contentRight - from;
+    u16 soft[VIEW_WIDTH_MAX + 1];
     u16 colours[2];
     bool32 isPlain[2];
     s32 row;
@@ -2366,16 +2557,7 @@ static void surround_scene(u16 *picture)
         colours[i] = *edge;
     }
 
-    for (i = 0; i < SCENE_SOFT_TIMES; i++)
-    {
-        for (row = 0; row < SCREEN_HEIGHT; row++)
-            for (x = 0; x < width; x++)
-                sSoft[row * stride + x] = soften(&sScene[row * stride + from + x], x, width, 1);
-        for (row = 0; row < SCREEN_HEIGHT; row++)
-            for (x = 0; x < width; x++)
-                sScene[row * stride + from + x] = soften(&sSoft[row * stride + x], row, SCREEN_HEIGHT, stride);
-    }
-
+    soften_scene(from, width);
     for (row = 0; row < (s32)gViewHeight; row++)
     {
         u16 *pixels = picture + row * stride;
@@ -2388,16 +2570,14 @@ static void surround_scene(u16 *picture)
             continue;
         }
 
-        y = y < 0 ? -1 - y : y >= SCREEN_HEIGHT ? 2 * SCREEN_HEIGHT - 1 - y : y;
-        for (x = 0; x < stride; x++)
-        {
-            s32 at = x - from;
-
-            if (isInside && at >= 0 && at < width)
-                continue;
-            at = at < 0 ? -1 - at : at >= width ? 2 * width - 1 - at : at;
-            pixels[x] = sScene[y * stride + from + at];
-        }
+        if (!isInside || width < stride)
+            read_soft_row(y < 0 ? -1 - y : y >= SCREEN_HEIGHT ? 2 * SCREEN_HEIGHT - 1 - y : y, width, soft);
+        for (x = 0; x < from; x++)
+            pixels[x] = soft[from - 1 - x];
+        for (x = 0; x < width && !isInside; x++)
+            pixels[from + x] = soft[x];
+        for (x = from + width; x < stride; x++)
+            pixels[x] = soft[from + 2 * width - 1 - x];
         draw_ends(row, pixels);
     }
 }
