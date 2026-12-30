@@ -37,6 +37,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "text/text_system.h"
+#ifdef PORT
+#include "platform/system.h"
+#endif
 
 extern const u8 gHeapTagEnding[];
 
@@ -58,8 +61,18 @@ void room_block_keys(struct Room *room, u16 blocked)
 
     if (!room->keysFiltered)
     {
+#ifdef PORT
+        struct KeyRecord before = gSys.keys[1];
+#endif
         gSys.keys[1].held |= blocked;
         poll_keys();
+#ifdef PORT
+        if (gFixesBugs) /* what was pressed in this very frame */
+        {
+            gSys.keys[1].pressed |= before.pressed;
+            gSys.keys[1].fired |= before.fired;
+        }
+#endif
         gSys.keys[1].pressed &= stillOpen;
         gSys.keys[1].released &= stillOpen;
         gSys.keys[1].fired &= stillOpen;
