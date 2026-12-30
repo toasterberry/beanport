@@ -140,7 +140,7 @@ marked "PC only".
 | | By bots | By a human |
 |---|---|---|
 | **PC** | the whole story, side content, every room and battle | full playthrough in progress |
-| **Wii** | the whole story, in an emulator | not on a real Wii yet, a quick run is next |
+| **Wii** | the whole story, in an emulator | in progress on a real Wii with a 4:3 tube TV |
 
 **Human playthrough on PC**, updated as it goes:
 
