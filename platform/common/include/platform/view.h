@@ -89,6 +89,7 @@ struct View
     s32 contentRight;
     s32 contentBottom;
     const struct RoomEnds *ends; /* of the room, or NULL */
+    s32 cruiserWay; /* see fly_on */
     const u16 (*metatiles)[4];
     struct ViewLayer layers[VIEW_LAYERS];
     struct ViewFace faces[VIEW_FACES_MAX];

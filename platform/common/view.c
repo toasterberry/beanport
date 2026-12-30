@@ -162,6 +162,66 @@ static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize, s32 
     range->to = lower(range->size, mapSize);
 }
 
+/* Beyond the edges of a room that fills the view, which only show with a safe area, it is black. */
+static const struct RoomEnds *find_ends(const struct FieldMap *map, const struct RoomEnds *before)
+{
+    static struct RoomEnds ends[2]; /* one for the view that is shown */
+    const struct RoomEnds *found = room_ends_find(map->selector & 0x7FFF);
+    struct RoomEnds *own = before == &ends[0] ? &ends[1] : &ends[0];
+    u32 sides = 0;
+
+    if (view_safe_x() != 0 && map->pixelW[MAP_MAIN] >= (s32)gViewWidth)
+        sides |= 1 << SIDE_LEFT | 1 << SIDE_RIGHT;
+    if (view_safe_y() != 0 && map->pixelH[MAP_MAIN] >= (s32)gViewHeight)
+        sides |= 1 << SIDE_TOP | 1 << SIDE_BOTTOM;
+    if (sides == 0 || (found != NULL && (found->sides & sides) == sides))
+        return found;
+
+    if (found != NULL)
+        *own = *found;
+    else
+        memset(own, 0, sizeof(*own));
+    own->sides |= sides;
+    return own;
+}
+
+/* The Koopa Cruiser, a layer of its own, stops as soon as it is off the GBA's screen. In a larger view it flies farther,
+ * and its layer doesn't repeat. */
+#define CRUISER_ROOM  0x14D
+#define CRUISER_WAY   256 /* on the GBA's screen */
+#define CRUISER_RIGHT 253 /* its right end on the screen before it starts */
+#define CRUISER_BELOW 105 /* the riders are above this, the Toads on the ground below */
+
+static void fly_on(struct View *view, const struct FieldMap *map)
+{
+    struct ViewRange *range = &view->layers[1 + MAP_BG1].x;
+    s32 way = map->screenX[MAP_BG1] - map->screenX[MAP_MAIN];
+
+    view->cruiserWay = 0;
+    if ((map->selector & 0x7FFF) != CRUISER_ROOM || way <= 0 || way > CRUISER_WAY)
+        return;
+
+    range->wraps = range->mirrors = FALSE;
+    view->cruiserWay = way;
+    view->layers[1 + MAP_BG1].originX += way * (view->left + 16) / CRUISER_WAY;
+}
+
+static void move_riders(void)
+{
+    s32 end = CRUISER_RIGHT - gViewShown.cruiserWay;
+    u32 i;
+
+    if (gViewShown.cruiserWay == 0)
+        return;
+    for (i = 0; i < sSpritesShown.count; i++)
+    {
+        struct ViewSprite *sprite = &sSpritesShown.sprites[i];
+
+        if (sprite->x < end && sprite->y < CRUISER_BELOW)
+            sprite->x -= gViewShown.cruiserWay * (gViewShown.left + 16) / CRUISER_WAY;
+    }
+}
+
 void view_show_map(const struct FieldMap *map)
 {
     struct View *view = &gView;
@@ -174,7 +234,7 @@ void view_show_map(const struct FieldMap *map)
     if (map->phase != MAP_PHASE_READY || (gViewWidth == SCREEN_WIDTH && gViewHeight == SCREEN_HEIGHT))
         return;
 
-    view->ends = room_ends_find(map->selector & 0x7FFF);
+    view->ends = find_ends(map, view->ends);
     view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM;
     if (view->hasBars)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
@@ -246,6 +306,7 @@ void view_show_map(const struct FieldMap *map)
         if (view->ends != NULL && view->ends->pieceCount != 0 && layer->y.mirrors)
             layer->y.to = layer->y.size;
     }
+    fly_on(view, map);
 }
 
 /* The background of a battle is painted for a camera that moves: it is larger than the view, mostly above the
@@ -803,6 +864,7 @@ void view_flip(void)
         u32 i;
 
         sSpritesShown = sSprites[gSys.oamBank ^ gSys.oamSwap];
+        move_riders();
         for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
             sSpritesShown.entries[i].attr2 = ((const u16 *)gHwOam)[i * 4 + 2];
     }
