@@ -15,23 +15,57 @@
 #define STACK_SIZE   2000
 #define CALLS_MAX    40
 #define SAVE_ROW     32
+#define TEXT_SIZE    0x10000
+#define SLOW_NS      25000000 /* a frame has 16.7 ms */
+#define SLOW_MAX     500 /* of them, in a session */
 
 static HANDLE sFile = INVALID_HANDLE_VALUE;
 static HANDLE sGameThread;
 static volatile bool sIsRunning;
 
+/* The disk may be slow, so the game leaves the text here for the other thread. */
+static char sText[TEXT_SIZE];
+static int sLength;
+static CRITICAL_SECTION sTextLock;
+static CRITICAL_SECTION sFileLock;
+
+static void write_file(void)
+{
+    static char text[TEXT_SIZE];
+    DWORD written;
+    int length;
+
+    if (sFile == INVALID_HANDLE_VALUE)
+        return;
+    EnterCriticalSection(&sFileLock);
+    EnterCriticalSection(&sTextLock);
+    length = sLength;
+    memcpy(text, sText, length);
+    sLength = 0;
+    LeaveCriticalSection(&sTextLock);
+    if (length != 0)
+        WriteFile(sFile, text, length, &written, NULL);
+    LeaveCriticalSection(&sFileLock);
+}
+
 static void write_text(const char *format, ...)
 {
     char text[1024];
     va_list args;
-    DWORD written;
+    int length;
 
     if (sFile == INVALID_HANDLE_VALUE)
         return;
     va_start(args, format);
     vsnprintf(text, sizeof(text), format, args);
     va_end(args);
-    WriteFile(sFile, text, strlen(text), &written, NULL);
+    length = strlen(text);
+    if (sLength + length > TEXT_SIZE)
+        write_file();
+    EnterCriticalSection(&sTextLock);
+    memcpy(sText + sLength, text, length);
+    sLength += length;
+    LeaveCriticalSection(&sTextLock);
 }
 
 /* ==========================================================================
@@ -73,6 +107,7 @@ static void write_place(const char *what, int stackSize)
             length += snprintf(calls + length, sizeof(calls) - length, " %llx", sStack[i]);
     fprintf(stderr, "%s\nstack:%s\n", what, calls);
     write_text("# %s\r\n# stack:%s\r\n", what, calls);
+    write_file();
 }
 
 LONG WINAPI report_crash(EXCEPTION_POINTERS *info)
@@ -128,6 +163,7 @@ static DWORD WINAPI watch(void *unused)
     for (;;)
     {
         Sleep(1000);
+        write_file();
         seconds = sIsRunning && gFrame == last ? seconds + 1 : 0;
         last = gFrame;
         if (seconds == HANG_SECONDS)
@@ -191,6 +227,8 @@ void report_start(void)
     GetLocalTime(&now);
     snprintf(path, sizeof(path), "%s/%04u-%02u-%02u %02u-%02u-%02u.txt", folder, now.wYear, now.wMonth, now.wDay, now.wHour,
              now.wMinute, now.wSecond);
+    InitializeCriticalSection(&sTextLock);
+    InitializeCriticalSection(&sFileLock);
     if (settings_save(path, NULL))
         sFile = CreateFileA(path, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 
@@ -241,6 +279,34 @@ void report_pause(void)
     sIsRunning = false;
 }
 
+static int sSlowCount;
+
+void report_time(enum FramePart part)
+{
+    static Uint64 last;
+    static u32 times[TIME_COUNT]; /* microseconds */
+    Uint64 now = SDL_GetTicksNS();
+    Uint64 all = 0;
+    int i;
+
+    times[part] = last != 0 ? (now - last) / 1000 : 0;
+    last = now;
+    if (part != TIME_EVENTS)
+        return;
+
+    for (i = 0; i < TIME_COUNT; i++)
+        all += times[i];
+    if (all * 1000 > SLOW_NS && sSlowCount++ < SLOW_MAX)
+        write_text("%u slow %llu: game %u, save %u, sound %u, picture %u, wait %u, events %u\r\n", gFrame, all, times[TIME_GAME],
+                   times[TIME_SAVE], times[TIME_SOUND], times[TIME_PICTURE], times[TIME_WAIT], times[TIME_EVENTS]);
+}
+
+void report_silence(void)
+{
+    if (sSlowCount++ < SLOW_MAX)
+        write_text("%u silence\r\n", gFrame);
+}
+
 void report_mark(void)
 {
     write_text("%u mark\r\n", gFrame);
@@ -249,4 +315,5 @@ void report_mark(void)
 void report_end(void)
 {
     write_text("# closed, frame %u\r\n", gFrame);
+    write_file();
 }

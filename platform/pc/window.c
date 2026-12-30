@@ -208,11 +208,17 @@ static void use_cursor(void)
 
 void window_use_settings(void)
 {
+    bool isFull = settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN;
+    int vsync;
+
     if (sWindow == NULL)
         return;
 
-    SDL_SetRenderVSync(sRenderer, settings_get(SETTING_MOTION));
-    SDL_SetWindowFullscreen(sWindow, settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN);
+    /* Each of the two can take a few frames. */
+    if (!SDL_GetRenderVSync(sRenderer, &vsync) || vsync != (int)settings_get(SETTING_MOTION))
+        SDL_SetRenderVSync(sRenderer, settings_get(SETTING_MOTION));
+    if (((SDL_GetWindowFlags(sWindow) & SDL_WINDOW_FULLSCREEN) != 0) != isFull)
+        SDL_SetWindowFullscreen(sWindow, isFull);
     use_cursor();
     make_colours();
     window_choose_view();

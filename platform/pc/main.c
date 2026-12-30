@@ -138,7 +138,7 @@ void platform_save(const u8 *data, u32 size)
 }
 
 /* Written to a new file first, so that the old one stays whole if anything goes wrong */
-static bool replace_save(void)
+static bool replace_save(const u8 *data)
 {
     char path[sizeof(sSavePath) + 4];
     FILE *file;
@@ -148,17 +148,22 @@ static bool replace_save(void)
     file = fopen(path, "wb");
     if (file == NULL)
         return false;
-    written = save_file_write(file, sSavePath, gHwEeprom) && fflush(file) == 0 && _commit(_fileno(file)) == 0;
+    written = save_file_write(file, sSavePath, data) && fflush(file) == 0 && _commit(_fileno(file)) == 0;
     if (fclose(file) != 0 || !written)
         return false;
 
     if (sSaveIsForeign)
     {
-        char other[sizeof(sSavePath) + 4];
+        char other[sizeof(sSavePath) + 16];
+        int number = 1;
 
         snprintf(other, sizeof(other), "%s.old", sSavePath);
-        if (!MoveFileExA(sSavePath, other, MOVEFILE_WRITE_THROUGH))
-            return false;
+        while (!MoveFileExA(sSavePath, other, MOVEFILE_WRITE_THROUGH))
+        {
+            if (GetLastError() != ERROR_ALREADY_EXISTS || ++number > 99)
+                return false;
+            snprintf(other, sizeof(other), "%s.old%d", sSavePath, number);
+        }
         sSaveIsForeign = false;
     }
     if (gAutosaves && !sIsBackedUp)
@@ -172,11 +177,28 @@ static bool replace_save(void)
     return MoveFileExA(path, sSavePath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
 
-static void write_save(void)
+/* The disk can take longer than a frame, so another thread waits for it. */
+static SDL_Thread *sSaver;
+static SDL_AtomicInt sSaverIsDone;
+
+static int SDLCALL save_thread(void *data)
+{
+    bool isWritten = replace_save(data);
+
+    SDL_SetAtomicInt(&sSaverIsDone, 1);
+    return isWritten;
+}
+
+static void finish_save(void)
 {
     static bool isTold;
+    int isWritten;
 
-    if (sSavePath[0] == 0 || replace_save() || isTold)
+    if (sSaver == NULL)
+        return;
+    SDL_WaitThread(sSaver, &isWritten);
+    sSaver = NULL;
+    if (isWritten || isTold)
         return;
 
     isTold = true;
@@ -184,6 +206,22 @@ static void write_save(void)
     if (sOutDir == NULL)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Beanport",
                                  "Your progress can't be saved: the save file next to the ROM can't be written.", NULL);
+}
+
+static void write_save(void)
+{
+    static u8 data[EEPROM_SIZE];
+
+    if (sSavePath[0] == 0)
+        return;
+    finish_save();
+    memcpy(data, gHwEeprom, sizeof(data));
+    SDL_SetAtomicInt(&sSaverIsDone, 0);
+    sSaver = SDL_CreateThread(save_thread, "save", data);
+    if (sSaver == NULL)
+        replace_save(data);
+    if (sOutDir != NULL)
+        finish_save();
 }
 
 /* ==========================================================================
@@ -200,8 +238,12 @@ static void open_test_window(void)
 
 #define DEVICE_NAME SDL_GetAudioDeviceName(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK)
 
+#define QUEUE_FRAMES 3 /* how late a frame may be before the sound stops, besides what the device takes at once */
+#define STRETCH_MOST 4
+
 static char sDevice[256];
 static u32 sDeviceRate = 48000;
+static int sDeviceSamples = 1024; /* what it takes at once */
 
 static void use_sound_settings(void)
 {
@@ -219,7 +261,7 @@ static void open_sound(void)
     SDL_DestroyAudioStream(sAudio); /* an open device tells the rate it was opened with, not its own */
     name = DEVICE_NAME;
     snprintf(sDevice, sizeof(sDevice), "%s", name != NULL ? name : "");
-    if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL))
+    if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &sDeviceSamples))
         sDeviceRate = spec.freq;
     use_sound_settings();
 
@@ -227,6 +269,16 @@ static void open_sound(void)
     sAudio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (sAudio != NULL)
         SDL_ResumeAudioStreamDevice(sAudio);
+}
+
+static void change_sound(void)
+{
+    SDL_AudioSpec spec;
+
+    use_sound_settings();
+    spec = (SDL_AudioSpec){SDL_AUDIO_S16LE, 2, sSoundRate};
+    if (sAudio != NULL)
+        SDL_SetAudioStreamFormat(sAudio, &spec, NULL);
 }
 
 /* SDL moves the sound to a new device without a word if it can open that at the old rate. */
@@ -260,6 +312,7 @@ static void handle_events(void)
         {
             if (save_file_is_behind())
                 write_save();
+            finish_save();
             report_end();
             SDL_Quit();
             exit(0);
@@ -274,11 +327,21 @@ static void handle_events(void)
     }
 }
 
+static void queue_silence(int size)
+{
+    static const u8 silence[4096];
+
+    for (; size > 0; size -= sizeof(silence))
+        SDL_PutAudioStreamData(sAudio, silence, SDL_min(size, (int)sizeof(silence)));
+}
+
 static void play_sound(bool isHeard)
 {
     static s16 samples[SOUND_SAMPLES_MAX][2];
     int size = sound_render(samples) * sizeof(samples[0]);
     int queued;
+    int goal;
+    int missing;
 
     if (!isHeard)
         return;
@@ -288,10 +351,18 @@ static void play_sound(bool isHeard)
         return;
 
     queued = SDL_GetAudioStreamQueued(sAudio);
-    if (queued <= size * 6)
+    goal = size * QUEUE_FRAMES + (Sint64)sDeviceSamples * sSoundRate / sDeviceRate * sizeof(samples[0]);
+    missing = goal - queued;
+    if (queued == 0)
+    {
+        report_silence();
+        queue_silence(goal);
+        missing = 0;
+    }
+    if (missing > -size * 4)
         SDL_PutAudioStreamData(sAudio, samples, size);
     /* The clock of the sound device is never quite the computer's. */
-    sound_stretch(queued < size * 2 ? 1 : queued > size * 4 ? -1 : 0);
+    sound_stretch(abs(missing) < size ? 0 : SDL_clamp(missing * 2 / size, -STRETCH_MOST, STRETCH_MOST));
 }
 
 /* On a screen with more than 60 pictures a second: those from the last frame to this one, until the next is due */
@@ -348,6 +419,7 @@ static u32 show_frame(const u16 *pixels)
 
     if (!show_motion(pixels))
         window_show(pixels);
+    report_time(TIME_PICTURE);
 
     now = SDL_GetTicksNS();
     sNextFrame += FRAME_NS;
@@ -355,10 +427,12 @@ static u32 show_frame(const u16 *pixels)
         SDL_DelayPrecise(sNextFrame - now);
     else if (now - sNextFrame > FRAME_NS * 4)
         sNextFrame = now;
+    report_time(TIME_WAIT);
     handle_events();
     follow_device();
     window_choose_view();
     controls_rumble(rumble_is_on());
+    report_time(TIME_EVENTS);
     return report_keys(controls_read(), true);
 }
 
@@ -367,9 +441,14 @@ void platform_frame(const u16 *pixels)
     u32 keys;
 
     report_pause();
+    report_time(TIME_GAME);
     if (save_file_is_due())
         write_save();
+    else if (SDL_GetAtomicInt(&sSaverIsDone))
+        finish_save();
+    report_time(TIME_SAVE);
     play_sound(pixels != NULL);
+    report_time(TIME_SOUND);
     keys = show_frame(pixels);
     gSkipHeld = (keys & KEY_SKIP) != 0;
     *(u16 *)(gHwIo + 0x130) = ~keys & KEYS_GAME;
@@ -434,8 +513,19 @@ void host_use_setting(enum Setting setting)
 {
     use_settings();
     window_use_settings();
-    if (setting == SETTING_SOUND_MIXING)
-        open_sound();
+    change_sound();
+}
+
+/* Frames must be on time also while the computer is busy with other programs. */
+static void ask_for_time(void)
+{
+    PROCESS_POWER_THROTTLING_STATE state = {
+        .Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        .ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+    };
+
+    SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state));
+    SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_HIGH);
 }
 
 int main(int argc, char **argv)
@@ -532,6 +622,8 @@ int main(int argc, char **argv)
                stats.missingFunctions, stats.oddPointers);
     else
         open_window();
+    if (sOutDir == NULL)
+        ask_for_time();
     if (sTestWidth > 0 && sTestHeight > 0)
         open_test_window();
 

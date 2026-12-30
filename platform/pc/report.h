@@ -17,6 +17,23 @@ void report_pause(void);
 /* Something looks wrong now, says the player. */
 void report_mark(void);
 
+/* What has just ended. Frames that take too long are written down with the times of their parts. */
+enum FramePart
+{
+    TIME_GAME,
+    TIME_SAVE,
+    TIME_SOUND,
+    TIME_PICTURE,
+    TIME_WAIT,
+    TIME_EVENTS,
+    TIME_COUNT
+};
+
+void report_time(enum FramePart part);
+
+/* The sound has run out. */
+void report_silence(void);
+
 void report_end(void);
 
 LONG WINAPI report_crash(EXCEPTION_POINTERS *info);
