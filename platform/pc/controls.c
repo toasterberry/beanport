@@ -75,7 +75,12 @@ static const struct PadName sPadNames[] = {
 static SDL_Scancode sKeys[KEY_COUNT][INPUTS_MAX];
 static struct PadInput sPad[KEY_COUNT][INPUTS_MAX];
 static bool sReady;
-static SDL_Gamepad *sGamepad;
+
+static SDL_Thread *sPadThread;
+static SDL_AtomicInt sPadEnds;
+static SDL_AtomicInt sPadKeys; /* those that are held */
+static SDL_AtomicInt sRumbles;
+static SDL_Gamepad *sGamepad; /* only for that thread, as is all of SDL's about gamepads */
 
 static struct PadInput pad_input(const char *name)
 {
@@ -212,18 +217,6 @@ static SDL_Gamepad *open_first_gamepad(void)
     return gamepad;
 }
 
-void controls_handle_event(const SDL_Event *event)
-{
-    if (event->type == SDL_EVENT_GAMEPAD_ADDED && sGamepad == NULL)
-        sGamepad = SDL_OpenGamepad(event->gdevice.which);
-    if (event->type == SDL_EVENT_GAMEPAD_REMOVED && sGamepad != NULL &&
-        SDL_GetGamepadID(sGamepad) == event->gdevice.which)
-    {
-        SDL_CloseGamepad(sGamepad);
-        sGamepad = open_first_gamepad();
-    }
-}
-
 static bool pad_is_held(struct PadInput input)
 {
     switch (input.kind)
@@ -239,19 +232,84 @@ static bool pad_is_held(struct PadInput input)
     }
 }
 
+static u32 read_pad(void)
+{
+    u32 keys = 0;
+    int i;
+    int k;
+
+    for (i = 0; i < KEY_COUNT; i++)
+        for (k = 0; k < INPUTS_MAX; k++)
+            if (pad_is_held(sPad[i][k]))
+                keys |= 1 << i;
+
+    return keys;
+}
+
+static void rumble(bool on)
+{
+    static bool sWasOn;
+
+    if (on || sWasOn)
+        SDL_RumbleGamepad(sGamepad, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_MS : 0);
+    sWasOn = on;
+}
+
+static int SDLCALL pad_thread(void *unused)
+{
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+        return 0;
+
+    SDL_SetGamepadEventsEnabled(false);
+    SDL_SetJoystickEventsEnabled(false);
+    while (!SDL_GetAtomicInt(&sPadEnds))
+    {
+        SDL_UpdateGamepads();
+        if (sGamepad != NULL && !SDL_GamepadConnected(sGamepad))
+        {
+            SDL_CloseGamepad(sGamepad);
+            sGamepad = NULL;
+        }
+        if (sGamepad == NULL)
+            sGamepad = open_first_gamepad();
+
+        SDL_SetAtomicInt(&sPadKeys, sGamepad != NULL ? read_pad() : 0);
+        if (sGamepad != NULL)
+            rumble(SDL_GetAtomicInt(&sRumbles));
+        SDL_Delay(sGamepad != NULL ? 1 : 20);
+    }
+    SDL_CloseGamepad(sGamepad);
+    SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+    return 0;
+}
+
+void controls_start(void)
+{
+    set_standard();
+    SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
+    SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
+    sPadThread = SDL_CreateThread(pad_thread, "gamepad", NULL);
+}
+
+void controls_end(void)
+{
+    SDL_SetAtomicInt(&sPadEnds, 1);
+    SDL_WaitThread(sPadThread, NULL);
+    sPadThread = NULL;
+}
+
 u32 controls_read(void)
 {
     const bool *keyboard = SDL_GetKeyboardState(NULL);
     bool takesKeys = !(SDL_GetModState() & SDL_KMOD_ALT); /* Alt+Enter is not for the game */
-    u32 keys = 0;
+    u32 keys = SDL_GetAtomicInt(&sPadKeys);
     int i;
     int k;
 
     set_standard();
     for (i = 0; i < KEY_COUNT; i++)
         for (k = 0; k < INPUTS_MAX; k++)
-            if ((takesKeys && sKeys[i][k] != SDL_SCANCODE_UNKNOWN && keyboard[sKeys[i][k]]) ||
-                (sGamepad != NULL && pad_is_held(sPad[i][k])))
+            if (takesKeys && sKeys[i][k] != SDL_SCANCODE_UNKNOWN && keyboard[sKeys[i][k]])
                 keys |= 1 << i;
 
     return keys;
@@ -259,9 +317,5 @@ u32 controls_read(void)
 
 void controls_rumble(bool on)
 {
-    static bool sWasOn;
-
-    if (sGamepad != NULL && (on || sWasOn))
-        SDL_RumbleGamepad(sGamepad, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_STRENGTH : 0, on ? RUMBLE_MS : 0);
-    sWasOn = on;
+    SDL_SetAtomicInt(&sRumbles, on);
 }

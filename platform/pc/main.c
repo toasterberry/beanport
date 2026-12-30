@@ -296,8 +296,10 @@ static void follow_device(void)
 
 static void open_window(void)
 {
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) || !window_open(0, 0))
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) || !window_open(0, 0))
         fail(SDL_GetError());
+
+    controls_start();
 
     open_sound();
     sNextFrame = SDL_GetTicksNS();
@@ -315,6 +317,7 @@ static void handle_events(void)
                 write_save();
             finish_save();
             report_end();
+            controls_end();
             SDL_Quit();
             exit(0);
         }
@@ -324,7 +327,6 @@ static void handle_events(void)
             window_flash();
         }
         window_handle_event(&event);
-        controls_handle_event(&event);
     }
 }
 
@@ -491,10 +493,11 @@ static u32 show_frame(const u16 *pixels)
         sNextFrame = now;
     report_time(TIME_WAIT);
     handle_events();
+    report_time(TIME_EVENTS);
     follow_device();
     window_choose_view();
     controls_rumble(rumble_is_on());
-    report_time(TIME_EVENTS);
+    report_time(TIME_REST);
     return report_keys(controls_read(), true);
 }
 

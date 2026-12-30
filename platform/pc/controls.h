@@ -11,7 +11,10 @@
 void controls_set(const char *text);
 void controls_write(FILE *file);
 
-void controls_handle_event(const SDL_Event *event);
+/* Looks after gamepads from now on. SDL looks for new ones whenever Windows reports a device,
+ * which can take several frames, so another thread does it. */
+void controls_start(void);
+void controls_end(void);
 
 /* The keys of the GBA that are held, as in REG_KEYINPUT but 1 for pressed, and KEY_SKIP */
 u32 controls_read(void);

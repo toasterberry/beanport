@@ -5,6 +5,7 @@
 
 #include "platform/view.h"
 #include "../host/settings.h"
+#include "report.h"
 #include "window.h"
 
 #define WINDOW_WIDTH  1280 /* with "view = auto" */
@@ -258,6 +259,62 @@ void window_use_settings(void)
     window_choose_view();
 }
 
+/* The screens and their modes */
+static u32 describe_displays(void)
+{
+    DISPLAY_DEVICEA device = {.cb = sizeof(device)};
+    u32 sum = GetSystemMetrics(SM_CMONITORS);
+    u32 i;
+
+    for (i = 0; EnumDisplayDevicesA(NULL, i, &device, 0); i++)
+    {
+        DEVMODEA mode = {.dmSize = sizeof(mode)};
+
+        if (!(device.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) ||
+            !EnumDisplaySettingsA(device.DeviceName, ENUM_CURRENT_SETTINGS, &mode))
+            continue;
+        sum = sum * 31 + i;
+        sum = sum * 31 + mode.dmPosition.x;
+        sum = sum * 31 + mode.dmPosition.y;
+        sum = sum * 31 + mode.dmPelsWidth;
+        sum = sum * 31 + mode.dmPelsHeight;
+        sum = sum * 31 + mode.dmDisplayFrequency;
+        sum = sum * 31 + mode.dmDisplayOrientation;
+    }
+    return sum;
+}
+
+static WNDPROC sProcedure; /* SDL's */
+static u32 sDisplays;
+
+/* SDL looks at all screens again when Windows says that they have changed, which can take several frames, and some
+ * programs make it say so all the time. */
+static LRESULT CALLBACK handle_message(HWND window, UINT message, WPARAM first, LPARAM second)
+{
+    Uint64 start = SDL_GetTicksNS();
+    LRESULT result;
+
+    if (message == WM_DISPLAYCHANGE)
+    {
+        u32 displays = describe_displays();
+
+        if (displays == sDisplays)
+            return DefWindowProcW(window, message, first, second);
+        sDisplays = displays;
+    }
+    result = CallWindowProcW(sProcedure, window, message, first, second);
+    report_message(message, SDL_GetTicksNS() - start);
+    return result;
+}
+
+static void watch_messages(void)
+{
+    HWND window = SDL_GetPointerProperty(SDL_GetWindowProperties(sWindow), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+
+    sDisplays = describe_displays();
+    sProcedure = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)handle_message);
+}
+
 bool window_open(int width, int height)
 {
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
@@ -275,6 +332,7 @@ bool window_open(int width, int height)
 
     if (!isTest)
     {
+        watch_messages();
         use_vsync();
         use_cursor();
     }

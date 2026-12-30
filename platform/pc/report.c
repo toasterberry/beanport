@@ -281,6 +281,9 @@ void report_pause(void)
 
 static int sSlowCount;
 
+static u32 sMessage; /* the one that took longest in this frame */
+static u32 sMessageTime;
+
 void report_time(enum FramePart part)
 {
     static Uint64 last;
@@ -291,14 +294,25 @@ void report_time(enum FramePart part)
 
     times[part] = last != 0 ? (now - last) / 1000 : 0;
     last = now;
-    if (part != TIME_EVENTS)
+    if (part != TIME_REST)
         return;
 
     for (i = 0; i < TIME_COUNT; i++)
         all += times[i];
     if (all * 1000 > SLOW_NS && sSlowCount++ < SLOW_MAX)
-        write_text("%u slow %llu: game %u, save %u, sound %u, picture %u, wait %u, events %u\r\n", gFrame, all, times[TIME_GAME],
-                   times[TIME_SAVE], times[TIME_SOUND], times[TIME_PICTURE], times[TIME_WAIT], times[TIME_EVENTS]);
+        write_text("%u slow %llu: game %u, save %u, sound %u, picture %u, wait %u, events %u (message %x: %u), rest %u\r\n", gFrame, all, times[TIME_GAME],
+                   times[TIME_SAVE], times[TIME_SOUND], times[TIME_PICTURE], times[TIME_WAIT], times[TIME_EVENTS], sMessage, sMessageTime,
+                   times[TIME_REST]);
+    sMessage = 0;
+    sMessageTime = 0;
+}
+
+void report_message(u32 message, u64 nanoseconds)
+{
+    if (nanoseconds / 1000 <= sMessageTime)
+        return;
+    sMessage = message;
+    sMessageTime = nanoseconds / 1000;
 }
 
 void report_silence(void)

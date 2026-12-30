@@ -26,10 +26,14 @@ enum FramePart
     TIME_PICTURE,
     TIME_WAIT,
     TIME_EVENTS,
+    TIME_REST,
     TIME_COUNT
 };
 
 void report_time(enum FramePart part);
+
+/* What a message from Windows took */
+void report_message(u32 message, u64 nanoseconds);
 
 /* The sound has run out. */
 void report_silence(void);
