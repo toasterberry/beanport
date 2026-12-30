@@ -109,8 +109,8 @@ marked "PC only".
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
   as both brothers stand still together and nothing is going on. It holds what a save block would. On PC, the first
   one of a session keeps your previous save as `.sav.bak`.
-- **Level bonus hint** (off by default): at a level up, a small star beside each stat whose bonus roulette has the best numbers.
-  They depend on how far a stat is behind, which the game never mentions.
+- **Level bonus hint** (off by default): at a level up, a small star beside each stat whose bonus roulette has the
+  best numbers. They depend on how far a stat is behind, which the game never mentions.
 - **Bug fixes** (off by default, they have tenure):
   - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
   - The pause menu can show 99 hours. The original says 00.
@@ -152,7 +152,7 @@ marked "PC only".
 
 **Human playthrough on PC**, updated as it goes:
 
-`░░░░░░░░░░░░░░░░░░░░` 0%, just started (2026-12-29)
+`▓▓▓░░░░░░░░░░░░░░░░░` about 15%: down from Hoohoo Mountain and at the gates of Beanbean Castle (2026-12-30)
 
 So the bots have seen the credits, but no human has yet. Expect a rough edge here and there, above all in how things
 look and sound, which bots have no opinion on.
