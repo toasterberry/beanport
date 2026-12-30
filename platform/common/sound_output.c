@@ -46,6 +46,7 @@ static bool8 sEnhanced;
 static u32 sRate = SOUND_OUTPUT_RATE;
 static u32 sStepRate = SOUND_OUTPUT_RATE * OVERSAMPLING;
 static s32 sStretch;
+static u32 sFrameCycles = FRAME_CYCLES;
 
 static const u8 sDuties[4] = {0x01, 0x03, 0x0F, 0xFC};
 
@@ -193,16 +194,26 @@ void sound_stretch(s32 direction)
     sStretch = direction;
 }
 
+void sound_set_frame_time(u32 nanoseconds)
+{
+    sFrameCycles = (((u64)nanoseconds << CYCLE_BITS) + 500000000) / 1000000000;
+}
+
 static u32 count_samples(void)
 {
     static u32 rest;
+    static u32 originalRest;
     s32 stretch = sStretch * (s32)(sRate / STRETCH_PART);
     u64 cycles;
 
     if (!sEnhanced)
-        return SOUND_OUTPUT_SAMPLES + stretch;
+    {
+        cycles = SOUND_OUTPUT_SAMPLES * sFrameCycles + originalRest;
+        originalRest = cycles % FRAME_CYCLES;
+        return cycles / FRAME_CYCLES + stretch;
+    }
 
-    cycles = (u64)sRate * FRAME_CYCLES + rest;
+    cycles = (u64)sRate * sFrameCycles + rest;
     rest = cycles & ((1 << CYCLE_BITS) - 1);
     return (cycles >> CYCLE_BITS) + stretch;
 }

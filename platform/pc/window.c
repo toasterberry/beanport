@@ -1,5 +1,7 @@
 #include <math.h>
 #include <stdlib.h>
+#include <windows.h>
+#include <dwmapi.h>
 
 #include "platform/view.h"
 #include "../host/settings.h"
@@ -11,6 +13,7 @@
 #define VIEW_LINES_TOP 270
 #define COLOURS       0x8000
 #define FLASH_PICTURES 12
+#define MOTION_NS     15000000 /* a frame of the game has 16.7 ms */
 
 static SDL_Window *sWindow;
 static SDL_Renderer *sRenderer;
@@ -159,6 +162,38 @@ Uint64 window_period(void)
     return mode != NULL && mode->refresh_rate > 0 ? SDL_NS_PER_SECOND / mode->refresh_rate : 0;
 }
 
+bool window_shows_motion(void)
+{
+    Uint64 period = window_period();
+
+    return settings_get(SETTING_MOTION) && period != 0 && period < MOTION_NS;
+}
+
+/* Without it, the picture can be torn when it fills the screen. A change can take a few frames. */
+static void use_vsync(void)
+{
+    int waits = window_shows_motion() || settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN;
+    int vsync;
+
+    if (!SDL_GetRenderVSync(sRenderer, &vsync) || vsync != waits)
+        SDL_SetRenderVSync(sRenderer, waits);
+}
+
+bool window_next_picture(Uint64 *time, Uint64 *period)
+{
+    DWM_TIMING_INFO info = {.cbSize = sizeof(info)};
+    Uint64 expected = window_period();
+    Sint64 frequency = SDL_GetPerformanceFrequency();
+    Sint64 now;
+
+    if (FAILED(DwmGetCompositionTimingInfo(NULL, &info)))
+        return false;
+    now = SDL_GetPerformanceCounter();
+    *time = SDL_GetTicksNS() + ((Sint64)info.qpcVBlank - now) * SDL_NS_PER_SECOND / frequency;
+    *period = info.qpcRefreshPeriod * SDL_NS_PER_SECOND / frequency;
+    return *period > expected - expected / 100 && *period < expected + expected / 100;
+}
+
 static u32 limit(u32 value, u32 lowest, u32 highest)
 {
     if (value < lowest)
@@ -189,6 +224,8 @@ void window_choose_view(void)
 
 void window_handle_event(const SDL_Event *event)
 {
+    if (event->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || event->type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED)
+        use_vsync();
     if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat &&
         (event->key.scancode == SDL_SCANCODE_F11 ||
          (event->key.scancode == SDL_SCANCODE_RETURN && event->key.mod & SDL_KMOD_ALT)))
@@ -209,14 +246,11 @@ static void use_cursor(void)
 void window_use_settings(void)
 {
     bool isFull = settings_get(SETTING_WINDOW) == WINDOW_FULLSCREEN;
-    int vsync;
 
     if (sWindow == NULL)
         return;
 
-    /* Each of the two can take a few frames. */
-    if (!SDL_GetRenderVSync(sRenderer, &vsync) || vsync != (int)settings_get(SETTING_MOTION))
-        SDL_SetRenderVSync(sRenderer, settings_get(SETTING_MOTION));
+    use_vsync();
     if (((SDL_GetWindowFlags(sWindow) & SDL_WINDOW_FULLSCREEN) != 0) != isFull)
         SDL_SetWindowFullscreen(sWindow, isFull);
     use_cursor();
@@ -239,9 +273,11 @@ bool window_open(int width, int height)
     if (!SDL_CreateWindowAndRenderer("Beanport", width, height, flags, &sWindow, &sRenderer))
         return false;
 
-    SDL_SetRenderVSync(sRenderer, !isTest && settings_get(SETTING_MOTION));
     if (!isTest)
+    {
+        use_vsync();
         use_cursor();
+    }
     make_colours();
     window_choose_view();
     return true;

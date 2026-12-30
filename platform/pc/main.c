@@ -40,6 +40,7 @@
 
 static SDL_AudioStream *sAudio;
 static Uint64 sNextFrame;
+static Uint64 sFrameTime = FRAME_NS;
 static char sSavePath[1024];
 
 static const char *sOutDir;
@@ -369,17 +370,17 @@ static void play_sound(bool isHeard)
 static bool show_motion(const u16 *pixels)
 {
     static u16 between[VIEW_WIDTH_MAX * VIEW_HEIGHT_MAX];
-    Uint64 end = sNextFrame + FRAME_NS;
-    Uint64 period = gMotionIsSmooth ? window_period() : 0;
+    Uint64 end = sNextFrame + sFrameTime;
+    Uint64 period = window_shows_motion() ? window_period() : 0;
     Uint64 now = SDL_GetTicksNS();
     bool shows = false;
 
-    if (period == 0 || period > FRAME_NS * 9 / 10 || now > end)
+    if (period == 0 || now > end)
         return false;
 
     while (now + period / 2 < end)
     {
-        Uint64 step = now + period > sNextFrame ? (now + period - sNextFrame) * VIEW_STEPS / FRAME_NS : 0;
+        Uint64 step = now + period > sNextFrame ? (now + period - sNextFrame) * VIEW_STEPS / sFrameTime : 0;
 
         if (step >= VIEW_STEPS)
             window_show(pixels);
@@ -394,6 +395,66 @@ static bool show_motion(const u16 *pixels)
         now = SDL_GetTicksNS();
     }
     return shows;
+}
+
+/* On a screen with 60 pictures a second, or a multiple, a frame takes as long as one or a few of them: 59.73 would
+ * leave one picture on the screen twice every four seconds. It is shown halfway between two, so that a delay does no
+ * harm. */
+static void follow_screen(void)
+{
+    Uint64 next;
+    Uint64 period = 0;
+    bool isExact = window_next_picture(&next, &period);
+    bool fits;
+    Uint64 time;
+
+    if (!isExact)
+        period = window_period();
+    time = period != 0 ? (FRAME_NS + period / 2) / period * period : 0;
+    fits = time > FRAME_NS - FRAME_NS / 100 && time < FRAME_NS + FRAME_NS / 100;
+    sFrameTime = fits ? time : FRAME_NS;
+    sound_set_frame_time(sFrameTime);
+
+    if (fits && isExact)
+    {
+        Sint64 early = (Sint64)(next - sNextFrame - period / 2) % (Sint64)period;
+
+        if (early > (Sint64)period / 2)
+            early -= period;
+        else if (early < -(Sint64)period / 2)
+            early += period;
+        sNextFrame += early / 16;
+    }
+}
+
+#define PAUSE_LEAST 5 /* frames */
+
+static bool sHasWaited; /* for the picture before to leave */
+
+static void show_picture(const u16 *pixels)
+{
+    Uint64 start = SDL_GetTicksNS();
+
+    window_show(pixels);
+    sHasWaited = SDL_GetTicksNS() - start > sFrameTime / 4;
+}
+
+/* Where pictures wait for the screen, one that is behind would keep all after it behind. If leaving one out doesn't
+ * help, the computer is just slow, and it is tried less and less. */
+static bool leaves_out_picture(void)
+{
+    static u32 last;
+    static u32 pause = PAUSE_LEAST;
+    bool leavesOut = SDL_GetTicksNS() > sNextFrame + sFrameTime;
+
+    if (sHasWaited && gFrame - last > pause)
+    {
+        pause = gFrame - last < pause * 2 ? pause * 2 : PAUSE_LEAST;
+        last = gFrame;
+        leavesOut = true;
+    }
+    sHasWaited = false;
+    return leavesOut;
 }
 
 static u32 show_frame(const u16 *pixels)
@@ -417,15 +478,16 @@ static u32 show_frame(const u16 *pixels)
     if (pixels == NULL)
         return report_keys(controls_read(), false);
 
-    if (!show_motion(pixels))
-        window_show(pixels);
+    if (!leaves_out_picture() && !show_motion(pixels))
+        show_picture(pixels);
     report_time(TIME_PICTURE);
 
     now = SDL_GetTicksNS();
-    sNextFrame += FRAME_NS;
+    sNextFrame += sFrameTime;
+    follow_screen();
     if (sNextFrame > now)
         SDL_DelayPrecise(sNextFrame - now);
-    else if (now - sNextFrame > FRAME_NS * 4)
+    else if (now - sNextFrame > sFrameTime * 4)
         sNextFrame = now;
     report_time(TIME_WAIT);
     handle_events();

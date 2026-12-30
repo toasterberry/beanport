@@ -80,6 +80,8 @@ marked "PC only".
   frames of the game, with camera, backgrounds and characters moved part of the way. For rooms and battles in a
   view larger than the original's. The game itself stays at its 60, it costs up to a frame of delay, and on a 60 Hz
   screen it does nothing.
+- **In step with the screen** (PC only): the GBA drew 59.73 pictures a second. On a screen with 60 or a multiple of
+  it, the game runs that half a percent faster, so that no picture stays twice as long as the others.
 - **TV margin** (off by default): moves text, icons and battle displays in by up to 10%, for TVs that cut off the
   edges. Needs a view larger than the original's.
 

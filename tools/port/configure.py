@@ -80,7 +80,7 @@ def target(name):
     return "build/port", {
         "cc": "gcc", "nm": "nm", "objdump": "objdump", "tables": "8 little", "machine": "", "cflags": f"{CFLAGS} -mno-ms-bitfields",
         "link": "g++ -static -mwindows -Wl,--image-base=0x40000000,--disable-dynamicbase,--disable-high-entropy-va", "dol": "",
-    }, f"-I{sdl}/include", f"-L{sdl}/lib -l:libSDL3.dll.a" if sdl else "", "mlss.exe"
+    }, f"-I{sdl}/include", f"-L{sdl}/lib -l:libSDL3.dll.a -ldwmapi" if sdl else "", "mlss.exe"
 
 
 def main():
