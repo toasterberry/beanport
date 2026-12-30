@@ -81,9 +81,10 @@ struct View
     u8 wideLayers; /* and of those that go on to its sides, and the sprites with them */
     u8 backdrop; /* 0 to VIEW_LIGHT_FULL: how much of the room that was kept is seen behind a menu */
     u8 light;    /* the same for the picture itself while its palettes fade from or to black */
-    s32 lightX; /* a round light on the GBA's screen, done with window 0 */
+    s32 lightX; /* a round light, done with window 0 */
     s32 lightY;
     s32 lightRadius;
+    bool8 isBlank; /* the room has faded to a colour other than black */
     bool8 hasCircle; /* the room is seen through one, done with windows 0 and 1 */
     s32 circleX;     /* its middle on the GBA's screen */
     s32 circleY;
@@ -113,6 +114,7 @@ struct ViewSprite
     const void *owner; /* see OamNode */
     s16 ownerX;
     s16 ownerY;
+    bool8 isFixed; /* its priority doesn't follow the room */
 };
 
 extern u32 gViewWidth;
@@ -153,6 +155,9 @@ void view_end_circle(void);
 /* A room opens or closes with rings of tiles. rings: the tile for each place in the upper left quarter of the GBA's
  * screen, from firstTile on. In a larger view there are more of them, around its middle. */
 void view_set_rings(const u8 *rings, u32 firstTile);
+
+/* The room has faded to a colour, or comes back from it. */
+void view_blank_room(bool32 isBlank);
 
 /* Called in every frame in which the star before a battle is shown: the room is gone from memory by then */
 void view_hold(void);

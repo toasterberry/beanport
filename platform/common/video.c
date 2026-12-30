@@ -767,6 +767,7 @@ struct ShownObj
     s32 x;
     s32 y;
     s32 boxHeight;
+    bool32 isCovered; /* below the GBA's screen */
 };
 
 static struct ShownObj sShownObjs[OAM_ENTRIES + VIEW_SPRITES_MAX];
@@ -1012,6 +1013,12 @@ static bool32 within(u32 value, u32 range)
     return start <= stop ? value >= start && value < stop : value >= start || value < stop;
 }
 
+/* A round light over a battle: BG2 in one colour, seen through window 0 */
+static bool32 has_flash(void)
+{
+    return gViewShown.isBattle && gViewShown.lightRadius != 0 && gViewWidth != SCREEN_WIDTH;
+}
+
 /* Whether window 0 goes on at a place beyond the sides of the GBA's screen, or in its outermost columns, which the
  * game leaves dark */
 static bool32 in_light(s32 x, s32 line)
@@ -1019,7 +1026,7 @@ static bool32 in_light(s32 x, s32 line)
     s32 dx = x - gViewShown.lightX;
     s32 dy = line - gViewShown.lightY;
 
-    return IO(IO_WINH) != 0 && dx * dx + dy * dy < gViewShown.lightRadius * gViewShown.lightRadius;
+    return (IO(IO_WINH) != 0 || has_flash()) && dx * dx + dy * dy < gViewShown.lightRadius * gViewShown.lightRadius;
 }
 
 #define NO_GLASS   4
@@ -1315,7 +1322,7 @@ static u32 find_let_through(u32 windows)
 }
 
 /* What a window lets through at each place of a row, as the bits of WININ */
-static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, u32 line, u16 *masks)
+static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, s32 line, u16 *masks)
 {
     s32 left = gViewShown.left;
     s32 x;
@@ -1324,7 +1331,7 @@ static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, u32 line
     for (x = 0; x < (s32)gViewWidth && windows & 4; x++)
         if (sObjLine[x].window)
             masks[x] = IO(IO_WINOUT) >> 8;
-    if (inWindow1)
+    if (inWindow1 && !has_flash()) /* that has the same edges as window 0 */
         fill_window(IO(IO_WINH + 2), IO(IO_WININ) >> 8, masks);
     if (!inWindow0)
         return;
@@ -1338,7 +1345,8 @@ static void find_masks(u32 windows, bool32 inWindow0, bool32 inWindow1, u32 line
     {
         s32 screenX = x - left;
 
-        if (screenX <= 0 || screenX >= SCREEN_WIDTH - 1 ? in_light(screenX, line) : within(screenX, IO(IO_WINH)))
+        if (has_flash() || screenX <= 0 || screenX >= SCREEN_WIDTH - 1 ? in_light(screenX, line)
+                                                                       : within(screenX, IO(IO_WINH)))
             masks[x] = IO(IO_WININ);
     }
 }
@@ -1417,7 +1425,7 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
     }
 
     if (windows != 0)
-        find_masks(windows, inWindow0, inWindow1, line, masks);
+        find_masks(windows, inWindow0, inWindow1, has_flash() ? (s32)row - gViewShown.top : (s32)line, masks);
 
     if (showsAll && !sHasEffectObjs && effect == 1 && affected < 1 << LAYER_OBJ && (affected & (affected - 1)) == 0 &&
         ((bldcnt >> 8 | affected) & 0x3F) == 0x3F)
@@ -1592,6 +1600,11 @@ static void draw_shadow(u16 *picture)
         }
 }
 
+static bool32 within_screen(s32 line)
+{
+    return line >= 0 && line < SCREEN_HEIGHT;
+}
+
 /* rows: of BG2 and BG3, or NULL */
 static struct WindowEnds find_window_ends(const u16 *const *rows, bool32 *isEmpty)
 {
@@ -1649,18 +1662,18 @@ static struct WindowEnds find_hanging(u32 shown, s32 line, s32 left)
 
     if (!isEmpty && own.left < SCREEN_WIDTH)
     {
+        static u16 pixels[2][SCREEN_WIDTH];
+        const u16 *next[2];
+        bool32 unused;
+
+        for (i = 0; i < 2; i++)
+            next[i] = rows[i] != NULL ? pixels[i] : NULL;
+
         for (; known <= line + CORNER_SIZE && known < SCREEN_HEIGHT; known++)
         {
-            static u16 pixels[2][SCREEN_WIDTH];
-            const u16 *next[2];
-            bool32 unused;
-
             for (i = 0; i < 2; i++)
-            {
-                next[i] = rows[i] != NULL ? pixels[i] : NULL;
                 if (next[i] != NULL)
                     draw_text_bg(i + 2, known, 0, SCREEN_WIDTH, pixels[i]);
-            }
             ends[known] = find_window_ends(next, &unused);
         }
 
@@ -1668,10 +1681,25 @@ static struct WindowEnds find_hanging(u32 shown, s32 line, s32 left)
         {
             if (near < 0 || near >= SCREEN_HEIGHT || ends[near].left == SCREEN_WIDTH)
                 continue;
-            if (ends[line].left == 0 && ends[near].left > own.left)
+            if (ends[near].left > own.left)
                 own.left = ends[near].left;
-            if (ends[line].right == SCREEN_WIDTH && ends[near].right != 0 && ends[near].right < own.right)
+            if (ends[near].right != 0 && ends[near].right < own.right)
                 own.right = ends[near].right;
+        }
+
+        /* The last row of a window that slides away: only its corners, next to rows that are gone already */
+        for (near = line - CORNER_SIZE; near <= line + CORNER_SIZE && own.left == 0 && own.right == SCREEN_WIDTH; near++)
+        {
+            struct WindowEnds gone;
+
+            if (within_screen(near))
+                continue;
+            for (i = 0; i < 2; i++)
+                if (next[i] != NULL)
+                    draw_text_bg(i + 2, near, 0, SCREEN_WIDTH, pixels[i]);
+            gone = find_window_ends(next, &unused);
+            if (gone.left != SCREEN_WIDTH)
+                own = gone;
         }
     }
 
@@ -1916,6 +1944,20 @@ static void find_content(u32 row, s32 *from, s32 *to)
     *to = y >= view->contentTop && y < view->contentBottom ? view->contentRight : view->contentLeft;
 }
 
+/* Whether the room is in front of a sprite at the lower edge of the GBA's screen. Scripts change the room no further
+ * than that when something comes out of a hole. */
+static bool32 is_covered(s32 x, u32 priority)
+{
+    u16 pixel = CLEAR;
+    u32 bg;
+
+    x += gViewShown.left;
+    for (bg = 0; bg < 4; bg++)
+        if (sDispcnt >> (8 + bg) & 1 && is_map_layer(bg) && (IO(IO_BGCNT + bg * 2) & 3) < priority)
+            draw_map_part(bg, gViewShown.top + SCREEN_HEIGHT - 1, x, 0, 1, &pixel);
+    return pixel != CLEAR;
+}
+
 /* Collects the sprites for a picture. */
 static void find_sprites(void)
 {
@@ -1955,6 +1997,8 @@ static void find_sprites(void)
         obj->x = place != NULL ? place->x : sign_extend(attrs[1], 9);
         obj->y = place != NULL ? place->y : 0;
         obj->boxHeight = sObjSizes[attrs[0] >> 14][attrs[1] >> 14][1] << ((attrs[0] & 0x300) == 0x300);
+        obj->isCovered = place != NULL && place->isFixed && obj->y + obj->boxHeight > SCREEN_HEIGHT &&
+                         is_covered(obj->x + sObjSizes[attrs[0] >> 14][attrs[1] >> 14][0] / 2, attrs[2] >> 10 & 3);
         sShownObjCount++;
     }
 }
@@ -1969,6 +2013,8 @@ static void draw_sprites(u32 row, u32 dispcnt)
     {
         const struct ShownObj *obj = &sShownObjs[i];
 
+        if (obj->isCovered && line >= SCREEN_HEIGHT)
+            continue;
         if (obj->hasPlace ? line >= obj->y && line < obj->y + obj->boxHeight
                           : isInside && ((line - obj->attrs[0]) & 0xFF) < obj->boxHeight)
             draw_obj(obj, row, dispcnt);
@@ -1996,6 +2042,9 @@ static bool32 is_scene(void)
     return !view->showsMap && !view->isWhole && view->backdrop == 0 &&
            (gViewWidth != SCREEN_WIDTH || gViewHeight != SCREEN_HEIGHT);
 }
+
+#define FLASH_BG     2
+#define FLASH_COLOUR (14 * 16 + 14)
 
 static void clear_sprites(void)
 {
@@ -2185,11 +2234,6 @@ static void draw_rings(u32 row, u16 *out)
     }
 }
 
-static bool32 within_screen(s32 line)
-{
-    return line >= 0 && line < SCREEN_HEIGHT;
-}
-
 static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
@@ -2281,6 +2325,12 @@ static void draw_row(u32 row, u16 *pixels)
                 draw_text_bg(bg, line, -view->left, gViewWidth - view->left, sBgLine[bg]);
                 if (view->layers[bg].tiles != NULL)
                     draw_tiles(bg, line, sBgLine[bg]);
+                continue;
+            }
+
+            if (bg == FLASH_BG && has_flash())
+            {
+                clear_pixels(sBgLine[bg], 0, gViewWidth, PLTT16(FLASH_COLOUR) & 0x7FFF);
                 continue;
             }
 

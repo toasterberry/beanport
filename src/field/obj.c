@@ -529,7 +529,7 @@ extern const s8 gMovementModeYOffsetTable[];
 
 /* In a wide view, objects that stand still because they are outside of the original's screen can be seen. */
 #define OUT_OF_SIGHT(obj)      ((obj)->disabled && (obj)->sprite->flags.hidden)
-#define SHADOW_ON_SCREEN(x, y) (ON_GBA_SCREEN(x, y) || view_contains(x, y, 16, 16))
+#define SHADOW_ON_SCREEN(x, y) (ON_GBA_SCREEN(x, y) || (!gView.isBlank && view_contains(x, y, 16, 16)))
 #else
 #define OUT_OF_SIGHT(obj)      ((obj)->disabled)
 #define SHADOW_ON_SCREEN(x, y) ON_GBA_SCREEN(x, y)
@@ -564,6 +564,9 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     obj->sprite->x = spriteX;
     obj->sprite->y = spriteY;
     obj->sprite->depth = DEPTH_ON_MAP(obj->depthLayer, obj->posY);
+#ifdef PORT
+    obj->sprite->hasFixedPriority = !obj->autoPriority;
+#endif
 
     if (obj->shadowKind <= SHADOW_LARGE)
     {

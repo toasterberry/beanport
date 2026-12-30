@@ -346,6 +346,8 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
 #ifdef PORT
     if (colour == RGB_BLACK && bgMask == ALL_PALETTES)
         view_fade(1, 1);
+    if (bgMask != 0)
+        view_blank_room(FALSE);
 #endif
     palette_fader_blend_rows(fader, NULL, BG_PALETTE(0), 0, fader->fadeBgMask, colour, 1);
     palette_fader_blend_rows(fader, NULL, OBJ_PALETTE(0), 0, fader->fadeObjMask, colour, 1);
@@ -913,6 +915,9 @@ void palette_fader_step(struct PaletteFader *fader)
 #ifdef PORT
     if (fader->fadeColour == RGB_BLACK && fader->fadeBgMask == ALL_PALETTES)
         view_fade(fader->fadeLevel, fader->fadeFrames);
+    else if (fader->fadeColour != RGB_BLACK && fader->fadeStep > 0 && fader->fadeLevel == fader->fadeFrames &&
+             (fader->fadeBgMask | 1 << 15) == ALL_PALETTES)
+        view_blank_room(TRUE);
 #endif
     if (BLEND_LEVEL_CHANGES(fader->fadeLevel, fader->fadeFrames))
     {

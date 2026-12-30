@@ -7,6 +7,7 @@
 #include "struct/battle_params.h"
 #include "struct/field_map.h"
 #include "struct/obj_list_head.h"
+#include "struct/sprite.h"
 #include "struct/sys.h"
 
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
@@ -18,7 +19,8 @@ enum EntryPlace
 {
     ENTRY_ON_SCREEN,
     ENTRY_PLACED,
-    ENTRY_TOP_RIGHT
+    ENTRY_TOP_RIGHT,
+    ENTRY_BOTTOM
 };
 
 struct EntryInfo
@@ -256,6 +258,7 @@ void view_show_map(const struct FieldMap *map)
     view->wideLayers = 0;
     view->isBattle = FALSE;
     view->isHeld = FALSE;
+    view->lightRadius = 0;
     view->left = map->screenX[MAP_MAIN] - startX;
     view->top = map->screenY[MAP_MAIN] - startY;
     view->metatiles = (const u16(*)[4])map->metatiles;
@@ -515,6 +518,11 @@ void view_fade(u32 level, u32 frames)
     gView.light = VIEW_LIGHT_FULL - level * VIEW_LIGHT_FULL / frames;
 }
 
+void view_blank_room(bool32 isBlank)
+{
+    gView.isBlank = isBlank;
+}
+
 static void step_backdrop(void)
 {
     if (!sMenuIsOpen)
@@ -607,6 +615,7 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
     sprite->attrs[1] = node->attr1;
     sprite->attrs[2] = node->attr2;
     sprite->owner = node->placed ? node->owner : NULL;
+    sprite->isFixed = gView.picture == PICTURE_ROOM && sprite->owner != NULL && ((const struct Sprite *)sprite->owner)->hasFixedPriority;
     sprite->ownerX = node->ownerX;
     sprite->ownerY = node->ownerY;
     if (node->placed)
@@ -658,10 +667,11 @@ void view_anchor_top_right(const u16 *start, const u16 *end)
 
 void view_anchor_bottom(const u16 *start, const u16 *end)
 {
-    s32 below = gViewHeight - gView.top - SCREEN_HEIGHT - view_safe_y();
-
     for (; start < end; start += 4)
-        view_place_entry(start, (s16)(start[1] << 7) >> 7, (start[0] & 0xFF) + below);
+    {
+        view_place_entry(start, (s16)(start[1] << 7) >> 7, start[0] & 0xFF);
+        entry_info(start)->place = ENTRY_BOTTOM;
+    }
 }
 
 bool32 view_shown_place(u32 entry, struct ViewSprite *place)
@@ -683,6 +693,11 @@ bool32 view_shown_place(u32 entry, struct ViewSprite *place)
             top = view_safe_y() - gViewShown.top;
         place->x = (attrs[1] & 0x1FF) + (right > SCREEN_WIDTH ? right - SCREEN_WIDTH : 0);
         place->y = (s8)attrs[0] + top;
+    }
+    else if (info->place == ENTRY_BOTTOM)
+    {
+        place->x = info->x;
+        place->y = info->y + gViewHeight - gViewShown.top - SCREEN_HEIGHT - view_safe_y();
     }
     return info->place != ENTRY_ON_SCREEN;
 }
@@ -773,7 +788,7 @@ static const struct EntryInfo *find_entry_before(const struct EntryInfo *entry)
         const struct EntryInfo *other = &sLast.sprites.entries[i];
         s32 far = distance(other->x, entry->x) + distance(other->y, entry->y);
 
-        if (other->place == ENTRY_PLACED && other->attr2 == entry->attr2 && far < least)
+        if (other->place == entry->place && other->attr2 == entry->attr2 && far < least)
         {
             least = far;
             nearest = other;
@@ -837,10 +852,17 @@ bool32 view_go_between(u32 step)
     for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
     {
         struct EntryInfo *entry = &sSpritesShown.entries[i];
-        const struct EntryInfo *other = entry->place == ENTRY_PLACED ? find_entry_before(entry) : NULL;
+        bool32 moves = entry->place == ENTRY_PLACED || entry->place == ENTRY_BOTTOM;
+        const struct EntryInfo *other = moves ? find_entry_before(entry) : NULL;
 
         if (other == NULL)
             continue;
+        if (entry->place == ENTRY_BOTTOM)
+        {
+            entry->x += part_of(other->x - entry->x, step);
+            entry->y += part_of(other->y - entry->y, step);
+            continue;
+        }
         entry->x += part_of(other->x - entry->x + leftWay + cameraX, step) - part_of(cameraX, step) - part_of(leftWay, step);
         entry->y += part_of(other->y - entry->y + topWay + cameraY, step) - part_of(cameraY, step) - part_of(topWay, step);
     }

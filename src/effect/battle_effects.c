@@ -34,6 +34,9 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* The script of a node effect (fx_particles_step): this header, then the parameters its spawn and
  * movement routines read. */
@@ -1083,6 +1086,9 @@ void light_shape_stop(void)
 
     if (savedIrq != NULL)
     {
+#ifdef PORT
+        view_set_light(0, 0, 0);
+#endif
         REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
         REG_BUF_WINOUT = gWorld->savedWinOut;
         REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
@@ -1107,6 +1113,9 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->savedIrq != NULL)
     {
         battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
+#ifdef PORT
+        view_set_light(x, y, radius + radius * radius / 520); /* so that it fills a wide view, too */
+#endif
         out = gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
         radiusSq = radius * radius;
         for (row = 0; row < SCREEN_HEIGHT; row++)
@@ -1324,6 +1333,9 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     if (gWorld->savedIrq == NULL)
         return;
 
+#ifdef PORT
+    view_set_light(0, 0, 0);
+#endif
     gWorld->displayFlags.lineBuffer ^= 1;
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
     points = gWorkBuf->points;

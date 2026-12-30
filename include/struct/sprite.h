@@ -163,7 +163,12 @@ struct Sprite
     s16 animTime;   /* time since the animation started */
     u16 vramOffset; /* of its tiles in OBJ VRAM */
     u16 vramSize;
+#ifdef PORT
+    u8 hasFixedPriority; /* FieldObj.autoPriority is off */
+    u8 filler33;
+#else
     u8 filler32[0x34 - 0x32];
+#endif
 
     struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
     const struct AnimSet *animSet;
