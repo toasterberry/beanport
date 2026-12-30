@@ -87,6 +87,7 @@ marked "PC only".
 
 ### Sound
 
+- **Volume:** music and effects have their own, in steps of 10%.
 - **Mixer:** the GBA mixed its samples in 8 bits at about 16 kHz, which is where the hiss and crunch come from.
   "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits and gives out 16. On
   PC it mixes straight at the rate of your sound device, up to 384 kHz, and follows when you switch devices
@@ -101,12 +102,15 @@ marked "PC only".
   A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
 - **Text speed:** "Original" writes a letter every other frame, "Fast" one every frame, "Instant" all at once.
   Pauses that belong to the dialogue stay. With the last two, holding A runs through a conversation; a choice still
-  waits for a press of its own.
+  waits for a press of its own. It also runs through the results of a battle, but not through a level up. And saving
+  takes less than a second instead of ten.
 - **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
   act again or are asked something. Nothing is left out, so the story can't break.
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
   as both brothers stand still together and nothing is going on. It holds what a save block would. On PC, the first
   one of a session keeps your previous save as `.sav.bak`.
+- **Bonus hint** (off by default): at a level up, a star beside each stat whose bonus roulette has the best numbers.
+  They depend on how far a stat is behind, which the game never mentions.
 - **Bug fixes** (off by default, they have tenure):
   - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
   - The pause menu can show 99 hours. The original says 00.

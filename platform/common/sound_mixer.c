@@ -47,12 +47,27 @@ extern const u32 gToneTable[]; /* offsets from its start */
 extern const u32 gPitchTable[];
 extern const u8 gPitchSelectTable[];
 
+u8 gVoicePlayers[VOICE_COUNT];
+u8 gCgbPlayers[4];
+
+static s32 sGains[2] = {SOUND_GAIN_FULL, SOUND_GAIN_FULL}; /* effects, music */
 static u32 sMixBuffer[SOUND_FRAME_SAMPLES];
 static u8 sOutput[2][2][SOUND_FRAME_SAMPLES]; /* left and right, two halves each */
 static u8 sHalfMixed[2];
 static u8 sHalfPlaying;
 static struct PlayedVoice sPlayed[2][VOICE_COUNT];
 static bool8 sPlayedNew[2];
+
+void sound_set_volumes(u32 music, u32 effects)
+{
+    sGains[0] = effects * effects * SOUND_GAIN_FULL / 10000;
+    sGains[1] = music * music * SOUND_GAIN_FULL / 10000;
+}
+
+s32 sound_player_gain(u32 player)
+{
+    return sGains[player != 0];
+}
 
 static u32 multiply_high(u32 a, u32 b)
 {
@@ -159,7 +174,8 @@ static void mix_voice(struct MixerVoice *voice, u32 volumes, u32 *mix, u32 count
     voice->position = position;
 }
 
-static void note_voice(struct PlayedVoice *played, const struct MixerVoice *voice, u32 level, bool32 started)
+static void note_voice(struct PlayedVoice *played, const struct MixerVoice *voice, u32 level, u32 gain,
+                       bool32 started)
 {
     const struct Sample *sample =
         (const struct Sample *)((const u8 *)gToneTable + gToneTable[voice->tone & 0x7FFF]);
@@ -173,8 +189,8 @@ static void note_voice(struct PlayedVoice *played, const struct MixerVoice *voic
                    << (32 - POSITION_BITS);
     played->silence = 0x80;
     played->linear = FALSE;
-    played->volumes[0] = (u8)level * voice->volumes[1];
-    played->volumes[1] = (u8)level * voice->volumes[0];
+    played->volumes[0] = (u8)level * voice->volumes[1] * gain / SOUND_GAIN_FULL;
+    played->volumes[1] = (u8)level * voice->volumes[0] * gain / SOUND_GAIN_FULL;
     played->on = TRUE;
     played->started = started;
     played->loops = (sample->flags & SAMPLE_LOOPS) && sample->loopStart < sample->length;
@@ -193,6 +209,7 @@ static void mix_voices(u8 *left, u8 *right, struct PlayedVoice *played)
         struct MixerVoice *voice = &gSndVoiceSlots[i];
         u32 volumes;
         u32 level;
+        u32 gain = sound_player_gain(gVoicePlayers[i]);
         bool32 started = voice->state == VOICE_START;
 
         played[i].on = FALSE;
@@ -204,8 +221,10 @@ static void mix_voices(u8 *left, u8 *right, struct PlayedVoice *played)
             continue;
 
         volumes = (level * (voice->volumes[1] << 16 | voice->volumes[0]) >> 8) & ~0xFF00;
+        if (gain != SOUND_GAIN_FULL)
+            volumes = ((volumes >> 16) * gain >> 8) << 16 | (volumes & 0xFF) * gain >> 8;
         silence += volumes << 7;
-        note_voice(&played[i], voice, level, started);
+        note_voice(&played[i], voice, level, gain, started);
         mix_voice(voice, volumes, sMixBuffer, SOUND_FRAME_SAMPLES);
     }
 

@@ -5,7 +5,7 @@
 #include "host.h"
 #include "settings.h"
 
-#define VALUES_MAX 8
+#define VALUES_MAX 11
 
 struct SettingInfo
 {
@@ -19,6 +19,8 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_SOUND_MIXING] = {"sound_mixing", {"original", "clean"}, 1, 0},
     [SETTING_SOUND_INTERPOLATION] = {"sound_interpolation", {"none", "linear", "sinc"}, 0, 0},
     [SETTING_SOUND_RATE] = {"sound_rate", {"auto", "32000", "44100", "48000", "96000"}, 0, 3},
+    [SETTING_MUSIC_VOLUME] = {"music_volume", {"0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"}, 10, 10},
+    [SETTING_EFFECTS_VOLUME] = {"effects_volume", {"0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"}, 10, 10},
     [SETTING_VIEW] = {"view", {"240x160", "284x160", "320x240", "384x240", "427x240", "480x270", "560x240", "auto"}, 0, 0},
     [SETTING_TV] = {"tv", {"auto", "240p", "480i", "480p"}, 0, 0},
     [SETTING_SCALING] = {"scaling", {"integer", "sharp", "smooth"}, 1, 0},
@@ -30,6 +32,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_SAFE_AREA] = {"safe_area", {"0%", "2%", "4%", "6%", "8%", "10%"}, 0, 0},
     [SETTING_MOTION] = {"motion", {"original", "smooth"}, 0, 0},
     [SETTING_INPUT_LAG] = {"input_lag", {"original", "short"}, 1, 0},
+    [SETTING_BONUS_HINT] = {"bonus_hint", {"off", "on"}, 0, 0},
     [SETTING_TIMER] = {"timer", {"off", "on"}, 0, 0},
 };
 

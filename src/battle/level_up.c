@@ -36,6 +36,10 @@
 #include "system/party.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/bonus_hint.h"
+#include "platform/view.h"
+#endif
 
 #define SPRITE_LEVEL_UP 0x7003
 
@@ -232,6 +236,9 @@ void level_up_bro_jumps(struct TaskNode *owner)
     bro->body.flags.noShadow = 1;
     SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
     bro_pose(bro, WIN_SPIN);
+#ifdef PORT
+    view_centre_battle();
+#endif
     owner->fn = level_up_bro_lands;
 
     stats = &gParty->bros[index];
@@ -778,6 +785,9 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
         cursor->posX = stopX;
         PLAY(cursor, LEVEL_UP_CURSOR_TURNS);
         gWorld->commandCursor = 0;
+#ifdef PORT
+        bonus_hint_show(owner->x);
+#endif
 
         owner->fn = bonus_cursor_ready;
     }
@@ -849,6 +859,9 @@ void bonus_choose_stat(struct TaskNode *owner)
 
         PLAY(cursor, LEVEL_UP_CURSOR_GRABS);
         play_sound(SE_MENU_CONFIRM, -1);
+#ifdef PORT
+        bonus_hint_hide();
+#endif
         owner->fn = bonus_roulette_start;
     }
 }
@@ -1107,6 +1120,9 @@ void bonus_roulette_run(struct TaskNode *owner)
         PLAY_SPRITE_FROM(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 11);
         cursor->sprite->animSpeed = ANIM_SPEED(-1);
         play_sound(SE_MENU_BACK, -1);
+#ifdef PORT
+        bonus_hint_show(owner->x);
+#endif
         owner->fn = bonus_cursor_ready;
         sound_stop_song(SE_BONUS_ROULETTE);
     }

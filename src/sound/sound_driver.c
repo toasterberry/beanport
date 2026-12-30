@@ -5,6 +5,9 @@
 #ifdef BIG_ENDIAN_PORT
 #include "platform/rom_data.h"
 #endif
+#ifdef PORT
+#include "platform/sound.h"
+#endif
 #include "sound/sound_driver.h"
 
 /* A track's status bits */
@@ -383,6 +386,9 @@ void voice_set_volume(struct SndTrack *track)
     right = (panR * scale) >> 8;
     gSndVoiceSlots[track->voice].volLeft = left;
     gSndVoiceSlots[track->voice].volRight = right;
+#ifdef PORT
+    gVoicePlayers[track->voice] = track->player;
+#endif
 }
 
 /* Releases the track's voice. */
@@ -570,6 +576,9 @@ void cgb_update_volume(struct SndTrack *track)
 {
     SOUND_INFO->cgb[track->voice & 3].volume =
         (((SOUND_INFO->volTable[track->player] >> 8) + 1) * track->volume) >> 12;
+#ifdef PORT
+    gCgbPlayers[track->voice & 3] = track->player;
+#endif
 }
 
 /* Sets up the track's CGB channel again. */

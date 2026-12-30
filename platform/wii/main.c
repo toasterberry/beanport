@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "platform/autosave.h"
+#include "platform/bonus_hint.h"
 #include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/home_menu.h"
@@ -276,6 +277,9 @@ bool host_has_setting(enum Setting setting)
     case SETTING_TEXT_SPEED:
     case SETTING_AUTOSAVE:
     case SETTING_BUG_FIXES:
+    case SETTING_BONUS_HINT:
+    case SETTING_MUSIC_VOLUME:
+    case SETTING_EFFECTS_VOLUME:
     case SETTING_INPUT_LAG:
     case SETTING_TIMER:
         return true;
@@ -302,6 +306,8 @@ static void use_settings(void)
     gUsesTvColours = settings_get(SETTING_COLOURS) == COLOURS_TV;
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    sound_set_volumes(settings_number(SETTING_MUSIC_VOLUME), settings_number(SETTING_EFFECTS_VOLUME));
+    gHintsBonus = settings_get(SETTING_BONUS_HINT);
     gFixesBugs = settings_get(SETTING_BUG_FIXES);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
 }

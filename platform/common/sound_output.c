@@ -253,6 +253,7 @@ u32 sound_render(s16 (*out)[2])
     u32 square2 = period_step(REG_SOUND2CNT_H, 131072);
     u32 wave = period_step(REG_SOUND3CNT_X, 65536);
     u32 noise = noise_clock_step(REG_NR43);
+    s32 gains[CHANNEL_COUNT];
     u32 i;
     u32 k;
 
@@ -262,6 +263,9 @@ u32 sound_render(s16 (*out)[2])
         if (!(REG_SOUNDCNT_H & 0x3300))
             samples[i] = NULL;
     }
+
+    for (i = 0; i < CHANNEL_COUNT; i++)
+        gains[i] = sound_player_gain(gMarioBrosRuns ? 0 : gCgbPlayers[i]);
 
     if (sEnhanced)
     {
@@ -316,6 +320,7 @@ u32 sound_render(s16 (*out)[2])
 
             for (c = 0; c < CHANNEL_COUNT; c++)
             {
+                values[c] *= gains[c];
                 if (sides >> (c + 4) & 1)
                     sums[0] += values[c];
                 if (sides >> c & 1)
@@ -326,7 +331,7 @@ u32 sound_render(s16 (*out)[2])
         /* a channel reaches a quarter of what the samples can */
         for (side = 0; side < 2; side++)
         {
-            s32 cgb = sums[side] * volumes[side] * (64 / OVERSAMPLING) / (1 << shift);
+            s32 cgb = sums[side] * volumes[side] * (64 / OVERSAMPLING) / (SOUND_GAIN_FULL << shift);
             s32 sample = 0;
 
             if (samples[side] == NULL)
@@ -335,6 +340,8 @@ u32 sound_render(s16 (*out)[2])
                 sample = mix[i][side] >> 8;
             else
                 sample = samples[side][i * frameSamples / count] * 256;
+            if (gMarioBrosRuns)
+                sample = sample * sound_player_gain(0) / SOUND_GAIN_FULL;
             out[i][side] = clamp_sample(sample + cgb);
         }
     }

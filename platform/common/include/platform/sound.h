@@ -28,6 +28,17 @@ struct PlayedVoice
     bool8 loops;
 };
 
+/* music, effects: percent. For what is heard the loudness is squared. */
+void sound_set_volumes(u32 music, u32 effects);
+
+#define SOUND_GAIN_FULL 256
+
+/* Which of the game's players (0: effects) a voice or one of the four Game Boy channels plays for */
+extern u8 gVoicePlayers[SOUND_VOICE_COUNT];
+extern u8 gCgbPlayers[4];
+
+s32 sound_player_gain(u32 player);
+
 /* The voices of the frame that plays now; NULL if the game has mixed nothing for it */
 const struct PlayedVoice *sound_take_voices(void);
 

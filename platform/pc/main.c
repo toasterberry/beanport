@@ -21,6 +21,7 @@
 #include <windows.h>
 
 #include "platform/autosave.h"
+#include "platform/bonus_hint.h"
 #include "platform/cutscene.h"
 #include "platform/hardware.h"
 #include "platform/rom_data.h"
@@ -542,6 +543,8 @@ static void use_settings(void)
     gViewSafeArea = settings_number(SETTING_SAFE_AREA);
     gTextSpeed = settings_get(SETTING_TEXT_SPEED);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
+    sound_set_volumes(settings_number(SETTING_MUSIC_VOLUME), settings_number(SETTING_EFFECTS_VOLUME));
+    gHintsBonus = settings_get(SETTING_BONUS_HINT);
     gFixesBugs = settings_get(SETTING_BUG_FIXES);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);
     gMotionIsSmooth = settings_get(SETTING_MOTION);

@@ -58,6 +58,10 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
     [PORT_OPTION_BUG_FIXES] = {{"Bug Fixes", "Corrections", "Bugfixes", "Correzioni", "Correcciones"},
                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
+    [PORT_OPTION_BONUS_HINT] = {{"Bonus Hint", "Conseil bonus", "Bonustipp", "Consiglio bonus", "Consejo de bonus"},
+                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
+    [PORT_OPTION_MUSIC_VOLUME] = {{"Music", "Musique", "Musik", "Musica", "M\372sica"}},
+    [PORT_OPTION_EFFECTS_VOLUME] = {{"Effects", "Bruitages", "Effekte", "Effetti", "Efectos"}},
     [PORT_OPTION_SOUND_MIXING] = {{"Mixer", "Mixage", "Mixer", "Mixer", "Mezcla"},
                                   {{"Original", "Original", "Original", "Originale", "Original"},
                                    {"Clean", "Net", "Klar", "Pulito", "Limpio"}}},
@@ -65,8 +69,8 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
                                          {{"Raw", "Bruts", "Roh", "Grezzi", "Puros"},
                                           {"Linear", "Lin\351aires", "Linear", "Lineari", "Lineales"},
                                           {"Sinc", "Sinc", "Sinc", "Sinc", "Sinc"}}},
-    [PORT_OPTION_MUSIC] = {{"Music", "Musique", "Musik", "Musica", "M\372sica"}},
-    [PORT_OPTION_SOUND] = {{"Effects", "Bruitages", "Effekte", "Effetti", "Efectos"}},
+    [PORT_OPTION_MUSIC] = {{"Music Test", "Test musique", "Musiktest", "Prova musica", "Prueba m\372sica"}},
+    [PORT_OPTION_SOUND] = {{"Effects Test", "Test bruitages", "Effekttest", "Prova effetti", "Prueba efectos"}},
     [PORT_OPTION_OLD_CART] = {{"Old Mine Cart", "Ancien wagonnet", "Alte Lorenfahrt", "Vecchio carrello", "Vagoneta vieja"},
                               {{"Play", "Jouer", "Starten", "Gioca", "Jugar"}}},
     [PORT_OPTION_DEBUG] = {{"Debug Menu", "Menu debug", "Debug-Men\374", "Menu debug", "Men\372 debug"},
@@ -78,9 +82,10 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
 static const u8 sPages[][OPTION_ITEMS + 1] = {
     {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_COUNT},
     {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
-    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
-    {PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION, PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_COUNT},
-    {PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT, PORT_OPTION_COUNT, PORT_OPTION_COUNT},
+    {PORT_OPTION_TEXT_SPEED, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_BONUS_HINT, PORT_OPTION_COUNT},
+    {PORT_OPTION_MUSIC_VOLUME, PORT_OPTION_EFFECTS_VOLUME, PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION,
+     PORT_OPTION_COUNT},
+    {PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT},
 };
 
 static const u8 sTvColours[] = {TRUE, FALSE, FALSE};
