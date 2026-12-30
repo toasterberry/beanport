@@ -134,6 +134,9 @@ void view_set_size(u32 width, u32 height);
 /* Called in every frame in which the room's map or the battle's background is shown */
 void view_show_map(const struct FieldMap *map);
 void view_show_battle(const struct BattleMap *map);
+
+/* For the level up: the GBA's screen moves to the middle, until the battle is over. */
+void view_centre_battle(void);
 void view_show_title(void);
 void view_show_logos(void);
 

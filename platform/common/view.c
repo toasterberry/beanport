@@ -45,6 +45,7 @@ u32 gViewSafeArea;
 struct View gView;
 struct View gViewShown;
 
+#define CENTRE_FRAMES       24
 #define BATTLE_LAYER_WIDTH  512
 #define BATTLE_LAYER_HEIGHT 256
 #define BATTLE_LAYER_METATILES 0x200
@@ -66,6 +67,8 @@ struct Moment
     u32 height;
 };
 
+static bool8 sIsCentred;
+static u8 sCentreFrames;
 static struct Moment sLast; /* the frame before the one that is shown */
 static struct Moment sKept; /* the one that is shown, while there is a picture in between */
 
@@ -322,6 +325,11 @@ void view_show_map(const struct FieldMap *map)
     fly_on(view, map);
 }
 
+void view_centre_battle(void)
+{
+    sIsCentred = TRUE;
+}
+
 /* The background of a battle is painted for a camera that moves: it is larger than the view, mostly above the
  * screen, and repeats. */
 void view_show_battle(const struct BattleMap *map)
@@ -331,11 +339,15 @@ void view_show_battle(const struct BattleMap *map)
     s32 lastStart = BATTLE_LAYER_HEIGHT - (s32)gViewHeight; /* negative: the top is mirrored */
     s32 start = clamp(map->groundY - marginY / 2, lastStart);
     s32 safeY = view_safe_y();
-    bool32 mirrors = lastStart < 0 || safeY != 0;
+    bool32 mirrors;
     u32 i;
 
     if (!begin_picture(PICTURE_BATTLE))
         return;
+
+    if (!view->isBattle)
+        sIsCentred = FALSE;
+    sCentreFrames = !sIsCentred ? 0 : sCentreFrames < CENTRE_FRAMES ? sCentreFrames + 1 : CENTRE_FRAMES;
 
     view->showsMap = TRUE;
     view->isWhole = FALSE;
@@ -345,6 +357,9 @@ void view_show_battle(const struct BattleMap *map)
     view->isHeld = FALSE;
     view->left = ((s32)gViewWidth - SCREEN_WIDTH) / 2;
     view->top = clamp(map->groundY - (lastStart < 0 ? lastStart : start) - safeY, marginY - 2 * safeY) + safeY;
+    view->top += (marginY / 2 - view->top) * sCentreFrames / CENTRE_FRAMES;
+    mirrors = lastStart < 0 || safeY != 0 || map->groundY - view->top > lastStart;
+    view->ends = NULL;
     view->metatiles = (const u16(*)[4])map->metatiles;
     view->contentLeft = 0;
     view->contentTop = 0;

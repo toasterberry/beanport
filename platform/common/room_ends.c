@@ -55,6 +55,13 @@ static const struct EndPatch sEnds12[] = {
     FLAT(SIDE_BOTTOM, 0, 0, 0),
 };
 
+static const struct EndPatch sEnds15[] = {
+    {SIDE_LEFT, END_TILES, 0, 0, 1, 1, 0, WHOLE, 0, 0},
+    {SIDE_RIGHT, END_TILES, 0, 0, 1, 1, 0, WHOLE, 29, 0},
+    FLAT(SIDE_TOP, 0, 0, 0),
+    FLAT(SIDE_BOTTOM, 0, 0, 159),
+};
+
 static const struct EndPatch sEnds16[] = {
     {SIDE_TOP, END_MIRROR, BG2, 0, 1, 255, 12, 4, 12, 0},
     {SIDE_TOP, END_MIRROR, BG2, 0, 1, 255, 42, 6, 42, 0},
@@ -1584,6 +1591,7 @@ static const struct RoomEnds sRoomEnds[] = {
     BLACK(2, LEFT | RIGHT | TOP | BOTTOM),
     FRAME(11, sFrame11),
     ENDS(12, LEFT | RIGHT | TOP | BOTTOM, sEnds12),
+    FADES(15, LEFT | RIGHT | TOP | BOTTOM, sEnds15),
     STACK(16, LEFT | RIGHT | TOP | BOTTOM, 4, sEnds16),
     BLACK(18, TOP | BOTTOM),
     BLACK(19, TOP | BOTTOM),
