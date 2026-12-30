@@ -535,6 +535,16 @@ extern const s8 gMovementModeYOffsetTable[];
 #define SHADOW_ON_SCREEN(x, y) ON_GBA_SCREEN(x, y)
 #endif
 
+#ifdef PORT
+/* An object that stands still holds its animation, as in obj_refresh_motion. */
+static void obj_hold_anim(struct FieldObj *obj)
+{
+    if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_TURN_STILL ||
+        ((obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK) && obj->speedX == 0 && obj->speedY == 0))
+        obj->sprite->flags.hold = 1;
+}
+#endif
+
 /* Places the sprite for a camera at (camX, camY). Outside the screen it is taken off the draw list, and most
  * objects stand still (disabled). */
 void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
@@ -598,6 +608,8 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     if (gView.showsMap && view_contains(spriteX - obj->spriteWidth, spriteY - obj->spriteHeight,
                                         obj->spriteWidth * 2, obj->spriteHeight * 2))
     {
+        if (obj->disabled)
+            obj_hold_anim(obj);
         if (obj->visible && obj->sprite->flags.hidden)
         {
             obj->updateLevels = 1;
