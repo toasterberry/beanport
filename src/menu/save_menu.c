@@ -39,6 +39,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 #include "system/unpack.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
@@ -505,6 +508,10 @@ void save_menu_update(struct SaveMenu *obj)
         if (obj->saving != 2)
             break;
 
+#ifdef PORT
+        if (obj->showNew == 0)
+            cutscene_saves();
+#endif
         save_menu_step_name(obj);
         if (obj->timer == 0)
         {

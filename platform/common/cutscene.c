@@ -14,6 +14,7 @@ u8 gTextSpeed;
 bool8 gSkipHeld;
 
 static bool8 sSkips;
+static u8 sSaveFrames; /* until the save menu counts as done writing */
 static bool8 sAsksKeys;
 static u8 sFramesLeft; /* until the cutscene counts as over */
 static u8 sFrame;
@@ -57,9 +58,16 @@ bool32 cutscene_next_frame(void)
     count_held_frames();
     if (sFramesLeft > 0)
         sFramesLeft--;
-    sSkips = gSkipHeld && sFramesLeft > 0;
+    sSkips = (gSkipHeld && sFramesLeft > 0) || (sSaveFrames > 0 && gTextSpeed != TEXT_SPEED_ORIGINAL);
+    if (sSaveFrames > 0)
+        sSaveFrames--;
     sFrame = sSkips ? (sFrame + 1) % SPEED : 0;
     return sFrame == 0;
+}
+
+void cutscene_saves(void)
+{
+    sSaveFrames = 2; /* writing a part takes two */
 }
 
 void cutscene_asks_keys(void)

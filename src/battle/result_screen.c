@@ -25,6 +25,9 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 
 #define MAX_EXP 999999U
 
@@ -497,7 +500,11 @@ void result_count_up(struct TaskNode *owner)
 
     if (owner->timer <= 109)
     {
+#ifdef PORT
+        if ((gSys.keys[1].pressed & A_BUTTON) || text_is_hurried())
+#else
         if (gSys.keys[1].pressed & A_BUTTON)
+#endif
         {
             if (gWorld->heroes[1] != NULL)
             {
@@ -545,7 +552,11 @@ void result_count_up(struct TaskNode *owner)
     {
         sound_stop_song(SE_COUNT);
 
+#ifdef PORT
+        if ((gSys.keys[1].pressed & A_BUTTON) || text_page_is_over())
+#else
         if (!((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON))
+#endif
         {
             gParty->coins += gWorld->coinGain;
             if (gParty->coins > MAX_COINS)

@@ -20,6 +20,9 @@ bool32 text_is_hurried(void);
 /* Whether the page that waits for a key goes on. Called in every frame it waits. */
 bool32 text_page_is_over(void);
 
+/* Called in every frame in which the save menu only writes: with faster text, that runs fast too. */
+void cutscene_saves(void);
+
 /* The key for skipping is held. Set by the platform. */
 extern bool8 gSkipHeld;
 
