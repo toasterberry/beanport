@@ -20,7 +20,7 @@ everything from it.
 You need the European ROM, `Mario & Luigi - Superstar Saga (Europe) (En,Fr,De,Es,It)`, SHA-1
 `fa2314c2fbe0db1ab17175f8be7cceb0ab084efc`. No other version works, however nicely you ask.
 
-There is no download yet, so [build it](#building) first.
+The downloads are under [Releases](../../releases), or [build it yourself](#building).
 
 **On PC,** put the ROM next to `mlss.exe` and `SDL3.dll`, and start `mlss.exe`.
 
