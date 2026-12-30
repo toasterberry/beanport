@@ -424,7 +424,7 @@ void host_save_settings(void)
 
 bool host_has_setting(enum Setting setting)
 {
-    return setting != SETTING_TV;
+    return setting != SETTING_TV && setting != SETTING_TIMER;
 }
 
 bool host_has_value(enum Setting setting, u32 value)

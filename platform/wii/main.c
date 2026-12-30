@@ -26,6 +26,7 @@
 #include "controls.h"
 #include "screen.h"
 #include "sound_output.h"
+#include "timer.h"
 
 #define FOLDER    "sd:/apps/mlss"
 #define ROM_AREA  0x91000000 /* 16 MB of MEM2, which the game sees at ROM_ADDRESS */
@@ -167,6 +168,11 @@ void platform_save(const u8 *data, u32 size)
     sSaveChanged = true;
 }
 
+static void write_times(void)
+{
+    timer_write(FOLDER "/timer.txt");
+}
+
 static void write_save(void)
 {
     static bool isBackedUp;
@@ -200,6 +206,8 @@ static void write_save(void)
         remove(FOLDER "/mlss.sav");
         rename(FOLDER "/mlss.new", FOLDER "/mlss.sav");
     }
+    if (settings_get(SETTING_TIMER))
+        write_times();
 }
 
 /* ==========================================================================
@@ -214,6 +222,8 @@ static u32 show_frame(const u16 *pixels)
 
     if (pixels != NULL)
         screen_show(pixels);
+    else
+        timer_start();
     controls_rumble(rumble_is_on());
     return controls_read();
 }
@@ -232,6 +242,7 @@ bool host_has_setting(enum Setting setting)
     case SETTING_AUTOSAVE:
     case SETTING_BUG_FIXES:
     case SETTING_INPUT_LAG:
+    case SETTING_TIMER:
         return true;
     default:
         return false;
@@ -331,7 +342,10 @@ int main(void)
     {
         sound_open(screen_rate() == 50 ? 60000 : 59940);
         atexit(sound_close);
+        if (settings_get(SETTING_TIMER))
+            atexit(write_times);
     }
+    timer_start();
     system_run();
     return 0;
 }

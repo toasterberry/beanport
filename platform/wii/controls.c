@@ -98,8 +98,15 @@ static void turn_off_by_remote(s32 channel)
     sTurnsOff = true;
 }
 
+static void end(void)
+{
+    if (sTurnsOff)
+        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+}
+
 void controls_open(void)
 {
+    atexit(end);
     PAD_Init();
     WPAD_Init();
     SYS_SetResetCallback(leave);
@@ -118,9 +125,7 @@ u32 controls_read(void)
     remote = read_remote();
     if (pad != 0 || remote != 0)
         sUsesPad = pad != 0;
-    if (sTurnsOff)
-        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-    if (sLeaves)
+    if (sTurnsOff || sLeaves)
         exit(0);
     return pad | remote;
 }

@@ -8,6 +8,7 @@
 #include "platform/view.h"
 #include "../host/settings.h"
 #include "screen.h"
+#include "timer.h"
 
 #define LINES     240 /* of every mode, once or twice */
 #define FIFO_SIZE 0x40000
@@ -154,6 +155,28 @@ static u32 texture_height(u32 height)
     return ((height + BLOCK - 1) & ~(BLOCK - 1)) + BLOCK;
 }
 
+/* Digits of 3x5 pixels, a row in each octal digit */
+static void draw_times(const char *text, u32 stride)
+{
+    static const u16 digits[] = {075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717};
+    u32 left = gViewWidth / 10;
+    u32 top = gViewHeight / 10;
+    u32 x;
+    u32 y;
+
+    for (; *text != 0; text++, left += 8)
+        for (y = 0; y < 14; y++)
+            for (x = 0; x < 8; x++)
+            {
+                u32 shape = *text == '.' ? 2 : *text == ' ' ? 0 : digits[*text - '0'];
+                bool isLit = x < 6 && y >= 2 && y < 12 && shape >> ((11 - y) / 2 * 3 + 2 - x / 2) & 1;
+                u32 atX = left + x;
+                u32 atY = top + y;
+
+                sTexture[(atY & ~3) * stride + (atX & ~3) * 4 + (atY & 3) * 4 + (atX & 3)] = isLit ? 0xFFFF : 0x8000;
+            }
+}
+
 /* The row of blocks below the picture is never seen, but differs in each frame: Dolphin compares only samples
  * of a texture and would miss small changes. */
 static void fill_texture(const u16 *pixels, u32 width, u32 height)
@@ -176,6 +199,8 @@ static void fill_texture(const u16 *pixels, u32 width, u32 height)
                 *to++ = (a & 0x001F001F) << 10 | (a & 0x03E003E0) | (a >> 10 & 0x001F001F) | 0x80008000;
                 *to++ = (b & 0x001F001F) << 10 | (b & 0x03E003E0) | (b >> 10 & 0x001F001F) | 0x80008000;
             }
+    if (settings_get(SETTING_TIMER))
+        draw_times(timer_text(), stride);
     count++;
     for (i = 0; i < stride * BLOCK / 2; i++)
         *to++ = count;
@@ -235,6 +260,7 @@ void screen_show(const u16 *pixels)
 {
     static u32 count;
     static u32 due; /* the TV's picture that this frame belongs to */
+    static bool isLate;
     bool isLeftOut = gLeavesOutPicture;
 
     /* 60 frames of the game in 50 pictures */
@@ -247,17 +273,25 @@ void screen_show(const u16 *pixels)
 
     gLeavesOutPicture = false;
     if (isLeftOut)
+    {
+        timer_stop(false, isLate);
+        timer_start();
         return;
+    }
 
+    timer_drawn();
     fill_texture(pixels, gViewWidth, gViewHeight);
     draw(gViewWidth, gViewHeight);
     sShown ^= 1;
     GX_CopyDisp(sFramebuffers[sShown], GX_TRUE);
     GX_DrawDone();
+    timer_stop(true, false);
     VIDEO_SetNextFramebuffer(sFramebuffers[sShown]);
     VIDEO_Flush();
     VIDEO_WaitVSync();
-    gLeavesOutPicture = sPictures - due - 1 < LATE_MAX || (screen_rate() == 50 && count % 6 == 5);
+    timer_start();
+    isLate = sPictures - due - 1 < LATE_MAX;
+    gLeavesOutPicture = isLate || (screen_rate() == 50 && count % 6 == 5);
 }
 
 u32 screen_rate(void)
