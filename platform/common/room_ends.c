@@ -1592,6 +1592,7 @@ static const struct RoomEnds sRoomEnds[] = {
     ENDS(12, LEFT | RIGHT | TOP | BOTTOM, sEnds12),
     FADES(15, LEFT | RIGHT | TOP | BOTTOM, sEnds15),
     STACK(16, LEFT | RIGHT | TOP | BOTTOM, 4, sEnds16),
+    BLACK(18, TOP | BOTTOM),
     ENDS(20, LEFT | RIGHT, sEnds20),
     ENDS(32, LEFT | RIGHT, sEnds32),
     FRAME(33, sFrame33),

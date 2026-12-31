@@ -769,6 +769,7 @@ static s32 distance(s32 a, s32 b)
 #define PARKED_FRAMES 30
 #define PARKED_SHAKE  3
 #define FADE_STEP     2 /* pixels for each level */
+#define FADE_MOST     4 /* levels in a frame */
 
 #define SHADOW_WIDTH  32
 
@@ -793,8 +794,8 @@ static void fade_shadows(s32 ownerX, u32 level)
 }
 
 /* What stands still beyond the GBA's screen in a battle or minigame waits there to be used. Something new counts as
- * still, and what has just left the screen or moved gets a while. In a battle, what leaves at the sides fades, and what
- * comes from there is whole when it reaches the screen. */
+ * still, and what has just left the screen or moved gets a while. In a battle, what leaves at the sides fades as it goes,
+ * as most of it stops after 20 pixels, and what comes from there is whole when it reaches the screen. */
 static void fade_sprites_outside(void)
 {
     static struct Waiting
@@ -829,6 +830,7 @@ static void fade_sprites_outside(void)
         bool32 isSeen = FALSE;
         bool32 isBeside;
         s32 outside;
+        s32 way = 0;
         u32 n;
 
         for (k = i; k < sSpritesShown.count && sSpritesShown.sprites[k].owner == first->owner; k++)
@@ -860,6 +862,7 @@ static void fade_sprites_outside(void)
             }
             else
             {
+                way = distance(own->x, last->x);
                 own->frames = 0;
                 own->isComing = distance(own->x, middle) < distance(last->x, middle);
             }
@@ -873,7 +876,11 @@ static void fade_sprites_outside(void)
                 own->level = own->level + 1 < least ? least : lower(own->level + 1, VIEW_SPRITE_FULL);
             }
             else if (own->level > 0)
-                own->level = isBeside ? own->level - 1 : 0;
+            {
+                s32 step = lower(way + 1, FADE_MOST);
+
+                own->level = isBeside && own->level > step ? own->level - step : 0;
+            }
         }
 
         for (n = i; n < k; n++)

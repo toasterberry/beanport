@@ -1945,12 +1945,12 @@ static void look_at_end(enum Side side, const u16 *pixels, s32 count, s32 stride
         votes += pixel == colour ? 1 : -1;
     }
 
-    if (dark * 5 > count * 3)
-        end->isPlain = TRUE;
-    else if (dark * 5 < count * 2)
-        end->isPlain = FALSE;
     if (dark != 0)
         end->colour = colour;
+    if (dark * 20 > count * 13)
+        end->isPlain = TRUE;
+    else if (dark * 5 < count * (end->colour == RGB_BLACK ? 2 : 3))
+        end->isPlain = FALSE;
 
     if (!end->isPlain && end->mirrored < 16)
         end->mirrored++;
