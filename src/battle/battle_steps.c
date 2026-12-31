@@ -42,6 +42,9 @@
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/cutscene.h"
+#endif
 
 struct Actor;
 
@@ -192,7 +195,11 @@ void level_up_wait_pose(struct TaskNode *owner)
 {
     struct ActorPart *bro = owner->data;
 
+#ifdef PORT
+    if (bro->body.sprite->flags.animDone || gFastActions)
+#else
     if (bro->body.sprite->flags.animDone)
+#endif
         owner->fn = level_up_wait_key;
 }
 
@@ -223,6 +230,10 @@ void bonus_roulette_slow_down(struct TaskNode *owner)
 
     if ((cycle & 0x7FF) == 0)
     {
+#ifdef PORT
+        if (gFastActions)
+            owner->y++;
+#endif
         if (owner->y++ > 7)
         {
             owner->timer = 0;

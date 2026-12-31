@@ -26,6 +26,7 @@
 #include "system/task.h"
 #include "system/unpack.h"
 #ifdef PORT
+#include "platform/cutscene.h"
 #include "platform/view.h"
 #endif
 
@@ -155,6 +156,12 @@ void logos_update(struct Logos *logos)
 
     if (logos->task.state < DEVELOPER_FADE_IN)
         view_show_logos();
+    if (gFastActions && logos->task.state < DEVELOPER_FADE_OUT)
+    {
+        REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+        logos->timer = 1;
+        logos->task.state = DEVELOPER_FADE_OUT;
+    }
 #endif
     switch (logos->task.state)
     {

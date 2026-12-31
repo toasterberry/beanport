@@ -2,6 +2,7 @@
 
 #include "global.h"
 #ifdef PORT
+#include "platform/cutscene.h"
 #include "platform/system.h"
 #endif
 #include "agb/libagbsyscall.h"
@@ -150,6 +151,13 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
     u32 lastPress;
     u32 now;
 
+#ifdef PORT
+    if (gFastActions && task->task.state != GBP_LOGO_FADE_OUT)
+    {
+        task->timer = 1;
+        task->task.state = GBP_LOGO_FADE_OUT;
+    }
+#endif
     switch (task->task.state)
     {
     case GBP_LOGO_FADE_IN:

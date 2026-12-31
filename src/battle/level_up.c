@@ -38,7 +38,13 @@
 #include "system/sound.h"
 #ifdef PORT
 #include "platform/bonus_hint.h"
+#include "platform/cutscene.h"
 #include "platform/view.h"
+#define QUICK(value, quick)  (gFastActions ? (quick) : (value))
+#define PRESSED_A_OR(quick)  ((gSys.keys[1].pressed & A_BUTTON) || (gFastActions && (quick)))
+#else
+#define QUICK(value, quick)  (value)
+#define PRESSED_A_OR(quick)  (gSys.keys[1].pressed & A_BUTTON)
 #endif
 
 #define SPRITE_LEVEL_UP 0x7003
@@ -494,7 +500,7 @@ void level_up_raise_level(struct TaskNode *owner)
         gWorkBuf->after.stat.speed = speed;
         gWorkBuf->after.stat.stache = stache;
         task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
-        task->timer = 70;
+        task->timer = QUICK(70, 28);
 
         if (index != 0)
             play_sound(SE_LUIGI_LEVEL_UP, -1);
@@ -504,8 +510,8 @@ void level_up_raise_level(struct TaskNode *owner)
         task = late_task_add(level_up_new_number, NULL);
         task->x = owner->x;
         task->data = owner->data;
-        task->timer = 30;
-        owner->timer = 150;
+        task->timer = QUICK(30, 6);
+        owner->timer = QUICK(150, 60);
 
         owner->fn = level_up_slide_start;
     }
@@ -686,7 +692,7 @@ void level_up_count_stats(struct TaskNode *owner)
     {
         owner->timer = timer + 1;
 
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (PRESSED_A_OR(owner->timer > 20))
         {
             owner->timer = 92;
 
@@ -698,7 +704,7 @@ void level_up_count_stats(struct TaskNode *owner)
     else if (owner->timer == 92)
     {
         sound_stop_song(SE_STATS_COUNT);
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (PRESSED_A_OR(true))
         {
             play_sound(SE_COUNT, -1);
             owner->timer++;
@@ -707,7 +713,7 @@ void level_up_count_stats(struct TaskNode *owner)
     else if (owner->timer <= 164)
     {
         owner->timer = timer + 1;
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (PRESSED_A_OR(owner->timer > 110))
             owner->timer = 165;
     }
     else
@@ -769,7 +775,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
     s32 screenZ;
     s32 stopX;
 
-    cursor->posX = lakitu->posX -= ONE_PIXEL;
+    cursor->posX = lakitu->posX -= QUICK(ONE_PIXEL, PIXELS(4));
     screenX = TO_PIXELS(lakitu->posX);
     screenY = 0;
     screenZ = 0;
@@ -1195,7 +1201,7 @@ void bonus_add_points(struct TaskNode *owner)
             break;
         }
 
-        owner->timer = 1;
+        owner->timer = QUICK(1, 22);
         owner->fn = bonus_count_up;
     }
 }
@@ -1345,7 +1351,7 @@ void level_up_new_number(struct TaskNode *owner)
         hero = &gParty->bros[index];
         digits = to_bcd(hero->level);
         gWorld->levelNumber->obj = (void *)digits;
-        gWorld->levelNumber->timer = 30;
+        gWorld->levelNumber->timer = QUICK(30, 12);
         vram = (u8 *)OBJ_VRAM;
         MEM_FILL(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
 
