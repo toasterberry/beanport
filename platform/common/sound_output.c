@@ -7,7 +7,8 @@
 #include "platform/sound.h"
 #include "platform/system.h"
 
-#define OVERSAMPLING 4 /* steps of the channels per sample, to keep high notes clean */
+#define OVERSAMPLING 4 /* steps of the channels per sample in the original mixing */
+#define LEVEL_PARTS  16
 #define RESTART      0x8000
 #define TIMED        0x4000 /* the length counts */
 #define CLOCK_NOISE  524288
@@ -41,9 +42,11 @@ struct CgbSound
 
 static struct CgbSound sChannels[CHANNEL_COUNT];
 static u32 sSweepSteps;
+static s32 sLevels[CHANNEL_COUNT][2]; /* what the enhanced mixing has of each, left and right */
 
 static bool8 sEnhanced;
 static u32 sRate = SOUND_OUTPUT_RATE;
+static u32 sSampleSteps = OVERSAMPLING;
 static u32 sStepRate = SOUND_OUTPUT_RATE * OVERSAMPLING;
 static s32 sStretch;
 static u32 sFrameCycles = FRAME_CYCLES;
@@ -115,25 +118,22 @@ static void count_length(struct CgbSound *channel, u32 control)
 
 static u32 period_step(u32 frequency, u32 clock)
 {
-    return ((u64)clock << 32) / sStepRate / (0x800 - (frequency & 0x7FF));
+    u32 step = ((u64)clock << 32) / sStepRate / (0x800 - (frequency & 0x7FF));
+
+    return sEnhanced && step >> 31 ? 0 : step; /* higher than the output can be */
 }
 
-static s32 square_step(struct CgbSound *channel, u32 step, u32 duty)
+static s32 square_value(const struct CgbSound *channel, u32 duty)
 {
-    channel->phase += step;
-    step_envelope(channel);
     return sDuties[duty] >> (channel->phase >> 29) & 1 ? channel->level : -channel->level;
 }
 
-static s32 wave_step(struct CgbSound *channel, u32 step, u32 volume)
+static s32 wave_value(const struct CgbSound *channel, u32 volume)
 {
-    u32 index;
-    u32 sample;
+    u32 index = channel->phase >> 27;
+    u32 sample = ((vu8 *)REG_ADDR_WAVE_RAM)[index >> 1];
     u32 highest = 15;
 
-    channel->phase += step;
-    index = channel->phase >> 27;
-    sample = ((vu8 *)REG_ADDR_WAVE_RAM)[index >> 1];
     sample = index & 1 ? sample & 0xF : sample >> 4;
 
     if (volume & 0x80)
@@ -152,18 +152,95 @@ static s32 wave_step(struct CgbSound *channel, u32 step, u32 volume)
     return (s32)(sample * 2) - (s32)highest;
 }
 
-static s32 noise_step(struct CgbSound *channel, u32 step, u32 control)
+static void next_noise(struct CgbSound *channel, u32 control)
 {
-    step_envelope(channel);
-    for (channel->phase += step; channel->phase >= 1 << NOISE_BITS; channel->phase -= 1 << NOISE_BITS)
-    {
-        u32 bit = (channel->noise ^ channel->noise >> 1) & 1;
+    u32 bit = (channel->noise ^ channel->noise >> 1) & 1;
 
-        channel->noise = channel->noise >> 1 | bit << 14;
-        if (control & NOISE_NARROW)
-            channel->noise = (channel->noise & ~0x40) | bit << 6;
+    channel->noise = channel->noise >> 1 | bit << 14;
+    if (control & NOISE_NARROW)
+        channel->noise = (channel->noise & ~0x40) | bit << 6;
+}
+
+static s32 channel_value(u32 number)
+{
+    const struct CgbSound *channel = &sChannels[number];
+
+    if (!channel->on)
+        return 0;
+    switch (number)
+    {
+    case SQUARE_1:
+        return square_value(channel, REG_NR11 >> 6);
+    case SQUARE_2:
+        return square_value(channel, REG_NR21 >> 6);
+    case WAVE:
+        return wave_value(channel, REG_NR32);
+    default:
+        return channel->noise & 1 ? -channel->level : channel->level;
     }
-    return channel->noise & 1 ? -channel->level : channel->level;
+}
+
+/* Puts the level of a channel into the enhanced mixing, if it has changed. */
+static void take_level(u32 number, u32 time, s32 value, const s32 *gains)
+{
+    s32 left = value * gains[0] / LEVEL_PARTS;
+    s32 right = value * gains[1] / LEVEL_PARTS;
+
+    if (left == sLevels[number][0] && right == sLevels[number][1])
+        return;
+    sound_edges_add(time, left - sLevels[number][0], right - sLevels[number][1]);
+    sLevels[number][0] = left;
+    sLevels[number][1] = right;
+}
+
+/* Noise that changes more than once in two samples: the mean of each sample is enough. */
+static void step_fast_noise(struct CgbSound *channel, u32 step, u32 time, const s32 *gains)
+{
+    s32 sum = 0;
+    s32 count = 0;
+
+    for (channel->phase = (channel->phase & ((1 << NOISE_BITS) - 1)) + step; channel->phase >= 1 << NOISE_BITS;
+         channel->phase -= 1 << NOISE_BITS)
+    {
+        next_noise(channel, REG_NR43);
+        sum += channel_value(NOISE);
+        count++;
+    }
+    if (count != 0)
+        take_level(NOISE, time, sum * LEVEL_PARTS / count, gains);
+}
+
+/* Moves a channel on by a step. gains: for the enhanced mixing, which gets every change at its time, or NULL */
+static void step_channel(u32 number, u32 step, u32 time, const s32 *gains)
+{
+    struct CgbSound *channel = &sChannels[number];
+    u32 part = 1 << (number == NOISE ? NOISE_BITS : number == WAVE ? 27 : 29);
+    u32 from = channel->phase;
+    u32 way;
+
+    if (channel->on && number != WAVE)
+        step_envelope(channel);
+    if (channel->on && gains != NULL && number == NOISE && step > part / 2)
+    {
+        step_fast_noise(channel, step, time, gains);
+        return;
+    }
+    if (gains != NULL)
+        take_level(number, time, channel_value(number) * LEVEL_PARTS, gains);
+    if (!channel->on)
+        return;
+
+    if (gains != NULL || number == NOISE)
+        for (way = part - (from & (part - 1)); way <= step; way += part)
+        {
+            channel->phase = from + way;
+            if (number == NOISE)
+                next_noise(channel, REG_NR43);
+            if (gains != NULL)
+                take_level(number, time + (way >> 8) * SOUND_EDGE_PLACES / ((step >> 8) + 1),
+                           channel_value(number) * LEVEL_PARTS, gains);
+        }
+    channel->phase = from + step;
 }
 
 static u32 noise_clock_step(u32 control)
@@ -184,8 +261,11 @@ u32 sound_set_mixing(u32 mixing, u32 interpolation, u32 rate)
 {
     sEnhanced = mixing == SOUND_ENHANCED;
     sRate = sEnhanced ? rate : SOUND_OUTPUT_RATE;
-    sStepRate = sRate * OVERSAMPLING;
+    sSampleSteps = sEnhanced ? 1 : OVERSAMPLING;
+    sStepRate = sRate * sSampleSteps;
     sound_enhanced_init(interpolation);
+    sound_edges_init();
+    CpuFill32(0, sLevels, sizeof(sLevels));
     return sRate;
 }
 
@@ -243,17 +323,15 @@ static void fade(s16 (*out)[2], u32 count)
 u32 sound_render(s16 (*out)[2])
 {
     static s32 mix[SOUND_SAMPLES_MAX][2];
+    static s32 cgb[SOUND_SAMPLES_MAX][2]; /* in 24 bits, like mix */
     const s8 *samples[2];
     u32 count = count_samples();
     u32 frameSamples = gMarioBrosRuns ? MARIO_BROS_FRAME_SAMPLES : SOUND_FRAME_SAMPLES;
     u32 sides = REG_NR51;
     s32 volumes[2] = {(REG_NR50 >> 4 & 7) + 1, (REG_NR50 & 7) + 1};
     u32 shift = 2 - (REG_SOUNDCNT_H & 3);
-    u32 square1 = period_step(REG_SOUND1CNT_X, 131072);
-    u32 square2 = period_step(REG_SOUND2CNT_H, 131072);
-    u32 wave = period_step(REG_SOUND3CNT_X, 65536);
-    u32 noise = noise_clock_step(REG_NR43);
-    s32 gains[CHANNEL_COUNT];
+    u32 steps[CHANNEL_COUNT];
+    s32 gains[CHANNEL_COUNT][2];
     u32 i;
     u32 k;
 
@@ -263,9 +341,6 @@ u32 sound_render(s16 (*out)[2])
         if (!(REG_SOUNDCNT_H & 0x3300))
             samples[i] = NULL;
     }
-
-    for (i = 0; i < CHANNEL_COUNT; i++)
-        gains[i] = sound_player_gain(gMarioBrosRuns ? 0 : gCgbPlayers[i]);
 
     if (sEnhanced)
     {
@@ -277,6 +352,10 @@ u32 sound_render(s16 (*out)[2])
             sound_enhanced_mix(mix, count, sound_take_voices(), SOUND_VOICE_COUNT, frameSamples);
     }
 
+    steps[SQUARE_1] = period_step(REG_SOUND1CNT_X, 131072);
+    steps[SQUARE_2] = period_step(REG_SOUND2CNT_H, 131072);
+    steps[WAVE] = period_step(REG_SOUND3CNT_X, 65536);
+    steps[NOISE] = noise_clock_step(REG_NR43);
     if (REG_SOUND1CNT_X & RESTART)
         sSweepSteps = 0;
     start_channel(&sChannels[SQUARE_1], &REG_SOUND1CNT_X, REG_NR12, &REG_NR11, 0x40);
@@ -293,56 +372,65 @@ u32 sound_render(s16 (*out)[2])
     if (!(REG_NR42 & 0xF8))
         sChannels[NOISE].on = FALSE;
 
+    for (i = 0; i < CHANNEL_COUNT; i++)
+    {
+        s32 gain = sound_player_gain(gMarioBrosRuns ? 0 : gCgbPlayers[i]);
+
+        gains[i][0] = sides >> (i + 4) & 1 ? gain : 0;
+        gains[i][1] = sides >> i & 1 ? gain : 0;
+        for (k = 0; k < 2 && sEnhanced; k++)
+            gains[i][k] = gains[i][k] * volumes[k] >> (shift + 1);
+    }
+
     for (i = 0; i < count; i++)
     {
         s32 sums[2] = {0, 0};
-        u32 side;
 
-        for (k = 0; k < OVERSAMPLING; k++)
+        for (k = 0; k < sSampleSteps; k++)
         {
-            s32 values[CHANNEL_COUNT];
             u32 c;
 
             if (sChannels[SQUARE_1].on)
             {
                 step_sweep(&sChannels[SQUARE_1]);
-                square1 = period_step(REG_SOUND1CNT_X, 131072);
+                steps[SQUARE_1] = period_step(REG_SOUND1CNT_X, 131072);
             }
             count_length(&sChannels[SQUARE_1], REG_SOUND1CNT_X);
             count_length(&sChannels[SQUARE_2], REG_SOUND2CNT_H);
             count_length(&sChannels[WAVE], REG_SOUND3CNT_X);
             count_length(&sChannels[NOISE], REG_SOUND4CNT_H);
 
-            values[SQUARE_1] = sChannels[SQUARE_1].on ? square_step(&sChannels[SQUARE_1], square1, REG_NR11 >> 6) : 0;
-            values[SQUARE_2] = sChannels[SQUARE_2].on ? square_step(&sChannels[SQUARE_2], square2, REG_NR21 >> 6) : 0;
-            values[WAVE] = sChannels[WAVE].on ? wave_step(&sChannels[WAVE], wave, REG_NR32) : 0;
-            values[NOISE] = sChannels[NOISE].on ? noise_step(&sChannels[NOISE], noise, REG_NR43) : 0;
-
             for (c = 0; c < CHANNEL_COUNT; c++)
             {
-                values[c] *= gains[c];
-                if (sides >> (c + 4) & 1)
-                    sums[0] += values[c];
-                if (sides >> c & 1)
-                    sums[1] += values[c];
+                s32 value;
+
+                step_channel(c, steps[c], i * SOUND_EDGE_PLACES, sEnhanced ? gains[c] : NULL);
+                if (sEnhanced)
+                    continue;
+                value = channel_value(c);
+                sums[0] += value * gains[c][0];
+                sums[1] += value * gains[c][1];
             }
         }
 
         /* a channel reaches a quarter of what the samples can */
-        for (side = 0; side < 2; side++)
+        for (k = 0; k < 2 && !sEnhanced; k++)
+            cgb[i][k] = sums[k] * volumes[k] * (64 / OVERSAMPLING) / (SOUND_GAIN_FULL << shift) * 256;
+    }
+    if (sEnhanced)
+        sound_edges_take(cgb, count);
+
+    for (i = 0; i < count; i++)
+    {
+        for (k = 0; k < 2; k++)
         {
-            s32 cgb = sums[side] * volumes[side] * (64 / OVERSAMPLING) / (SOUND_GAIN_FULL << shift);
             s32 sample = 0;
 
-            if (samples[side] == NULL)
-                sample = 0;
-            else if (sEnhanced)
-                sample = mix[i][side] >> 8;
-            else
-                sample = samples[side][i * frameSamples / count] * 256;
+            if (samples[k] != NULL)
+                sample = sEnhanced ? mix[i][k] : samples[k][i * frameSamples / count] * 0x10000;
             if (gMarioBrosRuns)
-                sample = sample * sound_player_gain(0) / SOUND_GAIN_FULL;
-            out[i][side] = clamp_sample(sample + cgb);
+                sample = sample / SOUND_GAIN_FULL * sound_player_gain(0);
+            out[i][k] = clamp_sample((sample + cgb[i][k]) >> 8);
         }
     }
     fade(out, count);

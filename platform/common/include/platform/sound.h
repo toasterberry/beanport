@@ -76,6 +76,13 @@ void sound_stretch(s32 direction);
 /* How long the next frames last, for a screen that is a little faster or slower than the console */
 void sound_set_frame_time(u32 nanoseconds);
 
+#define SOUND_EDGE_PLACES 256 /* between two samples */
+
+/* The Game Boy channels in the enhanced mixing: jumps of their levels at a time in the frame, in parts of a sample */
+void sound_edges_init(void);
+void sound_edges_add(u32 time, s32 left, s32 right);
+void sound_edges_take(s32 (*out)[2], u32 count);
+
 /* All sound of the frame, left and right; to be called once per frame. Returns the number of samples. */
 u32 sound_render(s16 (*out)[2]);
 
