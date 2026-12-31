@@ -26,6 +26,7 @@ enum Setting
     SETTING_MOTION,              /* 0: 60 pictures a second, 1: as many as the screen can show */
     SETTING_INPUT_LAG,           /* 0: as the original, 1: a frame less */
     SETTING_BONUS_HINT,          /* bool */
+    SETTING_QUALITY_OF_LIFE,     /* bool */
     SETTING_TIMER,               /* bool, only in the file */
     SETTING_COUNT
 };

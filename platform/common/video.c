@@ -78,6 +78,15 @@ static s32 sObjsTo = VIEW_WIDTH_MAX;
 static u8 sObjPriorities; /* a bit for each */
 static bool8 sHasEffectObjs; /* those that blend, or are a window */
 
+/* The sprites that are fading or see-through, in front of what else is there */
+static struct
+{
+    u16 colour;
+    u8 priority;
+    u8 level;
+} sFaintLine[VIEW_WIDTH_MAX];
+static bool8 sHasFaintObjs;
+
 #define CORNER_SIZE 3
 
 /* What hangs on the edges of the GBA's screen in a line: up to left, from right on */
@@ -768,6 +777,7 @@ struct ShownObj
     s32 y;
     s32 boxHeight;
     bool32 isCovered; /* below the GBA's screen */
+    u32 level; /* see ViewSprite */
 };
 
 static struct ShownObj sShownObjs[OAM_ENTRIES + VIEW_SPRITES_MAX];
@@ -875,7 +885,7 @@ static void draw_obj(const struct ShownObj *obj, u32 viewRow, u32 dispcnt)
         sObjsTo = to;
     sObjPriorities |= 1 << (attr2 >> 10 & 3);
 
-    if (!affine && mosaicX == 1 && !colours256 && mode != 2 && (dispcnt & 7) < 3)
+    if (!affine && mosaicX == 1 && !colours256 && mode != 2 && obj->level == VIEW_SPRITE_FULL && (dispcnt & 7) < 3)
     {
         draw_plain_obj(attr1, attr2, width, attr1 & 0x2000 ? height - 1 - row : row, dispcnt, mode == 1, from0 - left, to - left,
                        left);
@@ -943,6 +953,15 @@ static void draw_obj(const struct ShownObj *obj, u32 viewRow, u32 dispcnt)
         {
             if (colour != 0)
                 pixel->window = sHasEffectObjs = 1;
+        }
+        else if (obj->level < VIEW_SPRITE_FULL)
+        {
+            if (colour == 0 || sFaintLine[screenX].level != 0 || (pixel->colour != CLEAR && pixel->priority <= priority))
+                continue;
+            sFaintLine[screenX].colour = PLTT16(0x100 + colour) & 0x7FFF;
+            sFaintLine[screenX].priority = priority;
+            sFaintLine[screenX].level = obj->level;
+            sHasObjs = sHasEffectObjs = sHasFaintObjs = TRUE;
         }
         else if (priority < pixel->priority || pixel->colour == CLEAR)
         {
@@ -1375,6 +1394,20 @@ static void hide_text(u32 row, u32 windows, u32 layers)
                 sBgLine[bg][x] = CLEAR;
 }
 
+static u32 priority_at(u32 layer, s32 x)
+{
+    return layer == LAYER_OBJ ? sObjLine[x].priority : layer < LAYER_OBJ ? IO(IO_BGCNT + layer * 2) & 3 : 4;
+}
+
+static void add_faint_obj(u32 *pixel, s32 x)
+{
+    u32 layer = *pixel >> 16;
+    u32 level = sFaintLine[x].level;
+
+    *pixel = (layer == LAYER_BACKDROP ? LAYER_OBJ : layer) << 16 |
+             blend(sFaintLine[x].colour, *pixel & 0x7FFF, level, VIEW_SPRITE_FULL - level);
+}
+
 /* What a window or an effect does at the edge of the GBA's screen goes on to the edge of the view. */
 static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
 {
@@ -1460,6 +1493,18 @@ static void compose(u32 row, u32 shown, u16 *out, u8 *isClear)
                 over[x] = LAYER_OBJ << 16 | sObjLine[x].colour;
             }
     }
+
+    for (x = sObjsFrom; x < sObjsTo && sHasFaintObjs; x++)
+        if (sFaintLine[x].level != 0 && (windows == 0 || masks[x] >> LAYER_OBJ & 1))
+        {
+            u32 layer = over[x] >> 16;
+
+            if (sFaintLine[x].priority <= priority_at(layer, x))
+                add_faint_obj(&over[x], x);
+            else if (effect == 1 && layer < LAYER_OBJ && affected >> layer & 1 &&
+                     sFaintLine[x].priority <= priority_at(under[x] >> 16, x))
+                add_faint_obj(&under[x], x);
+        }
 
     for (x = 0; x < width; x++)
     {
@@ -1983,8 +2028,6 @@ static void find_sprites(void)
         else if (place != NULL && (attrs[0] != place->attrs[0] || attrs[1] != place->attrs[1]))
             place = NULL;
 
-        if (place != NULL && place->isParked)
-            continue;
         if (hasPlaces && place == NULL && view_shown_place(i, &other))
         {
             if (sHidesIcons)
@@ -1992,10 +2035,13 @@ static void find_sprites(void)
             place = &other;
         }
 
+        if (place != NULL && place->level == 0)
+            continue;
         if ((attrs[0] & 0x300) == 0x200 || attrs[0] >> 14 == 3 || (attrs[0] >> 10 & 3) == 3)
             continue;
         obj->attrs = attrs;
         obj->hasPlace = place != NULL;
+        obj->level = place != NULL ? place->level : VIEW_SPRITE_FULL;
         obj->x = place != NULL ? place->x : sign_extend(attrs[1], 9);
         obj->y = place != NULL ? place->y : 0;
         obj->boxHeight = sObjSizes[attrs[0] >> 14][attrs[1] >> 14][1] << ((attrs[0] & 0x300) == 0x300);
@@ -2093,6 +2139,9 @@ static void clear_sprites(void)
     sHasObjs = FALSE;
     sHasEffectObjs = FALSE;
     sObjPriorities = 0;
+    for (i = sObjsFrom; i < sObjsTo && sHasFaintObjs; i++)
+        sFaintLine[i].level = 0;
+    sHasFaintObjs = FALSE;
     for (i = sObjsFrom; i < sObjsTo; i++)
     {
         sObjLine[i].colour = CLEAR;
@@ -2400,9 +2449,12 @@ static void draw_row(u32 row, u16 *pixels)
         if (view->showsMap)
             for (x = sObjsFrom; x < sObjsTo; x++)
                 if (x < from || x >= to)
+                {
                     sObjLine[x].colour = CLEAR;
+                    sFaintLine[x].level = 0;
+                }
 
-        if (isDirect && pane != 0 && sHasEffectObjs) /* they may be seen through it */
+        if (isDirect && (sHasFaintObjs || (pane != 0 && sHasEffectObjs))) /* they may be seen through it */
         {
             isDirect = FALSE;
             for (bg = 0; bg < 4; bg++)

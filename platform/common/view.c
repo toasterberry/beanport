@@ -29,6 +29,7 @@ struct EntryInfo
     s16 x;
     s16 y;
     u16 attr2; /* once it is shown */
+    u8 level;  /* see ViewSprite */
 };
 
 struct SpriteList
@@ -322,6 +323,46 @@ void view_show_map(const struct FieldMap *map)
     fly_on(view, map);
 }
 
+#define BATTLE_ROWS       (BATTLE_LAYER_HEIGHT / 16)
+#define BATTLE_ROWS_ADDED 8
+#define BATTLE_ROW_SIZE   (BATTLE_LAYER_WIDTH / 16)
+
+/* The backgrounds that end below the floor, in black: in a larger view the floor goes on. */
+static const struct
+{
+    u8 selector;
+    u8 from;
+    u8 end;
+} sBattleFloors[] = {
+    {14, 10, 14}, /* the cellar of the brewery */
+    {26, 12, 14}, /* the hall of the queen */
+};
+
+static u16 sBattleRows[2][(BATTLE_ROWS + BATTLE_ROWS_ADDED) * BATTLE_ROW_SIZE];
+
+static bool32 add_battle_floor(const struct BattleMap *map)
+{
+    u32 k;
+    u32 i;
+
+    for (k = 0; k < ARRAY_COUNT(sBattleFloors) && sBattleFloors[k].selector != map->selector; k++)
+        ;
+    if (k == ARRAY_COUNT(sBattleFloors) || gViewHeight == SCREEN_HEIGHT)
+        return FALSE;
+
+    for (i = 0; i < BATTLE_ROWS + BATTLE_ROWS_ADDED; i++)
+    {
+        u32 end = sBattleFloors[k].end;
+        u32 row = i < end ? i : sBattleFloors[k].from + (i - end) % (end - sBattleFloors[k].from);
+
+        memcpy(&sBattleRows[0][i * BATTLE_ROW_SIZE], &map->tilemap[row * BATTLE_ROW_SIZE], BATTLE_ROW_SIZE * 2);
+        row = i < BATTLE_ROWS ? i : BATTLE_ROWS - 1;
+        memcpy(&sBattleRows[1][i * BATTLE_ROW_SIZE], &map->tilemap[BATTLE_LAYER_METATILES + row * BATTLE_ROW_SIZE],
+               BATTLE_ROW_SIZE * 2);
+    }
+    return TRUE;
+}
+
 /* The background of a battle is painted for a camera that moves: it is larger than the view, mostly above the
  * screen, and repeats. */
 void view_show_battle(const struct BattleMap *map)
@@ -329,7 +370,9 @@ void view_show_battle(const struct BattleMap *map)
     struct View *view = &gView;
     s32 marginY = gViewHeight - SCREEN_HEIGHT;
     s32 start = map->groundY - marginY / 2;
-    bool32 mirrors = start < 0 || start > BATTLE_LAYER_HEIGHT - (s32)gViewHeight;
+    bool32 hasFloor = add_battle_floor(map);
+    s32 height = BATTLE_LAYER_HEIGHT + (hasFloor ? BATTLE_ROWS_ADDED * 16 : 0);
+    bool32 mirrors = start < 0 || start > height - (s32)gViewHeight;
     u32 i;
 
     if (!begin_picture(PICTURE_BATTLE))
@@ -359,16 +402,16 @@ void view_show_battle(const struct BattleMap *map)
             continue;
 
         layer->screenBase = 26 + i * 2;
-        layer->metatileNumbers = map->tilemap + i * BATTLE_LAYER_METATILES;
+        layer->metatileNumbers = hasFloor ? sBattleRows[i] : map->tilemap + i * BATTLE_LAYER_METATILES;
         layer->stride = BATTLE_LAYER_WIDTH / 16;
         layer->x.size = BATTLE_LAYER_WIDTH;
-        layer->y.size = BATTLE_LAYER_HEIGHT;
+        layer->y.size = height;
         layer->x.wraps = TRUE;
         layer->x.mirrors = FALSE;
         layer->y.wraps = !mirrors;
         layer->y.mirrors = mirrors;
         layer->y.from = 0;
-        layer->y.to = BATTLE_LAYER_HEIGHT;
+        layer->y.to = height;
         layer->isMask = FALSE;
         layer->scrollX = i == 0 ? map->backX : map->groundX;
         layer->scrollY = i == 0 ? map->backY : map->groundY;
@@ -600,7 +643,10 @@ void view_clear_sprites(void)
 
     list->count = 0;
     for (i = 0; i < ARRAY_COUNT(list->entries); i++)
+    {
         list->entries[i].place = ENTRY_ON_SCREEN;
+        list->entries[i].level = VIEW_SPRITE_FULL;
+    }
 }
 
 void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
@@ -619,7 +665,7 @@ void view_add_sprite(const struct OamSlot *slot, const struct OamNode *node)
     sprite->attrs[2] = node->attr2;
     sprite->owner = node->placed ? node->owner : NULL;
     sprite->isFixed = gView.picture == PICTURE_ROOM && sprite->owner != NULL && ((const struct Sprite *)sprite->owner)->hasFixedPriority;
-    sprite->isParked = FALSE;
+    sprite->level = VIEW_SPRITE_FULL;
     sprite->ownerX = node->ownerX;
     sprite->ownerY = node->ownerY;
     if (node->placed)
@@ -703,6 +749,7 @@ bool32 view_shown_place(u32 entry, struct ViewSprite *place)
         place->x = info->x;
         place->y = info->y + gViewHeight - gViewShown.top - SCREEN_HEIGHT - view_safe_y();
     }
+    place->level = info->level;
     return info->place != ENTRY_ON_SCREEN;
 }
 
@@ -724,8 +771,8 @@ static s32 distance(s32 a, s32 b)
 
 #define SHADOW_WIDTH  32
 
-/* The shadow of a sprite that waits isn't shown beyond the GBA's screen either. */
-static void park_shadows(s32 ownerX)
+/* The shadow of a sprite that waits or fades isn't shown beyond the GBA's screen either. */
+static void fade_shadows(s32 ownerX, u32 level)
 {
     u32 i;
 
@@ -740,13 +787,13 @@ static void park_shadows(s32 ownerX)
         shadow.x = entry->x;
         shadow.y = entry->y;
         if (!video_sprite_is_on_screen(&shadow))
-            entry->place = ENTRY_ON_SCREEN;
+            entry->level = lower(entry->level, level);
     }
 }
 
 /* What stands still beyond the GBA's screen in a battle or minigame waits there to be used. Something new counts as
- * still, and what has just left the screen or moved gets a while. */
-static void find_parked_sprites(void)
+ * still, and what has just left the screen or moved gets a while. In a battle, what leaves at the sides fades. */
+static void fade_sprites_outside(void)
 {
     static struct Waiting
     {
@@ -754,6 +801,8 @@ static void find_parked_sprites(void)
         s16 x;
         s16 y;
         u8 frames;
+        u8 level;
+        bool8 isComing;
     } lists[2][PARKED_MAX];
     static u32 counts[2];
     static u32 now;
@@ -761,13 +810,14 @@ static void find_parked_sprites(void)
     u32 beforeCount = counts[now];
     s32 scrollX = gViewShown.isBattle ? gViewShown.layers[1].scrollX : 0;
     s32 scrollY = gViewShown.isBattle ? gViewShown.layers[1].scrollY : 0;
+    s32 middle = scrollX + SCREEN_WIDTH / 2;
     u32 count = 0;
     u32 i;
     u32 k;
 
     now ^= 1;
     counts[now] = 0;
-    if (!gViewShown.isBattle && gViewShown.wideLayers == 0)
+    if ((!gViewShown.isBattle && gViewShown.wideLayers == 0) || gViewWidth == SCREEN_WIDTH)
         return;
 
     for (i = 0; i < sSpritesShown.count; i = k)
@@ -775,6 +825,7 @@ static void find_parked_sprites(void)
         struct ViewSprite *first = &sSpritesShown.sprites[i];
         struct Waiting *own = &lists[now][count];
         bool32 isSeen = FALSE;
+        bool32 isBeside;
         u32 n;
 
         for (k = i; k < sSpritesShown.count && sSpritesShown.sprites[k].owner == first->owner; k++)
@@ -782,31 +833,85 @@ static void find_parked_sprites(void)
         if (first->owner == NULL || count == PARKED_MAX)
             continue;
 
+        isBeside = gViewShown.isBattle && (first->ownerX < 0 || first->ownerX >= SCREEN_WIDTH);
         own->owner = first->owner;
         own->x = first->ownerX + scrollX;
         own->y = first->ownerY + scrollY;
         own->frames = isSeen ? 0 : PARKED_FRAMES;
-        for (n = 0; n < beforeCount && !isSeen; n++)
+        own->level = isSeen ? VIEW_SPRITE_FULL : 0;
+        own->isComing = FALSE;
+        for (n = 0; n < beforeCount && before[n].owner != own->owner; n++)
+            ;
+        if (n < beforeCount)
         {
-            if (before[n].owner != own->owner)
-                continue;
-            if (distance(before[n].x, own->x) > PARKED_SHAKE || distance(before[n].y, own->y) > PARKED_SHAKE)
+            const struct Waiting *last = &before[n];
+
+            own->level = last->level;
+            if (!isSeen && distance(last->x, own->x) <= PARKED_SHAKE && distance(last->y, own->y) <= PARKED_SHAKE)
+            {
+                own->x = last->x;
+                own->y = last->y;
+                own->frames = last->frames < PARKED_FRAMES ? last->frames + 1 : PARKED_FRAMES;
+                own->isComing = last->isComing;
+            }
+            else
             {
                 own->frames = 0;
-                break;
+                own->isComing = distance(own->x, middle) < distance(last->x, middle);
             }
-            own->x = before[n].x;
-            own->y = before[n].y;
-            own->frames = before[n].frames < PARKED_FRAMES ? before[n].frames + 1 : PARKED_FRAMES;
-            break;
+
+            if (own->frames == PARKED_FRAMES)
+                own->isComing = FALSE;
+            if (isSeen || own->isComing || (!isBeside && own->frames < PARKED_FRAMES))
+                own->level = own->level == 0 && !own->isComing ? VIEW_SPRITE_FULL : lower(own->level + 1, VIEW_SPRITE_FULL);
+            else if (own->level > 0)
+                own->level = isBeside ? own->level - 1 : 0;
         }
+
         for (n = i; n < k; n++)
-            sSpritesShown.sprites[n].isParked = own->frames == PARKED_FRAMES;
-        if (gViewShown.isBattle && own->frames == PARKED_FRAMES)
-            park_shadows(first->ownerX);
+            sSpritesShown.sprites[n].level = own->level;
+        if (gViewShown.isBattle && own->level < VIEW_SPRITE_FULL)
+            fade_shadows(first->ownerX, own->level);
         count++;
     }
     counts[now] = count;
+}
+
+#define THROUGH_LEVEL 5
+#define THROUGH_WIDTH 14 /* how near one has to be to cover the other */
+#define THROUGH_UP    8
+#define THROUGH_DOWN  36
+
+static struct
+{
+    const void *owner;
+    bool8 covers;
+    u8 level;
+} sThrough = {NULL, FALSE, VIEW_SPRITE_FULL};
+
+bool8 gHelpsPlay;
+
+void view_look_through(const void *owner, s32 x, s32 y, s32 hiddenX, s32 hiddenY)
+{
+    sThrough.owner = owner;
+    sThrough.covers = gHelpsPlay && distance(x, hiddenX) < THROUGH_WIDTH && y > hiddenY - THROUGH_UP && y < hiddenY + THROUGH_DOWN;
+}
+
+static void show_through(void)
+{
+    u32 i;
+
+    if (sThrough.covers && sThrough.level > THROUGH_LEVEL)
+        sThrough.level--;
+    else if (!sThrough.covers && sThrough.level < VIEW_SPRITE_FULL)
+        sThrough.level++;
+    sThrough.covers = FALSE;
+    if (sThrough.level == VIEW_SPRITE_FULL || gViewShown.isBattle)
+        return;
+
+    for (i = 0; i < sSpritesShown.count; i++)
+        if (sSpritesShown.sprites[i].owner == sThrough.owner)
+            sSpritesShown.sprites[i].level = sThrough.level;
 }
 
 static void keep_moment(struct Moment *moment)
@@ -1023,6 +1128,7 @@ void view_flip(void)
         move_riders();
         for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
             sSpritesShown.entries[i].attr2 = ((const u16 *)gHwOam)[i * 4 + 2];
-        find_parked_sprites();
+        fade_sprites_outside();
+        show_through();
     }
 }

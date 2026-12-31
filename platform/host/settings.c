@@ -33,6 +33,7 @@ static const struct SettingInfo sInfos[SETTING_COUNT] = {
     [SETTING_MOTION] = {"motion", {"original", "smooth"}, 0, 0},
     [SETTING_INPUT_LAG] = {"input_lag", {"original", "short"}, 1, 0},
     [SETTING_BONUS_HINT] = {"bonus_hint", {"off", "on"}, 0, 0},
+    [SETTING_QUALITY_OF_LIFE] = {"quality_of_life", {"off", "on"}, 0, 0},
     [SETTING_TIMER] = {"timer", {"off", "on"}, 0, 0},
 };
 

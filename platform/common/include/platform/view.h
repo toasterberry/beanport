@@ -105,6 +105,8 @@ struct View
     struct ViewFace faces[VIEW_FACES_MAX];
 };
 
+#define VIEW_SPRITE_FULL 16
+
 /* A sprite whose place is known beyond what the OAM can hold */
 struct ViewSprite
 {
@@ -115,11 +117,12 @@ struct ViewSprite
     s16 ownerX;
     s16 ownerY;
     bool8 isFixed; /* its priority doesn't follow the room */
-    bool8 isParked; /* waits where the original doesn't show it */
+    u8 level;       /* how much of it is seen */
 };
 
 extern u32 gViewWidth;
 extern u32 gViewHeight;
+extern bool8 gHelpsPlay; /* view_look_through does something */
 extern u32 gViewSafeArea; /* percent of the view that a TV may hide at each side */
 extern struct View gView;      /* for what the game draws now */
 extern struct View gViewShown; /* for the picture on the screen */
@@ -180,6 +183,9 @@ void view_leave_room(void);
 void view_fade(u32 level, u32 frames);
 
 /* Whether a rectangle on the GBA's screen is in the view */
+/* What is in front of a sprite, at x and y, that is hard to see: it becomes see-through. In every frame */
+void view_look_through(const void *owner, s32 x, s32 y, s32 hiddenX, s32 hiddenY);
+
 bool32 view_contains(s32 x, s32 y, s32 width, s32 height);
 
 void view_clear_sprites(void);

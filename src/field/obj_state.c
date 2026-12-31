@@ -22,6 +22,9 @@
 #include "struct/vtable.h"
 #include "system/heap.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/view.h"
+#endif
 
 /* ==========================================================================
  * Objects
@@ -828,6 +831,10 @@ void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs)
             bro->sprite->y = (u16)(bro->screenY - TO_PIXELS(bro->zOffset) + (bro->spriteOfsY + 4));
             bro->sprite->depth = DEPTH_LAST;
             bro->screenZ = 0;
+#ifdef PORT
+            view_look_through(bro->u.bro.partner->sprite, bro->u.bro.partner->screenX, bro->u.bro.partner->screenY, bro->screenX,
+                              bro->screenY);
+#endif
         }
     }
     else
