@@ -334,7 +334,7 @@ static const struct
     u8 from;
     u8 end;
 } sBattleFloors[] = {
-    {14, 10, 14}, /* the cellar of the brewery */
+    {14, 10, 13}, /* the cellar of the brewery */
     {26, 12, 14}, /* the hall of the queen */
 };
 

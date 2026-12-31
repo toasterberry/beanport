@@ -6,7 +6,7 @@
 for both brothers.
 
 > [!IMPORTANT]
-> **This is a work in progress.** Bots have finished the game, but the first human playthrough is only about 15% in and
+> **This is a work in progress.** Bots have finished the game, but the first human playthrough is only about 25% in and
 > still turns up a moderate number of things to fix, which get fixed as it goes. Nothing in it has been game-breaking
 > so far. If you'd rather have it polished, come back later. If you play now, [tell us what you find](#say-something)
 > and grab new versions as they come.
@@ -75,8 +75,9 @@ marked "PC only".
 - **Widescreen** ("View"): the game shows more of the world instead of stretching it, in sizes from the original
   240x160, the default, up to 560x240. "Auto" picks one that fits your window; the Wii goes up to 427x240. Rooms,
   battles, the mine cart, title and credits fill it with their own graphics. Around a room smaller than the view, its
-  scenery goes on where that fits; elsewhere there is black, a plain colour or a darker mirror image. Most minigames
-  get a softened copy of themselves around them. Underneath, the game still works on its old screen, so cameras,
+  scenery goes on where that fits; elsewhere there is a darker mirror image, a plain colour or black. Enemies that
+  walk off the original's screen fade out there and fade in when they return. Most minigames get a softened copy of
+  themselves around them. Underneath, the game still works on its old screen, so cameras,
   enemies and timing are the original's.
 
   **Everything beyond the original's screen is experimental** and may be rough in places: it was never meant to be
@@ -99,7 +100,8 @@ marked "PC only".
 
 - **Volume:** music and effects have their own, in steps of 10%.
 - **Mixer:** the GBA mixed its samples in 8 bits at about 16 kHz, which is where the hiss and crunch come from.
-  "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits and gives out 16. On
+  "Clean", the default, plays the same notes from the same samples, but mixes them with 24 bits and gives out 16. The
+  four Game Boy channels are made for the rate they come out at, so high notes bring no false ones along. On
   PC it mixes straight at the rate of your sound device, up to 384 kHz, and follows when you switch devices
   (`sound_rate` in `mlss.ini` sets a fixed one); on the Wii at 48 kHz. "Original" mixes as the GBA did.
 - **Instruments:** how the gaps between a sample's points are filled when it is played at another pitch. "Raw", the
@@ -112,8 +114,9 @@ marked "PC only".
   A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
 - **Fast actions** (off by default): text appears at once, though pauses that belong to the dialogue stay. Holding A
   runs through a conversation; a choice still waits for a press of its own. It also runs through the results of a
-  battle, but not through a level up. The pointer in a battle no longer takes its time to reach an enemy, and saving
-  takes less than a second instead of ten.
+  battle. A level up gets to the bonus in about three seconds instead of seven and is quicker after it, too. The
+  pointer in a battle no longer takes its time to reach an enemy, saving takes less than a second instead of ten, and
+  the game starts right at the title.
 - **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
   act again or are asked something. Nothing is left out, so the story can't break.
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
@@ -121,6 +124,8 @@ marked "PC only".
   one of a session keeps your previous save as `.sav.bak`.
 - **Level bonus hint** (off by default): at a level up, a small star beside each stat whose bonus roulette has the
   best numbers. They depend on how far a stat is behind, which the game never mentions.
+- **Quality of life** (off by default): for small conveniences. So far there is one: when Luigi is hammered into the
+  ground and Mario stands in front of him, Mario turns see-through.
 - **Bug fixes** (off by default, they have tenure):
   - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
   - The pause menu can show 99 hours. The original says 00.
@@ -162,7 +167,7 @@ marked "PC only".
 
 **Human playthrough on PC**, updated as it goes:
 
-`▓▓▓░░░░░░░░░░░░░░░░░` about 15%: down from Hoohoo Mountain and at the gates of Beanbean Castle (2026-12-30)
+`▓▓▓▓▓░░░░░░░░░░░░░░░` about 25%: in the middle of Chucklehuck Woods, on the first visit (2026-12-30)
 
 So the bots have seen the credits, but no human has yet. Each session of this playthrough still finds a moderate number
 of things to fix, and they are fixed before it goes on. So far none was game-breaking: mostly how things look, sound
