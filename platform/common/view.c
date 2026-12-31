@@ -13,6 +13,8 @@
 #define SPEED_OF_MAP     4  /* FieldMap.scaleX: moves with the main layer */
 #define BACK_FRAMES_MAX  60 /* a room that comes back without a fade has the view to itself then */
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
+#define SCROLL_ROOM      282 /* pictures side by side, of which the camera shows one */
+#define ROPES_ROOM       160
 #define THRONE_ROOM      98 /* a layout with black bars above and below what the camera shows */
 
 enum EntryPlace
@@ -253,6 +255,13 @@ void view_show_map(const struct FieldMap *map)
     if (view->hasBars)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
 
+    if ((map->selector & 0x7FFF) == SCROLL_ROOM)
+    {
+        startX = map->screenX[MAP_MAIN] - ((s32)gViewWidth - SCREEN_WIDTH) / 2;
+        startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
+    }
+
+    view->hasRopes = (map->selector & 0x7FFF) == ROPES_ROOM;
     view->showsMap = TRUE;
     view->isWhole = FALSE;
     view->showsSky = FALSE;
@@ -321,6 +330,45 @@ void view_show_map(const struct FieldMap *map)
             layer->y.to = layer->y.size;
     }
     fly_on(view, map);
+}
+
+#define ROPE_SHAPE 2 /* 8x16 */
+
+/* The places up to OAM_ENTRIES belong to what is in the OAM. */
+static void add_sprite(const struct ViewSprite *sprite)
+{
+    static const struct ViewSprite hidden = {{0x200}};
+
+    while (sSpritesShown.first + sSpritesShown.count < ARRAY_COUNT(sSpritesShown.entries))
+        sSpritesShown.sprites[sSpritesShown.count++] = hidden;
+    if (sSpritesShown.count < VIEW_SPRITES_MAX)
+        sSpritesShown.sprites[sSpritesShown.count++] = *sprite;
+}
+
+/* A rope is a pile of the same sprite, which ends above the GBA's screen. */
+static void lengthen_ropes(void)
+{
+    u32 count = sSpritesShown.count;
+    u32 i;
+
+    if (!gViewShown.hasRopes || !gViewShown.showsMap || gViewShown.isBattle)
+        return;
+    for (i = 1; i < count; i++)
+    {
+        const struct ViewSprite *below = &sSpritesShown.sprites[i - 1];
+        struct ViewSprite piece = sSpritesShown.sprites[i];
+
+        if (piece.attrs[0] >> 14 != ROPE_SHAPE || piece.attrs[1] >> 14 != 0 || piece.owner != below->owner ||
+            piece.attrs[2] != below->attrs[2] || piece.y != below->y - 16 || piece.y > 0)
+            continue;
+        if (i + 1 < count && sSpritesShown.sprites[i + 1].owner == piece.owner)
+            continue;
+        while (piece.y > -gViewShown.top)
+        {
+            piece.y -= 16;
+            add_sprite(&piece);
+        }
+    }
 }
 
 #define BATTLE_ROWS       (BATTLE_LAYER_HEIGHT / 16)
@@ -1141,6 +1189,7 @@ void view_flip(void)
 
         sSpritesShown = sSprites[gSys.oamBank ^ gSys.oamSwap];
         move_riders();
+        lengthen_ropes();
         for (i = 0; i < ARRAY_COUNT(sSpritesShown.entries); i++)
             sSpritesShown.entries[i].attr2 = ((const u16 *)gHwOam)[i * 4 + 2];
         fade_sprites_outside();

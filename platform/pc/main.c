@@ -544,7 +544,6 @@ static void use_settings(void)
     gFastActions = settings_get(SETTING_FAST_ACTIONS);
     gAutosaves = settings_get(SETTING_AUTOSAVE);
     sound_set_volumes(settings_number(SETTING_MUSIC_VOLUME), settings_number(SETTING_EFFECTS_VOLUME));
-    gHintsBonus = settings_get(SETTING_BONUS_HINT);
     gHelpsPlay = settings_get(SETTING_QUALITY_OF_LIFE);
     gFixesBugs = settings_get(SETTING_BUG_FIXES);
     gShowsAtOnce = settings_get(SETTING_INPUT_LAG);

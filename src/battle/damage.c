@@ -25,6 +25,9 @@
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/hit_total.h"
+#endif
 
 /* A battler's stache as 8.8 fixed point */
 static inline s32 stache_8_8(struct ActorPart *p)
@@ -536,6 +539,9 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
 
     if (!target->touchFlags.noDamage)
     {
+#ifdef PORT
+        hit_total_add(amount);
+#endif
         if (target->part->hp <= amount)
             target->part->hp = 0;
         else

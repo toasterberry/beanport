@@ -114,18 +114,21 @@ marked "PC only".
   A missed jump is now officially your fault. `input_lag = original` brings the excuse back.
 - **Fast actions** (off by default): text appears at once, though pauses that belong to the dialogue stay. Holding A
   runs through a conversation; a choice still waits for a press of its own. It also runs through the results of a
-  battle. A level up gets to the bonus in about three seconds instead of seven and is quicker after it, too. The
+  battle. A level up gets to the bonus in about three seconds instead of seven and goes on by itself after it. The
   pointer in a battle no longer takes its time to reach an enemy, saving takes less than a second instead of ten, and
-  the game starts right at the title.
+  the game starts right at the title. When you are done buying in a shop, the shopkeeper lets you go without asking
+  what else you want. New Bros. Attacks start at level 3 instead of 1; those you already have stay as you set them.
 - **Skipping cutscenes:** hold the skip button and a cutscene runs silently at 16 times its speed, until you can
   act again or are asked something. Nothing is left out, so the story can't break.
 - **Autosave** (off by default): saves to the slot you are playing, once per room and again after a battle, as soon
   as both brothers stand still together and nothing is going on. It holds what a save block would. On PC, the first
   one of a session keeps your previous save as `.sav.bak`.
-- **Level bonus hint** (off by default): at a level up, a small star beside each stat whose bonus roulette has the
-  best numbers. They depend on how far a stat is behind, which the game never mentions.
-- **Quality of life** (off by default): for small conveniences. So far there is one: when Luigi is hammered into the
-  ground and Mario stands in front of him, Mario turns see-through.
+- **Quality of life** (off by default): small conveniences.
+  - When Luigi is hammered into the ground and Mario stands in front of him, Mario turns see-through. The same goes for
+    Luigi in front of a Mario who was hammered small.
+  - After a Bros. Attack that hits more than once, the total damage is shown.
+  - At a level up, a small star marks each stat whose bonus roulette has the best numbers. They depend on how far a
+    stat is behind, which the game never mentions.
 - **Bug fixes** (off by default, they have tenure):
   - Fades of sound effects and of the music's tempo take their time instead of jumping to the end.
   - The pause menu can show 99 hours. The original says 00.

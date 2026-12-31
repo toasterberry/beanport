@@ -55,8 +55,6 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
     [PORT_OPTION_BUG_FIXES] = {{"Bug Fixes", "Corrections", "Bugfixes", "Correzioni", "Correcciones"},
                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_SAFE_AREA] = {{"TV Margin", "Marge TV", "TV-Rand", "Margine TV", "Margen TV"}},
-    [PORT_OPTION_BONUS_HINT] = {{"Level Bonus Hint", "Conseil niveau", "Levelbonus-Tipp", "Consiglio livello", "Consejo de nivel"},
-                                {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_QUALITY_OF_LIFE] = {{"Quality of Life", "Petits plus", "Kleine Extras", "Piccoli extra", "Peque\361os extras"},
                                      {{"Off", "Non", "Aus", "No", "No"}, {"On", "Oui", "Ein", "S\354", "S\355"}}},
     [PORT_OPTION_MUSIC_VOLUME] = {{"Music", "Musique", "Musik", "Musica", "M\372sica"}},
@@ -80,8 +78,8 @@ static const struct OptionText sTexts[PORT_OPTION_COUNT] = {
  * OPTION_ITEMS of a page. */
 static const u8 sPages[][OPTION_ITEMS + 1] = {
     {PORT_OPTION_VIEW, PORT_OPTION_TV, PORT_OPTION_WINDOW, PORT_OPTION_SCALING, PORT_OPTION_COUNT},
-    {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_QUALITY_OF_LIFE, PORT_OPTION_COUNT},
-    {PORT_OPTION_FAST_ACTIONS, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_BONUS_HINT, PORT_OPTION_COUNT},
+    {PORT_OPTION_COLOURS, PORT_OPTION_MOTION, PORT_OPTION_SAFE_AREA, PORT_OPTION_COUNT},
+    {PORT_OPTION_FAST_ACTIONS, PORT_OPTION_AUTOSAVE, PORT_OPTION_BUG_FIXES, PORT_OPTION_QUALITY_OF_LIFE, PORT_OPTION_COUNT},
     {PORT_OPTION_MUSIC_VOLUME, PORT_OPTION_EFFECTS_VOLUME, PORT_OPTION_SOUND_MIXING, PORT_OPTION_SOUND_INTERPOLATION,
      PORT_OPTION_COUNT},
     {PORT_OPTION_MUSIC, PORT_OPTION_SOUND, PORT_OPTION_OLD_CART, PORT_OPTION_DEBUG, PORT_OPTION_COUNT},

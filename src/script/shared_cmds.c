@@ -25,6 +25,7 @@
 #include "text/text_box_tiles.h"
 #ifdef PORT
 #include "platform/cutscene.h"
+#include "platform/fast_actions.h"
 #endif
 #include "text/text_layer.h"
 #include "text/text_system.h"
@@ -92,6 +93,10 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
         }
 
         flag = index;
+#ifdef PORT
+        if (!clear)
+            bros_level_learn(hero, flag);
+#endif
         if (flag <= 2)
         {
             if (clear)

@@ -75,6 +75,7 @@ struct View
     bool8 isWhole;  /* a screen that goes on over the whole view, with its sprites: the logos and the title */
     bool8 showsSky; /* the title */
     bool8 hasBars;  /* a room with black bars above and below, which go on */
+    bool8 hasRopes; /* sprites that go on above the GBA's screen */
     bool8 isHeld;    /* the last picture stays, with the faces in front of it */
     u8 faceCount;
     u8 textLayers; /* in a scene: bits of the layers that don't go on around the screen, */

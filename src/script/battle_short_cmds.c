@@ -27,6 +27,9 @@
 #include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#ifdef PORT
+#include "platform/fast_actions.h"
+#endif
 
 /* Arguments of the commands that fade the palettes of the battle */
 struct BattleFadeCmd
@@ -266,6 +269,9 @@ u32 cmd_set_bros_level(void *unused0, void *unused1, u32 *args)
 
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << shift)) | ((*args - 1) << shift);
         gWorld->turnFlags.brosLevel = *args - 1;
+#ifdef PORT
+        bros_level_teach(TRUE);
+#endif
     }
 
     return 1;

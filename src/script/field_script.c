@@ -29,6 +29,7 @@
 #include "text/text_system.h"
 #ifdef PORT
 #include "platform/cutscene.h"
+#include "platform/fast_actions.h"
 #endif
 
 extern const u8 gHeapTagFieldEmotes[];
@@ -382,6 +383,9 @@ void field_script_reset(struct FieldScript *script)
     gFieldScript->watchDelay = 0;
     gFieldScript->unused55B_5 = 0;
     gFieldScript->shakeMode = SHAKE_OFF;
+#ifdef PORT
+    shop_forget();
+#endif
 }
 
 /* Lets the threads and objects go on whose waits are over, and starts the script of each watch whose

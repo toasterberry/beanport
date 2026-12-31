@@ -46,6 +46,10 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#ifdef PORT
+#include "platform/fast_actions.h"
+#include "platform/hit_total.h"
+#endif
 
 /* ==========================================================================
  * Rounds and turns
@@ -977,6 +981,9 @@ void turn_show_commands(struct TaskNode *owner)
     }
 
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
+#ifdef PORT
+    bros_level_teach(FALSE);
+#endif
 
     {
         s32 i;
@@ -1411,6 +1418,9 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     {
         gWorld->turnFlags.brosLevel = level;
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << (sel * 2))) | (level << (sel * 2));
+#ifdef PORT
+        bros_level_teach(FALSE);
+#endif
         list_window_show(LIST_BROS);
         bros_level_icon_show((u16)level);
     }
@@ -1956,6 +1966,9 @@ void turn_choose_target(struct TaskNode *owner)
             s16 mask = 3 << (sel * 2);
 
             gWorld->lastPick[LIST_BROS][idx] = sel;
+#ifdef PORT
+            if (!bros_level_is_taught())
+#endif
             gParty->bros[idx].brosLevels =
                 (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);
             gWorld->savedScroll[idx][LIST_BROS] = gWorld->listScroll[LIST_BROS];
@@ -2355,6 +2368,9 @@ void turn_start_attack(struct TaskNode *owner)
             gWorld->attackKinds <<= 2;
     }
 
+#ifdef PORT
+    hit_total_start(gWorld->command == COMMAND_BROS);
+#endif
     owner->fn = turn_run_action;
     battle_set_events(BATTLE_EVENT_ACTION);
 }
@@ -2444,6 +2460,9 @@ void turn_run_action(struct TaskNode *owner)
     if (modes == 0)
     {
         gWorld->turnFlags.canDodge = 0;
+#ifdef PORT
+        hit_total_end();
+#endif
         if (gWorld->drainDamage != 0)
             turn_drain_start(owner);
         else

@@ -5,6 +5,7 @@
 #include "gfx/tile_heap.h"
 #include "math/mt19937.h"
 #include "platform/bonus_hint.h"
+#include "platform/view.h"
 #include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/tile_window.h"
@@ -21,8 +22,6 @@
 #define TILES(n)  BG_TILES(2, n)
 #define ROW(stat) ((stat) * 2 + 5)
 #define STAR_SIZE (4 * TILE_SIZE_4BPP)
-
-bool8 gHintsBonus;
 
 static u32 sum_rolls(u32 stat, u32 hero)
 {
@@ -84,7 +83,7 @@ void bonus_hint_show(u32 hero)
     u32 i;
     u32 k;
 
-    if (!gHintsBonus)
+    if (!gHelpsPlay)
         return;
 
     for (i = 0; i < STATS; i++)

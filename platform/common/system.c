@@ -8,6 +8,7 @@
 #include "platform/rom_data.h"
 #include "platform/system.h"
 #include "platform/video.h"
+#include "platform/hit_total.h"
 #include "platform/view.h"
 #include "struct/reset_info.h"
 #include "struct/sys.h"
@@ -94,7 +95,10 @@ static void show_picture(void)
     }
 
     if (draws)
+    {
         video_end_picture(sPixels);
+        hit_total_draw(sPixels);
+    }
     platform_frame(shows ? sPixels : NULL);
     REG_DISPSTAT |= DISPSTAT_VBLANK_FLAG;
 }
@@ -117,6 +121,7 @@ bool32 system_draw_between(u32 step, u16 *pixels)
         video_draw_line(line, pixels);
     }
     video_end_picture(pixels);
+    hit_total_draw(pixels);
     gDrawsBetween = FALSE;
     memcpy(gHwIo, kept, sizeof(kept));
     view_go_back();

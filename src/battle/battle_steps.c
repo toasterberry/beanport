@@ -196,6 +196,8 @@ void level_up_wait_pose(struct TaskNode *owner)
     struct ActorPart *bro = owner->data;
 
 #ifdef PORT
+    if (gFastActions)
+        owner->timer = 0;
     if (bro->body.sprite->flags.animDone || gFastActions)
 #else
     if (bro->body.sprite->flags.animDone)

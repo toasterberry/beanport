@@ -42,6 +42,7 @@
 #include "platform/view.h"
 #define QUICK(value, quick)  (gFastActions ? (quick) : (value))
 #define PRESSED_A_OR(quick)  ((gSys.keys[1].pressed & A_BUTTON) || (gFastActions && (quick)))
+#define SUM_FRAMES 30
 #else
 #define QUICK(value, quick)  (value)
 #define PRESSED_A_OR(quick)  (gSys.keys[1].pressed & A_BUTTON)
@@ -1242,7 +1243,11 @@ void level_up_wait_key(struct TaskNode *owner)
     struct TaskNode *task;
     s32 index;
 
+#ifdef PORT
+    if (!PRESSED_A_OR(++owner->timer >= SUM_FRAMES))
+#else
     if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
+#endif
         return;
 
     index = owner->x;

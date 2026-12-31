@@ -840,6 +840,11 @@ void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs)
     else
     {
         obj_place_sprite(bro, camX, camY, objs);
+#ifdef PORT
+        if (bro->u.bro.mini && bro->visible && !bro->disabled && bro->u.bro.partner->posY >= bro->posY)
+            view_look_through(bro->u.bro.partner->sprite, bro->u.bro.partner->screenX, bro->u.bro.partner->screenY, bro->screenX,
+                              bro->screenY);
+#endif
     }
 
     if (!bro->u.bro.attached->flags.hidden && bro->u.bro.attachedFollows)

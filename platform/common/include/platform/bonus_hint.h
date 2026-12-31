@@ -3,9 +3,7 @@
 
 #include "gba/types.h"
 
-/* At a level up: stars beside the stats whose roulette has the highest numbers on average */
-
-extern bool8 gHintsBonus;
+/* With gHelpsPlay, at a level up: stars beside the stats whose roulette has the highest numbers on average */
 
 void bonus_hint_show(u32 hero);
 void bonus_hint_hide(void);

@@ -8,6 +8,9 @@
 #include "system/hardware.h"
 #include "system/party.h"
 #include "system/ram_routines.h"
+#ifdef PORT
+#include "platform/fast_actions.h"
+#endif
 
 extern const struct BroStats gBrosStartStats[];
 
@@ -87,7 +90,12 @@ void party_init(void)
     u8 i;
 
     for (i = 0; i < 2; i++)
+    {
         CpuCopy16(&gBrosStartStats[i], &gParty->bros[i], sizeof(struct BroStats));
+#ifdef PORT
+        bros_level_begin(&gParty->bros[i]);
+#endif
+    }
 
     WEAR_START_PANTS(PARTY_MARIO);
     WEAR_START_PANTS(PARTY_LUIGI);

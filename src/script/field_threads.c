@@ -29,6 +29,9 @@
 #include "struct/sprite.h"
 #include "struct/text_obj.h"
 #include "text/text_layer.h"
+#ifdef PORT
+#include "platform/fast_actions.h"
+#endif
 
 /* One frame of the room's objects: first the script of each, then what moves it: its script, its behaviour
  * or the camera the script waits for. */
@@ -381,6 +384,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
 
 #ifdef PORT
     if (obj == NULL && changes_own_object(thread->command, args))
+        return 1;
+    if (shop_skips_command(thread))
         return 1;
 #endif
 
@@ -876,6 +881,9 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
 
     case FIELD_CMD_OPEN_SHOP:
         room_request_shop(SCRIPT_ROOM(script), args[0], args[1]);
+#ifdef PORT
+        shop_leave(thread, args[0]);
+#endif
         return 0;
 
     case FIELD_CMD_ALLOW_SWITCH:
