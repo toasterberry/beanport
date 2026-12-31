@@ -768,6 +768,7 @@ static s32 distance(s32 a, s32 b)
 #define PARKED_MAX    64
 #define PARKED_FRAMES 30
 #define PARKED_SHAKE  3
+#define FADE_STEP     2 /* pixels for each level */
 
 #define SHADOW_WIDTH  32
 
@@ -792,7 +793,8 @@ static void fade_shadows(s32 ownerX, u32 level)
 }
 
 /* What stands still beyond the GBA's screen in a battle or minigame waits there to be used. Something new counts as
- * still, and what has just left the screen or moved gets a while. In a battle, what leaves at the sides fades. */
+ * still, and what has just left the screen or moved gets a while. In a battle, what leaves at the sides fades, and what
+ * comes from there is whole when it reaches the screen. */
 static void fade_sprites_outside(void)
 {
     static struct Waiting
@@ -826,6 +828,7 @@ static void fade_sprites_outside(void)
         struct Waiting *own = &lists[now][count];
         bool32 isSeen = FALSE;
         bool32 isBeside;
+        s32 outside;
         u32 n;
 
         for (k = i; k < sSpritesShown.count && sSpritesShown.sprites[k].owner == first->owner; k++)
@@ -833,7 +836,8 @@ static void fade_sprites_outside(void)
         if (first->owner == NULL || count == PARKED_MAX)
             continue;
 
-        isBeside = gViewShown.isBattle && (first->ownerX < 0 || first->ownerX >= SCREEN_WIDTH);
+        outside = first->ownerX < 0 ? -first->ownerX : first->ownerX - (SCREEN_WIDTH - 1);
+        isBeside = gViewShown.isBattle && outside > 0;
         own->owner = first->owner;
         own->x = first->ownerX + scrollX;
         own->y = first->ownerY + scrollY;
@@ -863,7 +867,11 @@ static void fade_sprites_outside(void)
             if (own->frames == PARKED_FRAMES)
                 own->isComing = FALSE;
             if (isSeen || own->isComing || (!isBeside && own->frames < PARKED_FRAMES))
-                own->level = own->level == 0 && !own->isComing ? VIEW_SPRITE_FULL : lower(own->level + 1, VIEW_SPRITE_FULL);
+            {
+                s32 least = isBeside ? VIEW_SPRITE_FULL - outside / FADE_STEP : VIEW_SPRITE_FULL;
+
+                own->level = own->level + 1 < least ? least : lower(own->level + 1, VIEW_SPRITE_FULL);
+            }
             else if (own->level > 0)
                 own->level = isBeside ? own->level - 1 : 0;
         }
