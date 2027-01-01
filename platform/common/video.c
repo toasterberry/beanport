@@ -2323,6 +2323,27 @@ static void draw_rings(u32 row, u16 *out)
     }
 }
 
+/* A fade to black only covers the palettes that the GBA's screen shows then: no part of the map outside may stay
+ * brighter than a faded one can be. */
+static void darken_outside(s32 line, u16 *pixels)
+{
+    u32 most = 31 - 31 * gViewShown.darkness / VIEW_DARK;
+    bool32 isInside = line >= 0 && line < SCREEN_HEIGHT;
+    s32 x;
+
+    for (x = 0; x < (s32)gViewWidth; x++)
+    {
+        u32 red = pixels[x] & 31;
+        u32 green = pixels[x] >> 5 & 31;
+        u32 blue = pixels[x] >> 10 & 31;
+
+        if ((isInside && x >= gViewShown.left && x < gViewShown.left + SCREEN_WIDTH) || sObjLine[x].colour != CLEAR ||
+            sFaintLine[x].level != 0)
+            continue;
+        pixels[x] = (red < most ? red : most) | (green < most ? green : most) << 5 | (blue < most ? blue : most) << 10;
+    }
+}
+
 static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
@@ -2482,6 +2503,8 @@ static void draw_row(u32 row, u16 *pixels)
 
     if (view->showsMap)
     {
+        if (view->darkness != 0)
+            darken_outside(line, pixels);
         draw_ends(row, pixels);
         from = 0;
         to = gViewWidth;

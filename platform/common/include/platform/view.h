@@ -51,6 +51,7 @@ struct ViewLayer
 };
 
 #define VIEW_LIGHT_FULL 16
+#define VIEW_DARK       64
 
 struct ViewFace
 {
@@ -82,6 +83,7 @@ struct View
     u8 wideLayers; /* and of those that go on to its sides, and the sprites with them */
     u8 backdrop; /* 0 to VIEW_LIGHT_FULL: how much of the room that was kept is seen behind a menu */
     u8 light;    /* the same for the picture itself while its palettes fade from or to black */
+    u8 darkness; /* 0 to VIEW_DARK: how far a room is black around sprites that stay */
     s32 lightX; /* a round light, done with window 0 */
     s32 lightY;
     s32 lightRadius;

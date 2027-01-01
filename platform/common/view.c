@@ -7,6 +7,9 @@
 #include "struct/battle_params.h"
 #include "struct/field_map.h"
 #include "struct/obj_list_head.h"
+#include "struct/palette_fader.h"
+#include "struct/room.h"
+#include "struct/screen_timer.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 
@@ -169,9 +172,9 @@ static s32 place_layer(s32 start, s32 base, s32 speed, s32 mapSize, s32 screenSi
 }
 
 /* Where a room ends within the view, its layers go on mirrored. */
-static void mirror_ends(struct ViewRange *range, s32 mapSize, s32 viewSize, s32 safe)
+static void mirror_ends(struct ViewRange *range, s32 mapSize, bool32 isSeen)
 {
-    if (mapSize - 2 * safe >= viewSize || range->wraps || range->mirrors)
+    if (!isSeen || range->wraps || range->mirrors)
         return;
 
     range->mirrors = TRUE;
@@ -238,6 +241,89 @@ static void move_riders(void)
     }
 }
 
+extern void *gRoom;
+
+#define MIDDLE_STEPS    32
+#define TEXT_PALETTE    15
+#define DARK_PALETTES   12 /* of those below it */
+#define PALETTES_BUT_15 0x7FFF
+
+/* How far the room is faded to black around sprites that stay, up to VIEW_DARK */
+static u32 find_darkness(const struct Room *room)
+{
+    const struct PaletteFader *fader = room->fader;
+    u32 count = 0;
+    u32 frames;
+    u32 i;
+
+    if (fader == NULL || fader->fadeColour != RGB_BLACK || (fader->fadeObjMask & PALETTES_BUT_15) == PALETTES_BUT_15)
+        return 0;
+    for (i = 0; i < TEXT_PALETTE; i++)
+        count += fader->fadeBgMask >> i & 1;
+    if (count < DARK_PALETTES)
+        return 0;
+    frames = fader->fadeFrames != 0 ? fader->fadeFrames : fader->savedFrames;
+    if (frames == 0)
+        return fader->fadeLevel != 0 ? VIEW_DARK : 0;
+    return fader->fadeLevel * VIEW_DARK / frames;
+}
+
+#define CRANE_ROOM      488
+#define CRANE_HALL      491
+#define CRANE_HALL_ROPE 0x25F /* the metatile with the rope */
+#define CRANE_HALL_TOP  160   /* of the rope in the crane's layer; above it is part of the next one */
+
+/* The crane is a layer of its own, which doesn't repeat, and whose rope goes on upwards. */
+static bool32 show_crane(const struct FieldMap *map, u32 i, struct ViewLayer *layer)
+{
+    static u16 withoutRope[LAYER_METATILES];
+    u32 room = map->selector & 0x7FFF;
+    u32 k;
+
+    if (room != CRANE_ROOM && (room != CRANE_HALL || map->baseY[MAP_BG1] == 0))
+        return FALSE;
+    if (i == MAP_BG1)
+    {
+        layer->x.wraps = layer->y.wraps = FALSE;
+        layer->y.mirrors = TRUE;
+        layer->y.from = room == CRANE_HALL ? CRANE_HALL_TOP : 0;
+        layer->y.to = 2 * layer->y.size; /* not mirrored there */
+        return TRUE;
+    }
+    if (i == MAP_BG2 && room == CRANE_HALL)
+    {
+        for (k = 0; k < LAYER_METATILES; k++)
+            withoutRope[k] = layer->metatileNumbers[k] == CRANE_HALL_ROPE ? 0 : layer->metatileNumbers[k];
+        layer->metatileNumbers = withoutRope;
+    }
+    return FALSE;
+}
+
+static s32 ease(s32 step)
+{
+    return step * step * (3 * MIDDLE_STEPS - 2 * step) / (MIDDLE_STEPS * MIDDLE_STEPS);
+}
+
+/* How far the view has moved from its place in the room until the GBA's screen is in its middle, up to MIDDLE_STEPS:
+ * for the games against the clock, and while the room is dark around sprites that talk. */
+static s32 find_middle(const struct FieldMap *map, u32 darkness)
+{
+    static s32 steps;
+    static u32 selector;
+    const struct Room *room = gRoom;
+    bool32 hasText = room->fader != NULL && !(room->fader->fadeBgMask >> TEXT_PALETTE & 1);
+    s32 dark = hasText ? ((s32)darkness * 2 - VIEW_DARK) * MIDDLE_STEPS / VIEW_DARK : 0;
+
+    if (selector != map->selector)
+        steps = 0;
+    selector = map->selector;
+    if (gScreenTimer != NULL && gScreenTimer->shown && !room->cameraFollows)
+        steps = lower(steps + 1, MIDDLE_STEPS);
+    else if (steps > 0)
+        steps--;
+    return ease(dark > steps ? dark : steps);
+}
+
 void view_show_map(const struct FieldMap *map)
 {
     struct View *view = &gView;
@@ -245,10 +331,22 @@ void view_show_map(const struct FieldMap *map)
     s32 safeY = view_safe_y();
     s32 startX = view_start(map->screenX[MAP_MAIN], map->pixelW[MAP_MAIN], SCREEN_WIDTH, gViewWidth, safeX);
     s32 startY = view_start(map->screenY[MAP_MAIN], map->pixelH[MAP_MAIN], SCREEN_HEIGHT, gViewHeight, safeY);
+    bool32 isSeenX;
+    bool32 isSeenY;
+    s32 middle;
     u32 i;
 
     if (map->phase != MAP_PHASE_READY || !begin_picture(PICTURE_ROOM))
         return;
+
+    view->darkness = find_darkness(gRoom);
+    middle = find_middle(map, view->darkness);
+    startX += (map->screenX[MAP_MAIN] - ((s32)gViewWidth - SCREEN_WIDTH) / 2 - startX) * middle / MIDDLE_STEPS;
+    startY += (map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2 - startY) * middle / MIDDLE_STEPS;
+    isSeenX = map->pixelW[MAP_MAIN] - 2 * safeX < (s32)gViewWidth ||
+              (middle != 0 && (startX < -safeX || startX + (s32)gViewWidth > map->pixelW[MAP_MAIN] + safeX));
+    isSeenY = map->pixelH[MAP_MAIN] - 2 * safeY < (s32)gViewHeight ||
+              (middle != 0 && (startY < -safeY || startY + (s32)gViewHeight > map->pixelH[MAP_MAIN] + safeY));
 
     view->ends = find_ends(map, view->ends);
     view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM;
@@ -276,6 +374,12 @@ void view_show_map(const struct FieldMap *map)
     view->contentTop = startY < 0 ? -startY : 0;
     view->contentRight = lower(map->pixelW[MAP_MAIN] - startX, gViewWidth);
     view->contentBottom = lower(map->pixelH[MAP_MAIN] - startY, gViewHeight);
+    if (view->darkness == VIEW_DARK)
+    {
+        view->contentLeft = view->contentTop = 0;
+        view->contentRight = gViewWidth;
+        view->contentBottom = gViewHeight;
+    }
     view->layers[0].isMap = FALSE;
 
     for (i = MAP_BG1; i <= MAP_MAIN; i++)
@@ -296,10 +400,12 @@ void view_show_map(const struct FieldMap *map)
         layer->originY = map->screenY[i] - view->top;
         layer->x.wraps = layer->y.wraps = (map->layerFlags[i] & MAP_LAYER_WRAPS) != 0;
         layer->isMask = FALSE;
+        if (show_crane(map, i, layer))
+            continue;
         if (i == MAP_MAIN || map->layerFlags[i] & MAP_LAYER_DRIFTS)
         {
-            mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth, safeX);
-            mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight, safeY);
+            mirror_ends(&layer->x, map->pixelW[MAP_MAIN], isSeenX);
+            mirror_ends(&layer->y, map->pixelH[MAP_MAIN], isSeenY);
             continue;
         }
 
@@ -323,8 +429,8 @@ void view_show_map(const struct FieldMap *map)
         if (map->scaleY[i] != SPEED_OF_MAP || layer->y.size < map->pixelH[MAP_MAIN])
             layer->originY = place_layer(startY, (s16)map->baseY[i], map->scaleY[i], map->pixelH[MAP_MAIN],
                                          SCREEN_HEIGHT, gViewHeight, &layer->y);
-        mirror_ends(&layer->x, map->pixelW[MAP_MAIN], gViewWidth, safeX);
-        mirror_ends(&layer->y, map->pixelH[MAP_MAIN], gViewHeight, safeY);
+        mirror_ends(&layer->x, map->pixelW[MAP_MAIN], isSeenX);
+        mirror_ends(&layer->y, map->pixelH[MAP_MAIN], isSeenY);
         /* The pieces were chosen to fit all of the map. */
         if (view->ends != NULL && view->ends->pieceCount != 0 && layer->y.mirrors)
             layer->y.to = layer->y.size;
@@ -429,6 +535,7 @@ void view_show_battle(const struct BattleMap *map)
     view->showsMap = TRUE;
     view->isWhole = FALSE;
     view->showsSky = FALSE;
+    view->darkness = 0;
     view->wideLayers = 0;
     view->isBattle = TRUE;
     view->isHeld = FALSE;
@@ -821,6 +928,21 @@ static s32 distance(s32 a, s32 b)
 
 #define SHADOW_WIDTH  32
 
+/* Something new that comes in from the right is put where the GBA's screen would begin to show it. In a larger view it
+ * comes from farther away, and slows down to its own speed. */
+#define ARRIVAL_WAY(outside) ((outside) * (outside) * 3 / 8)
+#define ARRIVAL_MOST         64
+#define ARRIVAL_SHADOW       8 /* how far from its sprite a shadow is still shown */
+
+static void move_arrival(u32 from, u32 to, s32 way)
+{
+    for (; from < to; from++)
+    {
+        sSpritesShown.sprites[from].x += way;
+        sSpritesShown.sprites[from].ownerX += way;
+    }
+}
+
 /* The shadow of a sprite that waits or fades isn't shown beyond the GBA's screen either. */
 static void fade_shadows(s32 ownerX, u32 level)
 {
@@ -854,6 +976,7 @@ static void fade_sprites_outside(void)
         u8 frames;
         u8 level;
         bool8 isComing;
+        bool8 isNew; /* and has not been on the screen */
     } lists[2][PARKED_MAX];
     static u32 counts[2];
     static u32 now;
@@ -879,6 +1002,7 @@ static void fade_sprites_outside(void)
         bool32 isBeside;
         s32 outside;
         s32 way = 0;
+        s32 arrival = 0;
         u32 n;
 
         for (k = i; k < sSpritesShown.count && sSpritesShown.sprites[k].owner == first->owner; k++)
@@ -894,6 +1018,7 @@ static void fade_sprites_outside(void)
         own->frames = isSeen ? 0 : PARKED_FRAMES;
         own->level = isSeen ? VIEW_SPRITE_FULL : 0;
         own->isComing = FALSE;
+        own->isNew = gViewShown.isBattle && !isSeen && first->ownerX >= SCREEN_WIDTH;
         for (n = 0; n < beforeCount && before[n].owner != own->owner; n++)
             ;
         if (n < beforeCount)
@@ -901,6 +1026,7 @@ static void fade_sprites_outside(void)
             const struct Waiting *last = &before[n];
 
             own->level = last->level;
+            own->isNew = last->isNew && outside > 0;
             if (!isSeen && distance(last->x, own->x) <= PARKED_SHAKE && distance(last->y, own->y) <= PARKED_SHAKE)
             {
                 own->x = last->x;
@@ -931,10 +1057,16 @@ static void fade_sprites_outside(void)
             }
         }
 
+        if (own->isNew)
+        {
+            arrival = lower(ARRIVAL_WAY(outside), ARRIVAL_MOST);
+            own->level = lower(own->level, clamp(VIEW_SPRITE_FULL - outside, VIEW_SPRITE_FULL));
+        }
         for (n = i; n < k; n++)
             sSpritesShown.sprites[n].level = own->level;
         if (gViewShown.isBattle && own->level < VIEW_SPRITE_FULL)
-            fade_shadows(first->ownerX, own->level);
+            fade_shadows(first->ownerX, arrival > ARRIVAL_SHADOW ? 0 : own->level);
+        move_arrival(i, k, arrival);
         count++;
     }
     counts[now] = count;
