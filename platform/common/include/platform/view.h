@@ -76,6 +76,7 @@ struct View
     bool8 isWhole;  /* a screen that goes on over the whole view, with its sprites: the logos and the title */
     bool8 showsSky; /* the title */
     bool8 hasBars;  /* a room with black bars above and below, which go on */
+    bool8 isOpen;   /* a room with sprites that fly in over its edge */
     bool8 hasRopes; /* sprites that go on above the GBA's screen */
     bool8 isHeld;    /* the last picture stays, with the faces in front of it */
     u8 faceCount;
@@ -84,6 +85,8 @@ struct View
     u8 backdrop; /* 0 to VIEW_LIGHT_FULL: how much of the room that was kept is seen behind a menu */
     u8 light;    /* the same for the picture itself while its palettes fade from or to black */
     u8 darkness; /* 0 to VIEW_DARK: how far a room is black around sprites that stay */
+    u8 flash;    /* 0 to VIEW_LIGHT_FULL: how far it is faded to flashColour */
+    u16 flashColour;
     s32 lightX; /* a round light, done with window 0 */
     s32 lightY;
     s32 lightRadius;

@@ -18,7 +18,9 @@
 #define SMOOTH_MARGIN    32 /* sprites are placed before the camera has moved */
 #define SCROLL_ROOM      282 /* pictures side by side, of which the camera shows one */
 #define ROPES_ROOM       160
-#define THRONE_ROOM      98 /* a layout with black bars above and below what the camera shows */
+#define AIRPORT_ROOM     456
+#define THRONE_ROOM      98  /* layouts with black bars above and below what the camera shows */
+#define THRONE_ROOM_PAST 100
 
 enum EntryPlace
 {
@@ -246,26 +248,59 @@ extern void *gRoom;
 #define MIDDLE_STEPS    32
 #define TEXT_PALETTE    15
 #define DARK_PALETTES   12 /* of those below it */
-#define PALETTES_BUT_15 0x7FFF
 
-/* How far the room is faded to black around sprites that stay, up to VIEW_DARK */
-static u32 find_darkness(const struct Room *room)
+static bool32 is_black(u32 from, u32 to)
+{
+    const u16 *colours = (const u16 *)gHwPltt;
+
+    for (; from < to; from++)
+        if (from % 16 != 0 && colours[from] != RGB_BLACK)
+            return FALSE;
+    return TRUE;
+}
+
+/* Text on a room whose colours aren't on the screen yet */
+static bool32 is_caption(void)
+{
+    return (gSys.bgPalDirty & BG_PALETTES_BUT_TEXT) == 0 && is_black(0, TEXT_PALETTE * 16) &&
+           !is_black(TEXT_PALETTE * 16, 16 * 16);
+}
+
+/* How far the room is faded to black around sprites that stay, or to another colour */
+static void find_fade(struct View *view, const struct Room *room)
 {
     const struct PaletteFader *fader = room->fader;
+    static u32 colour; /* the fader forgets it at the end */
     u32 count = 0;
     u32 frames;
+    u32 level;
     u32 i;
 
-    if (fader == NULL || fader->fadeColour != RGB_BLACK || (fader->fadeObjMask & PALETTES_BUT_15) == PALETTES_BUT_15)
-        return 0;
+    view->darkness = is_caption() ? VIEW_DARK : 0;
+    view->flash = 0;
+    if (fader == NULL || view->darkness != 0)
+        return;
+
+    if (fader->fadeFrames != 0)
+        colour = fader->fadeColour;
     for (i = 0; i < TEXT_PALETTE; i++)
         count += fader->fadeBgMask >> i & 1;
-    if (count < DARK_PALETTES)
-        return 0;
     frames = fader->fadeFrames != 0 ? fader->fadeFrames : fader->savedFrames;
-    if (frames == 0)
-        return fader->fadeLevel != 0 ? VIEW_DARK : 0;
-    return fader->fadeLevel * VIEW_DARK / frames;
+    if (frames != 0)
+        level = fader->fadeLevel * VIEW_DARK / frames;
+    else
+        level = fader->fadeLevel != 0 ? VIEW_DARK : 0;
+
+    if (colour != RGB_BLACK && count == TEXT_PALETTE)
+    {
+        view->flash = level * VIEW_LIGHT_FULL / VIEW_DARK;
+        view->flashColour = colour;
+    }
+    else if (colour == RGB_BLACK && count >= DARK_PALETTES &&
+             (fader->fadeObjMask & BG_PALETTES_BUT_TEXT) != BG_PALETTES_BUT_TEXT)
+    {
+        view->darkness = level;
+    }
 }
 
 #define CRANE_ROOM      488
@@ -311,7 +346,7 @@ static s32 find_middle(const struct FieldMap *map, u32 darkness)
     static s32 steps;
     static u32 selector;
     const struct Room *room = gRoom;
-    bool32 hasText = room->fader != NULL && !(room->fader->fadeBgMask >> TEXT_PALETTE & 1);
+    bool32 hasText = is_caption() || (room->fader != NULL && !(room->fader->fadeBgMask >> TEXT_PALETTE & 1));
     s32 dark = hasText ? ((s32)darkness * 2 - VIEW_DARK) * MIDDLE_STEPS / VIEW_DARK : 0;
 
     if (selector != map->selector)
@@ -339,7 +374,7 @@ void view_show_map(const struct FieldMap *map)
     if (map->phase != MAP_PHASE_READY || !begin_picture(PICTURE_ROOM))
         return;
 
-    view->darkness = find_darkness(gRoom);
+    find_fade(view, gRoom);
     middle = find_middle(map, view->darkness);
     startX += (map->screenX[MAP_MAIN] - ((s32)gViewWidth - SCREEN_WIDTH) / 2 - startX) * middle / MIDDLE_STEPS;
     startY += (map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2 - startY) * middle / MIDDLE_STEPS;
@@ -349,7 +384,7 @@ void view_show_map(const struct FieldMap *map)
               (middle != 0 && (startY < -safeY || startY + (s32)gViewHeight > map->pixelH[MAP_MAIN] + safeY));
 
     view->ends = find_ends(map, view->ends);
-    view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM;
+    view->hasBars = LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM || LAYER_LAYOUT(map, MAP_MAIN) == THRONE_ROOM_PAST;
     if (view->hasBars)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
 
@@ -359,6 +394,7 @@ void view_show_map(const struct FieldMap *map)
         startY = map->screenY[MAP_MAIN] - ((s32)gViewHeight - SCREEN_HEIGHT) / 2;
     }
 
+    view->isOpen = (map->selector & 0x7FFF) == AIRPORT_ROOM;
     view->hasRopes = (map->selector & 0x7FFF) == ROPES_ROOM;
     view->showsMap = TRUE;
     view->isWhole = FALSE;
@@ -536,6 +572,7 @@ void view_show_battle(const struct BattleMap *map)
     view->isWhole = FALSE;
     view->showsSky = FALSE;
     view->darkness = 0;
+    view->flash = 0;
     view->wideLayers = 0;
     view->isBattle = TRUE;
     view->isHeld = FALSE;

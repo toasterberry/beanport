@@ -2132,6 +2132,24 @@ static bool32 is_scene(void)
 #define FLASH_BG     2
 #define FLASH_COLOUR (14 * 16 + 14)
 
+#define PATTERN_BG 2
+#define LIGHT_TILE 511 /* is cut out with a window */
+
+static bool32 sHasPattern;
+
+/* An effect over a whole battle, such as sand: BG2 is the same tile everywhere. */
+static bool32 has_pattern(void)
+{
+    const u16 *map = (const u16 *)(gHwVram + (IO(IO_BGCNT + PATTERN_BG * 2) >> 8 & 31) * 0x800);
+    u32 i;
+
+    if (!gViewShown.isBattle || gViewWidth == SCREEN_WIDTH || (map[0] & 0x3FF) == 0 || (map[0] & 0x3FF) == LIGHT_TILE)
+        return FALSE;
+    for (i = 1; i < 0x400 && map[i] == map[0]; i++)
+        ;
+    return i == 0x400;
+}
+
 static void clear_sprites(void)
 {
     s32 i;
@@ -2344,6 +2362,18 @@ static void darken_outside(s32 line, u16 *pixels)
     }
 }
 
+/* What lies beyond the room fades to the same colour. */
+static void flash_ends(s32 row, u16 *pixels)
+{
+    const struct View *view = &gViewShown;
+    bool32 isInside = row >= view->contentTop && row < view->contentBottom;
+    s32 x;
+
+    for (x = 0; x < (s32)gViewWidth; x++)
+        if (!isInside || x < view->contentLeft || x >= view->contentRight)
+            pixels[x] = blend(pixels[x], view->flashColour, VIEW_LIGHT_FULL - view->flash, view->flash);
+}
+
 static void draw_row(u32 row, u16 *pixels)
 {
     static const u8 bgsOfMode[8] = {0xF, 0x7, 0xC, 0x4, 0x4, 0x4, 0, 0};
@@ -2364,7 +2394,10 @@ static void draw_row(u32 row, u16 *pixels)
 
     find_row_parts(row);
     if (row == 0)
+    {
         find_sprites();
+        sHasPattern = has_pattern();
+    }
     if (line >= 0 && line < SCREEN_HEIGHT)
         sBarRows[line].hangs = FALSE;
     if (view->showsSky && sHidesIcons)
@@ -2444,6 +2477,12 @@ static void draw_row(u32 row, u16 *pixels)
                 continue;
             }
 
+            if (bg == PATTERN_BG && mode == 0 && sHasPattern)
+            {
+                sBgShows[bg] = draw_text_bg(bg, line, -view->left, gViewWidth - view->left, sBgLine[bg]);
+                continue;
+            }
+
             if (view->isWhole && !view->showsSky)
                 isInside = within_screen(line + IO(IO_BGVOFS + bg * 4));
             clear_pixels(sBgLine[bg], 0, view->left, CLEAR);
@@ -2467,7 +2506,7 @@ static void draw_row(u32 row, u16 *pixels)
             compose(row, shown & ~view->textLayers, sScene + line * gViewWidth, isClear);
         if (dispcnt & 0x1000 && !(view->showsSky && sHidesIcons))
             draw_sprites(row, dispcnt);
-        if (view->showsMap)
+        if (view->showsMap && !view->isOpen)
             for (x = sObjsFrom; x < sObjsTo; x++)
                 if (x < from || x >= to)
                 {
@@ -2506,6 +2545,8 @@ static void draw_row(u32 row, u16 *pixels)
         if (view->darkness != 0)
             darken_outside(line, pixels);
         draw_ends(row, pixels);
+        if (view->flash != 0)
+            flash_ends(row, pixels);
         from = 0;
         to = gViewWidth;
     }

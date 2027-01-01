@@ -1998,12 +1998,19 @@ void hp_panel_draw(struct TaskNode *panel)
 #ifdef PORT
 static void hp_panel_draw_with_max_entries(struct TaskNode *panel);
 
+/* A brother who was out from the start has his sprite on the panel. */
+static bool32 hp_panel_is_low(const struct ActorPart *bro)
+{
+    return bro != NULL && (bro->body.mode.side == SIDE_HERO ||
+                           (bro->body.mode.side == SIDE_OUT && bro->body.sprite->priority.prio0 != 0));
+}
+
 static void hp_panel_draw_low(struct TaskNode *panel, void (*draw)(struct TaskNode *panel))
 {
     const u16 *oam = gSys.oamCur;
 
     draw(panel);
-    if (panel->obj != NULL && ((struct ActorPart *)panel->obj)->body.mode.side == SIDE_HERO)
+    if (hp_panel_is_low(panel->obj))
         view_anchor_bottom(oam, gSys.oamCur);
 }
 

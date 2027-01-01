@@ -33,7 +33,7 @@ struct PadName
 static const char *const sKeyNames[KEY_COUNT] = {"a", "b", "select", "start", "right", "left", "up", "down", "r", "l", "skip"};
 
 static const char *const sStandardKeys[KEY_COUNT] = {
-    "X", "Z", "Backspace", "Return", "Right", "Left", "Up", "Down", "S", "A", "Tab",
+    "X", "Z", "Right Shift", "Return", "Right", "Left", "Up", "Down", "S", "A", "Tab",
 };
 static const char *const sStandardPad[KEY_COUNT] = {
     "east",

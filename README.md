@@ -6,7 +6,7 @@
 for both brothers.
 
 > [!IMPORTANT]
-> **This is a work in progress.** Bots have finished the game, but the first human playthrough is only about 25% in and
+> **This is a work in progress.** Bots have finished the game, but the first human playthrough is only about 50% in and
 > still turns up a moderate number of things to fix, which get fixed as it goes. Nothing in it has been game-breaking
 > so far. If you'd rather have it polished, come back later. If you play now, [tell us what you find](#say-something)
 > and grab new versions as they come.
@@ -39,7 +39,7 @@ The downloads are under [Releases](../../releases), or [build it yourself](#buil
 | D-pad | arrow keys | D-pad or left stick |
 | A, B | X, Z | right, bottom face button |
 | L, R | A, S | shoulders or triggers |
-| Start, Select | Enter, Backspace | Start, Back |
+| Start, Select | Enter, right Shift | Start, Back |
 | *hold to skip a cutscene* | Tab | left face button |
 
 F11 is full screen, and `mlss.ini` can change the buttons. Your save lies next to the ROM as a `.sav`. If there is
@@ -170,7 +170,7 @@ marked "PC only".
 
 **Human playthrough on PC**, updated as it goes:
 
-`▓▓▓▓▓░░░░░░░░░░░░░░░` about 25%: in the middle of Chucklehuck Woods, on the first visit (2026-12-30)
+`▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` about 50%: just arrived in Little Fungitown (2027-01-01)
 
 So the bots have seen the credits, but no human has yet. Each session of this playthrough still finds a moderate number
 of things to fix, and they are fixed before it goes on. So far none was game-breaking: mostly how things look, sound
